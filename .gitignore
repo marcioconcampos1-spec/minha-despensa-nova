@@ -1,0 +1,20 @@
+# Segredos de assinatura - NUNCA versionar
+android/keystore.properties
+keystore/
+*.jks
+
+# Dependências e build
+node_modules/
+android/.gradle/
+android/app/build/
+android/build/
+android/*.log
+
+# O www e os assets do Android PRECISAM ir ao repo: é o app (HTML) que o build da nuvem empacota.
+
+# APKs gerados (o da nuvem fica como artefato do GitHub Actions)
+*.apk
+
+# Logs e backups locais
+*.log
+backup/

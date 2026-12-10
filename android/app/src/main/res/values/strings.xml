@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Minha Despensa</string>
+    <string name="title_activity_main">Minha Despensa</string>
+    <string name="package_name">com.marcioconcampos.minhadespensa2</string>
+    <string name="custom_url_scheme">com.marcioconcampos.minhadespensa2</string>
+</resources>

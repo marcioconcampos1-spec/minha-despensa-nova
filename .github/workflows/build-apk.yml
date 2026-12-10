@@ -1,0 +1,59 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # Capacitor 9 exige JDK 21 (source release 21); com JDK 17 o javac falha.
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          # O pacote 'tools' não existe mais nos repositórios do Android SDK;
+          # instalar só o platform-tools (o runner já traz o SDK pré-instalado).
+          packages: platform-tools
+
+      - name: Recriar keystore e senhas a partir dos segredos
+        run: |
+          # O build.gradle resolve storeFile a partir do módulo app (android/app/),
+          # então o keystore tem que ficar em android/app/keystore.jks.
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/keystore.jks
+          cat > android/keystore.properties <<EOF
+          keyAlias=${{ secrets.KEY_ALIAS }}
+          keyPassword=${{ secrets.KEY_PASSWORD }}
+          storeFile=keystore.jks
+          storePassword=${{ secrets.STORE_PASSWORD }}
+          EOF
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Instalar dependências
+        # O capacitor.settings.gradle aponta para projetos dentro de node_modules
+        # (@capacitor/* e @capgo/*); sem ele o Gradle falha na configuração.
+        run: npm ci
+
+      - name: Gerar APK release
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+
+      - name: Guardar APK gerado
+        uses: actions/upload-artifact@v4
+        with:
+          name: minha-despensa-nova-v1.0.0
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
