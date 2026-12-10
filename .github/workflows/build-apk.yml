@@ -64,20 +64,22 @@ jobs:
         run: cd android && chmod +x gradlew && ./gradlew assembleRelease
 
       - name: Verificar plugins Capacitor dentro do APK
-        # O build só vale se o APK contiver os JSONs do Capacitor com os 4
+        # O build só vale se o APK contiver os JSONs do Capacitor com os 5
         # plugins — sem eles nenhum plugin nativo é registrado no app.
+        # (v1.0.5: entrou o @capgo/capacitor-social-login, do login Google;
+        # sem ele o botão "Sincronizar com Google Drive" não loga.)
         run: |
           APK=android/app/build/outputs/apk/release/app-release.apk
           unzip -l "$APK" | grep -q 'assets/capacitor.plugins.json' || { echo 'FALHOU: APK sem assets/capacitor.plugins.json'; exit 1; }
           unzip -l "$APK" | grep -q 'assets/capacitor.config.json' || { echo 'FALHOU: APK sem assets/capacitor.config.json'; exit 1; }
-          for PLUGIN in '@capacitor/filesystem' '@capacitor/local-notifications' '@capacitor/share' '@capgo/capacitor-native-biometric'; do
+          for PLUGIN in '@capacitor/filesystem' '@capacitor/local-notifications' '@capacitor/share' '@capgo/capacitor-native-biometric' '@capgo/capacitor-social-login'; do
             unzip -p "$APK" assets/capacitor.plugins.json | grep -q "$PLUGIN" || { echo "FALHOU: plugin $PLUGIN ausente do APK"; exit 1; }
           done
-          echo 'OK: APK contém capacitor.plugins.json com os 4 plugins e capacitor.config.json'
+          echo 'OK: APK contém capacitor.plugins.json com os 5 plugins e capacitor.config.json'
 
       - name: Guardar APK gerado
         uses: actions/upload-artifact@v4
         with:
-          name: minha-despensa-nova-v1.0.2
+          name: minha-despensa-nova-v1.0.5
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

@@ -1,4 +1,4 @@
-/* Testes de regressão — Minha Despensa v1.0.4: plugins Capacitor no APK.
+/* Testes de regressão — Minha Despensa v1.0.5: plugins Capacitor no APK.
    Causa raiz da v1.0.1: o android/.gitignore re-ignorava
    app/src/main/assets/capacitor.config.json e capacitor.plugins.json
    (linhas sem "!" depois das negações), então os dois arquivos nunca
@@ -8,9 +8,11 @@
    "no-filesystem". Este teste garante que isso não volta:
    (a) git check-ignore NÃO ignora os dois JSONs;
    (b) os dois JSONs existem em android/app/src/main/assets/ e o
-       plugins.json lista os 4 plugins;
+       plugins.json lista os 5 plugins (v1.0.5: + SocialLogin, do Google);
    (c) o workflow roda "npx cap sync android" e verifica os JSONs
-       dentro do APK gerado.
+       dentro do APK gerado;
+   (d) a MainActivity está modificada para o escopo drive.file e o
+       capacitor.config.json só liga o Google no SocialLogin.
    Uso: node test/test-plugins.js   (exit 0 = tudo passando) */
 'use strict';
 const fs = require('fs');
@@ -32,6 +34,7 @@ const EXPECTED_PLUGINS = [
   '@capacitor/local-notifications',
   '@capacitor/share',
   '@capgo/capacitor-native-biometric',
+  '@capgo/capacitor-social-login',
 ];
 
 console.log('== gitignore não ignora os JSONs do Capacitor ==');
@@ -66,7 +69,7 @@ console.log('== capacitor.plugins.json / capacitor.config.json ==');
     const plugins = JSON.parse(fs.readFileSync(pluginsPath, 'utf8'));
     const pkgs = plugins.map((p) => p.pkg);
     for (const p of EXPECTED_PLUGINS) check('plugin registrado: ' + p, pkgs.includes(p), JSON.stringify(pkgs));
-    check('exatamente os 4 plugins esperados', pkgs.length === EXPECTED_PLUGINS.length, JSON.stringify(pkgs));
+    check('exatamente os 5 plugins esperados', pkgs.length === EXPECTED_PLUGINS.length, JSON.stringify(pkgs));
   }
   if (fs.existsSync(configPath)) {
     const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
@@ -87,21 +90,33 @@ console.log('== workflow: cap sync + verificação dentro do APK ==');
     wf.includes('assets/capacitor.plugins.json'));
   check('workflow verifica capacitor.config.json dentro do APK',
     wf.includes('assets/capacitor.config.json'));
-  check('workflow verifica os 4 plugins dentro do APK',
+  check('workflow verifica os 5 plugins dentro do APK',
     EXPECTED_PLUGINS.every((p) => wf.includes(p)));
   check('workflow falha se os JSONs não estiverem no APK',
     /grep.*capacitor\.plugins\.json|fail|exit 1/.test(wf));
 }
 
-console.log('== versão 1.0.4 / v11 consistente ==');
+console.log('== versão 1.0.5 / v12 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
-  check('package.json versão 1.0.4', pkg.version === '1.0.4');
-  check('build.gradle versionCode 11', /versionCode 11\b/.test(gradle));
-  check('build.gradle versionName 1.0.4', /versionName "1\.0\.4"/.test(gradle));
-  check('rodapé "Versão 1.0.4 (v11)"', html.includes('Versão 1.0.4 (v11)'));
+  check('package.json versão 1.0.5', pkg.version === '1.0.5');
+  check('build.gradle versionCode 12', /versionCode 12\b/.test(gradle));
+  check('build.gradle versionName 1.0.5', /versionName "1\.0\.5"/.test(gradle));
+  check('rodapé "Versão 1.0.5 (v12)"', html.includes('Versão 1.0.5 (v12)'));
+}
+
+console.log('== login Google (v1.0.5): MainActivity + config ==');
+{
+  const main = fs.readFileSync(path.join(ROOT, 'android', 'app', 'src', 'main', 'java', 'com', 'marcioconcampos', 'minhadespensa2', 'MainActivity.java'), 'utf8');
+  check('MainActivity implementa ModifiedMainActivityForSocialLoginPlugin', main.indexOf('implements ModifiedMainActivityForSocialLoginPlugin') >= 0);
+  check('MainActivity repassa onActivityResult ao SocialLogin', main.indexOf('handleGoogleLoginIntent') >= 0);
+  const rootCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
+  const prov = rootCfg.plugins && rootCfg.plugins.SocialLogin && rootCfg.plugins.SocialLogin.providers;
+  check('capacitor.config.json: só Google ligado no SocialLogin', !!prov && prov.google === true && prov.facebook === false && prov.apple === false && prov.twitter === false);
+  const assetsCfg = JSON.parse(fs.readFileSync(path.join(ASSETS, 'capacitor.config.json'), 'utf8'));
+  check('config.json dos assets igual ao da raiz', JSON.stringify(assetsCfg) === JSON.stringify(rootCfg));
 }
 
 console.log('\nPlugins: ' + pass + ' passaram, ' + fail + ' falharam.');

@@ -186,7 +186,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 1.0.4 (v11)</p>
+<p class="footer">Minha Despensa • Versão 1.0.5 (v12)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -3557,7 +3557,7 @@ function renderAjustes(){
       ?'<button class="btn secondary" type="button" onclick="openPinModal(\'change\')">Trocar PIN</button><button class="btn secondary" type="button" onclick="toggleLockBiometric()">'+(lock.lockBiometric?'Desligar digital':'Ligar digital')+'</button><button class="btn secondary" type="button" onclick="openPinModal(\'disable\')">Desligar bloqueio</button>'
       :'<button class="btn" type="button" onclick="openPinModal(\'setup\')">Ligar bloqueio com PIN</button>')
     +'</div></section>'
-  +'<section class="panel"><h3>💾 Backup e sincronização</h3><p class="sub">Guarde uma cópia dos seus dados para recuperar tudo neste ou em outro celular.</p><p class="sub" style="margin-top:8px">📅 '+esc(lastBackupText())+'</p>'+backupReminderHtml()+'<div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" type="button" onclick="exportBackup()">⬇️ Exportar backup</button><label for="backupFileInput" class="btn secondary" style="cursor:pointer">⬆️ Importar backup</label></div><input type="file" id="backupFileInput" class="file-input-hidden" accept=".json,application/json" onchange="handleBackupFile(event)"><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn secondary" type="button" onclick="exportExcel()">📊 Exportar para Excel</button></div><p class="sub" style="margin-top:12px">Fica em Documentos &gt; minha-despensa-backup-DD-MM-AAAA-HH-MM.json. Para recuperar, toque em Importar backup e escolha esse arquivo.</p><details><summary>Saiba mais</summary><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p><p class="sub">Sem sincronização automática com o Google Drive na v1: o backup manual em Documentos, com lembrete, é a base. O botão “Sincronizar com Google Drive” abre a folha de compartilhamento do celular — lá você escolhe Google Drive ou Gmail.</p><p class="sub">A importação só acrescenta sem duplicar: registros com o mesmo identificador não entram duas vezes. Em caso de conflito, prevalece o mais recente, com aviso de quantos foram atualizados.</p></details></section>'
+  +'<section class="panel"><h3>💾 Backup e sincronização</h3><p class="sub">Guarde uma cópia dos seus dados para recuperar tudo neste ou em outro celular.</p><p class="sub" style="margin-top:8px">📅 '+esc(lastBackupText())+'</p>'+backupReminderHtml()+'<div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button></div>'+driveAccountHtml()+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" type="button" onclick="exportBackup()">⬇️ Exportar backup</button><label for="backupFileInput" class="btn secondary" style="cursor:pointer">⬆️ Importar backup</label></div><input type="file" id="backupFileInput" class="file-input-hidden" accept=".json,application/json" onchange="handleBackupFile(event)"><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn secondary" type="button" onclick="exportExcel()">📊 Exportar para Excel</button><button class="btn secondary" type="button" onclick="shareBackupFile(\'drive\')">📤 Compartilhar backup</button></div><p class="sub" style="margin-top:12px">Fica em Documentos &gt; minha-despensa-backup-DD-MM-AAAA-HH-MM.json. Para recuperar, toque em Importar backup e escolha esse arquivo.</p><details><summary>Saiba mais</summary><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p><p class="sub"><b>Google Drive — como funciona:</b> toque em “Sincronizar com Google Drive” e entre com a sua conta Google (uma vez). O app procura no SEU Drive uma pasta chamada “Minha Despensa”; se não existir, cria automaticamente na raiz. O backup vai para dentro dessa pasta. Cada pessoa usa a PRÓPRIA conta e a PRÓPRIA pasta no PRÓPRIO Drive — nada se mistura, e o backup de uma pessoa nunca vai para o Drive de outra. O app só tem acesso aos arquivos que ELE criou no Drive (escopo drive.file): não vê o resto do seu Drive. Para sair, toque em “Sair da conta Google” — os backups já enviados ficam no Drive e os dados do aparelho não são apagados.</p><p class="sub">O Drive precisa de internet; sem conexão o botão avisa e não finge que enviou. O app continua funcionando offline: Exportar, Importar e Excel não precisam de internet nem de login.</p><p class="sub">Sem login, dá para guardar o backup do mesmo jeito: “Compartilhar backup” abre a folha do celular — lá você escolhe Google Drive ou Gmail.</p><p class="sub">Enquanto o projeto do Google estiver em modo de teste, o login só funciona para quem estiver na lista de usuários de teste do projeto (até 100 e-mails, sem custo). Abrir para qualquer pessoa depois vai precisar da verificação do Google — fica para depois.</p><p class="sub">A importação só acrescenta sem duplicar: registros com o mesmo identificador não entram duas vezes. Em caso de conflito, prevalece o mais recente, com aviso de quantos foram atualizados.</p></details></section>'
   +'<section class="panel" style="border-color:var(--red)"><h3 style="color:var(--red)">⚠️ Zona de perigo</h3><p class="sub">Apagar todos os dados deste aparelho: listas, estoque, preços, receitas e ajustes. Não dá para desfazer.</p><div class="actions" style="justify-content:flex-start"><button class="btn danger" type="button" onclick="askClearAllData()">Apagar todos os dados</button></div></section>';
 }
 function saveOwnerName(){
@@ -4170,10 +4170,315 @@ async function shareBackupFile(dest){
   showToast('Não foi possível compartilhar. Tente Exportar backup e envie o arquivo pela pasta Documentos.');
   return {ok:false,error:r.error||'share-failed'};
 }
-/* --- Sincronizar: um só botão abre a folha de compartilhamento do
-   Android com o mesmo JSON do backup; o usuário escolhe Google Drive
-   ou Gmail. Cancelar não marca backup feito. */
-function syncBackup(){return shareBackupFile('drive');}
+/* --- Google Drive: login + pasta "Minha Despensa" + envio do backup ---
+   COMO FUNCIONA (o mesmo texto está em Ajustes > "Saiba mais"):
+   - O botão "Sincronizar com Google Drive" pede o login com Google UMA
+     vez; depois o app lembra a conta e só pede de novo se o login expirar.
+   - A cada sincronização o app procura no Drive DA CONTA LOGADA uma
+     pasta chamada "Minha Despensa"; se não existir, cria na raiz do Drive.
+   - O backup JSON é enviado para dentro dessa pasta. Cada pessoa usa a
+     PRÓPRIA conta e a PRÓPRIA pasta no PRÓPRIO Drive: nada se mistura e
+     o backup de uma pessoa nunca vai para o Drive de outra.
+   - Escopo drive.file: o app só vê e só mexe nos arquivos que ELE criou.
+     Não vê o resto do Drive da pessoa.
+   - O app continua funcionando offline: o Drive precisa de internet; sem
+     conexão o botão avisa e não finge que enviou. Exportar backup,
+     Importar backup, Excel e a folha de compartilhamento continuam
+     funcionando sem login, como antes.
+   CONFIGURAÇÃO — FALTA O CLIENT ID DA WEB (ver ENTREGA.md, v1.0.5):
+   - GOOGLE_CLIENT_ID abaixo está VAZIO de propósito: é o Client ID da
+     Web do projeto no Google Cloud (termina em .apps.googleusercontent.com).
+     O Marcio vai mandar esse ID (ele criou o projeto seguindo o guia) e
+     aí o ID é colocado aqui e sai uma versão com o login funcionando.
+     Sem ele, o botão explica que a conexão ainda não foi configurada —
+     o app NUNCA inventa um ID.
+   - No mesmo projeto do Google Cloud precisa existir um cliente OAuth
+     ANDROID com o pacote com.marcioconcampos.minhadespensa2 e o SHA-1 da
+     chave de assinatura do Despensa (ver ENTREGA.md). O SHA-1 do Despensa
+     é DIFERENTE do SHA-1 do Minhas Finanças (outro keystore).
+   - Enquanto o projeto estiver em modo de teste, só entra quem estiver
+     na lista de usuários de teste do projeto (até 100 e-mails, sem custo).
+   TOKEN — ONDE FICA GUARDADO: o token de acesso fica na memória e numa
+   cópia guardada no cofre seguro do celular (NativeBiometric, o mesmo
+   cofre da digital), NUNCA em texto puro no localStorage e NUNCA dentro
+   do backup. Se o cofre não estiver disponível, o token vive só na
+   memória e o login é pedido de novo na próxima sincronização. O token
+   dura cerca de 1 hora; se expirar, o app pede o login de novo (basta
+   escolher a mesma conta). */
+var GOOGLE_CLIENT_ID = ''; // <-- COLOCAR AQUI o Client ID da Web (Google Cloud). Vazio = conexão ainda não configurada.
+var DRIVE_FOLDER_NAME = 'Minha Despensa';
+var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+var DRIVE_TOKEN_SERVER = 'minha-despensa-google-drive';
+var driveState = { initialized: false, account: null, accessToken: null, expiresAt: 0, folderId: null };
+var driveFetchImpl = null; // injetável nos testes: window.__md.__setDriveFetch(fn)
+function capSocialLogin(){var P=capPlugins();return P&&P.SocialLogin?P.SocialLogin:null;}
+function driveConfigured(){return typeof GOOGLE_CLIENT_ID==='string'&&GOOGLE_CLIENT_ID.trim().length>0;}
+function driveIsOnline(){try{return navigator.onLine!==false;}catch(e){return true;}}
+function driveFetch(url,opts){
+  var f=driveFetchImpl||(typeof fetch!=='undefined'?fetch:null);
+  if(!f)return Promise.resolve(null);
+  return f(url,opts);
+}
+function driveAccount(){
+  var saved=db.settings&&db.settings.driveAccount;
+  if(driveState.account){
+    /* A conta em memória só vale se continuar guardada nos ajustes com
+       o mesmo e-mail — se foi apagada (desconectar) ou trocada, esquece. */
+    if(saved&&saved.email===driveState.account.email)return driveState.account;
+    driveState.account=null;
+  }
+  if(saved&&saved.email){driveState.account={email:saved.email,name:saved.name||''};return driveState.account;}
+  return null;
+}
+function driveLastBackupText(){
+  var v=db.settings&&db.settings.lastDriveBackup;
+  if(!v||!v.at)return 'Nunca enviado ao Google Drive.';
+  var t=backupDisplayBR(v.at);
+  return 'Último envio ao Drive: '+(t||'')+(v.fileName?' · '+v.fileName:'')+' · pasta "'+DRIVE_FOLDER_NAME+'"';
+}
+function driveAccountHtml(){
+  var a=driveAccount();
+  var h='<p class="sub" style="margin-top:8px">☁️ '+(a?('Conectado como <b>'+esc(a.email)+'</b>'):'Google Drive: <b>não conectado</b>')+'</p>';
+  h+='<p class="sub">📅 '+esc(driveLastBackupText())+'</p>';
+  if(a)h+='<div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn secondary" type="button" onclick="driveDisconnect()">Sair da conta Google</button></div>';
+  return h;
+}
+/* Token no cofre seguro do celular (NativeBiometric). Se o cofre não
+   existir ou falhar, devolve ok:false e o token vive só na memória. */
+async function driveSaveTokenSecure(token,expiresAt){
+  try{
+    var P=bioPlugin();
+    if(!P||!P.setCredentials)return {ok:false,error:'no-secure-storage'};
+    var acc=driveAccount();
+    await P.setCredentials({username:(acc&&acc.email)||'google-drive',password:JSON.stringify({token:token,expiresAt:expiresAt}),server:DRIVE_TOKEN_SERVER});
+    return {ok:true};
+  }catch(e){return {ok:false,error:'secure-save-failed'};}
+}
+async function driveLoadTokenSecure(){
+  try{
+    var P=bioPlugin();
+    if(!P||!P.getCredentials)return {ok:false,error:'no-secure-storage'};
+    var r=await P.getCredentials({server:DRIVE_TOKEN_SERVER});
+    if(!r||!r.password)return {ok:false,error:'no-token'};
+    var v=JSON.parse(r.password);
+    if(!v||!v.token)return {ok:false,error:'no-token'};
+    return {ok:true,token:v.token,expiresAt:v.expiresAt||0,username:r.username||null};
+  }catch(e){return {ok:false,error:'secure-load-failed'};}
+}
+async function driveClearTokenSecure(){
+  try{
+    var P=bioPlugin();
+    if(!P||!P.deleteCredentials)return {ok:false,error:'no-secure-storage'};
+    await P.deleteCredentials({server:DRIVE_TOKEN_SERVER});
+    return {ok:true};
+  }catch(e){return {ok:false,error:'secure-clear-failed'};}
+}
+async function driveInit(){
+  var SL=capSocialLogin();
+  if(!SL)return {ok:false,error:'no-plugin'};
+  if(driveState.initialized)return {ok:true};
+  try{
+    await SL.initialize({google:{webClientId:GOOGLE_CLIENT_ID,mode:'online'}});
+    driveState.initialized=true;
+    return {ok:true};
+  }catch(e){return {ok:false,error:'init-failed'};}
+}
+function driveLoginErrorText(e){
+  var m='';
+  try{m=String((e&&e.message)||e||'');}catch(_x){m='';}
+  if(/cancel|cancelled|USER_CANCELLED|12501/i.test(m))return 'Login cancelado. Nenhuma conta foi conectada.';
+  if(/28444|Developer console is not set up correctly/i.test(m))return 'O Google recusou o login: a configuração do projeto (Client ID ou SHA-1) não confere com este app. Veja o passo a passo em Ajustes > Saiba mais.';
+  if(/NoCredential|no credentials|no google account|16\]/i.test(m))return 'Não encontrei uma conta Google neste celular. Adicione uma conta Google em Ajustes do celular e tente de novo.';
+  return 'Não consegui entrar com o Google. Verifique a internet e tente de novo.';
+}
+/* Login com Google pedindo o escopo drive.file. Devolve {ok, account}
+   ou {ok:false, error, message}. O token pode vir nulo quando o Google
+   não devolve accessToken — nesse caso é erro honesto, não sucesso. */
+async function driveLogin(){
+  var SL=capSocialLogin();
+  if(!SL)return {ok:false,error:'no-plugin',message:'O login com Google não está disponível nesta versão do app.'};
+  var ini=await driveInit();
+  if(!ini.ok)return {ok:false,error:ini.error,message:'Não consegui preparar o login com Google. Tente de novo.'};
+  var res;
+  try{
+    res=await SL.login({provider:'google',options:{scopes:[DRIVE_SCOPE]}});
+  }catch(e){return {ok:false,error:'login-failed',message:driveLoginErrorText(e)};}
+  var r=res&&res.result?res.result:null;
+  var profile=r&&r.profile?r.profile:null;
+  var token=r&&r.accessToken?r.accessToken.token:null;
+  if(!token)return {ok:false,error:'no-access-token',message:'O Google entrou, mas não devolveu permissão para o Drive. Tente de novo e aceite a permissão de acesso aos arquivos do app.'};
+  var email=profile&&profile.email?profile.email:'';
+  var name=profile&&profile.name?profile.name:'';
+  driveState.account={email:email,name:name};
+  driveState.accessToken=token;
+  var expMs=0;
+  try{
+    if(r.accessToken.expires){var d=new Date(r.accessToken.expires);if(!isNaN(d.getTime()))expMs=d.getTime();}
+  }catch(e){}
+  driveState.expiresAt=expMs||(Date.now()+55*60*1000); // sem validade informada, vale ~55 min
+  if(!db.settings)db.settings={};
+  db.settings.driveAccount={email:email,name:name};
+  saveData();
+  await driveSaveTokenSecure(token,driveState.expiresAt);
+  return {ok:true,account:driveState.account};
+}
+/* Token válido para chamar o Drive: memória, cofre seguro ou login.
+   Se o login expirar, pede o login de novo (escolher a mesma conta). */
+async function driveEnsureToken(){
+  if(driveState.accessToken&&driveState.expiresAt>Date.now()+60000)return {ok:true,token:driveState.accessToken};
+  var restored=await driveLoadTokenSecure();
+  if(restored.ok&&restored.token&&restored.expiresAt>Date.now()+60000){
+    driveState.accessToken=restored.token;
+    driveState.expiresAt=restored.expiresAt;
+    if(restored.username&&!driveAccount()){driveState.account={email:restored.username,name:''};}
+    return {ok:true,token:restored.token,restored:true};
+  }
+  var lg=await driveLogin();
+  if(!lg.ok)return {ok:false,error:lg.error,message:lg.message};
+  return {ok:true,token:driveState.accessToken};
+}
+/* Chamada à API do Drive com o token. Em 401 (token expirado ou
+   revogado), faz login de novo UMA vez e repete. Falha de rede vira
+   {ok:false, error:'offline'} — sem internet, sem fingir envio. */
+async function driveApi(path,opts,token,retried){
+  opts=opts||{};
+  var headers={'Authorization':'Bearer '+token};
+  if(opts.contentType)headers['Content-Type']=opts.contentType;
+  var res;
+  try{
+    res=await driveFetch('https://www.googleapis.com'+path,{method:opts.method||'GET',headers:headers,body:opts.body});
+  }catch(e){return {ok:false,error:'offline'};}
+  if(!res)return {ok:false,error:'no-fetch'};
+  var data=null;
+  try{data=await res.json();}catch(e){data=null;}
+  if(res.status===401&&!retried){
+    var lg=await driveLogin();
+    if(!lg.ok)return {ok:false,error:'auth',message:lg.message};
+    return driveApi(path,opts,driveState.accessToken,true);
+  }
+  if(res.status===403)return {ok:false,error:'forbidden',status:403,data:data};
+  if(res.status===404)return {ok:false,error:'not-found',status:404,data:data};
+  if(res.status<200||res.status>=300)return {ok:false,error:'drive-error',status:res.status,data:data};
+  return {ok:true,status:res.status,data:data};
+}
+function driveApiErrorText(r){
+  if(!r)return 'Falha ao falar com o Google Drive.';
+  if(r.error==='offline')return 'Sem internet. O Drive precisa de conexão — confira a internet e tente de novo. Nada foi enviado.';
+  if(r.error==='auth')return r.message||'O login com o Google expirou. Entre de novo para enviar o backup.';
+  if(r.error==='forbidden')return 'O Google negou o acesso ao Drive. Confira se a conta é usuária de teste do projeto e se a permissão foi aceita no login.';
+  if(r.error==='not-found')return 'Não encontrei a pasta no Drive. Tente de novo — o app cria a pasta se ela não existir.';
+  return 'Falha ao falar com o Google Drive. Tente de novo.';
+}
+/* Procura a pasta "Minha Despensa" no Drive da conta logada; cria na
+   raiz se não existir. Devolve {ok, id, created}. */
+async function driveFindOrCreateFolder(token){
+  var q="name='"+DRIVE_FOLDER_NAME+"' and mimeType='application/vnd.google-apps.folder' and trashed=false";
+  var list=await driveApi('/drive/v3/files?q='+encodeURIComponent(q)+'&spaces=drive&fields=files(id,name)&pageSize=10',{method:'GET'},token);
+  if(!list.ok)return {ok:false,error:list.error,message:driveApiErrorText(list)};
+  var files=list.data&&Array.isArray(list.data.files)?list.data.files:[];
+  if(files.length&&files[0].id)return {ok:true,id:files[0].id,created:false};
+  var created=await driveApi('/drive/v3/files',{method:'POST',contentType:'application/json',body:JSON.stringify({name:DRIVE_FOLDER_NAME,mimeType:'application/vnd.google-apps.folder'})},token);
+  if(!created.ok)return {ok:false,error:created.error,message:driveApiErrorText(created)};
+  var id=created.data&&created.data.id?created.data.id:null;
+  if(!id)return {ok:false,error:'folder-create-failed',message:'O Google não devolveu a pasta criada. Tente de novo.'};
+  return {ok:true,id:id,created:true};
+}
+/* Envia o JSON do backup para dentro da pasta (upload multipart).
+   Só devolve ok:true com a confirmação do Drive (id do arquivo). */
+async function driveUploadBackup(token,folderId,file){
+  var boundary='minha-despensa-'+Date.now();
+  var meta=JSON.stringify({name:file.name,mimeType:'application/json',parents:[folderId]});
+  var body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+file.json+'\r\n--'+boundary+'--';
+  var up=await driveApi('/upload/drive/v3/files?uploadType=multipart',{method:'POST',contentType:'multipart/related; boundary='+boundary,body:body},token);
+  if(!up.ok)return {ok:false,error:up.error,message:driveApiErrorText(up)};
+  var id=up.data&&up.data.id?up.data.id:null;
+  if(!id)return {ok:false,error:'upload-no-id',message:'O Google não confirmou o envio. Confira no Drive se o arquivo chegou.'};
+  return {ok:true,id:id};
+}
+/* --- Sincronizar com Google Drive: login (se preciso) → pasta → envio.
+   Nunca marca backup feito nem avisa sucesso sem a confirmação do Drive.
+   Cancelar o login não marca nada. Sem Client ID configurado, explica o
+   que falta em vez de tentar logar. */
+async function syncBackup(){
+  if(!driveConfigured()){
+    showBackupResult('Google Drive ainda não configurado','<p class="sub">A conexão com o Google Drive ainda não foi ligada neste app: falta o <b>Client ID da Web</b> do projeto no Google Cloud.</p><p class="sub" style="margin-top:8px">O Marcio está criando o projeto seguindo o guia. Quando ele mandar o Client ID, sai uma versão com o login funcionando — aí é só tocar neste botão de novo.</p><p class="sub" style="margin-top:8px">Enquanto isso, use <b>Exportar backup</b> (salva em Documentos) ou <b>Compartilhar backup</b> abaixo, que abre a folha do celular para enviar ao Drive ou ao Gmail sem login.</p>',null,{hideShare:true,hideDownload:true});
+    return {ok:false,error:'not-configured'};
+  }
+  if(!driveIsOnline()){
+    showToast('Sem internet. O Drive precisa de conexão — confira a internet e tente de novo. Nada foi enviado.');
+    return {ok:false,error:'offline'};
+  }
+  if(!capSocialLogin()){
+    showToast('O login com Google não está disponível nesta versão do app. Use Exportar backup ou Compartilhar backup.');
+    return {ok:false,error:'no-plugin'};
+  }
+  showToast('Entrando no Google Drive…');
+  var file;
+  try{file=buildBackupFile();}catch(e){showToast('Não consegui gerar o backup. Tente de novo.');return {ok:false,error:'build-failed'};}
+  var tk=await driveEnsureToken();
+  if(!tk.ok){
+    showToast(tk.message||'Não consegui entrar com o Google. Tente de novo.');
+    return {ok:false,error:tk.error||'login-failed'};
+  }
+  var acc=driveAccount();
+  var folderId=(db.settings&&db.settings.driveFolderId&&db.settings.driveAccount&&db.settings.driveAccount.email===(acc&&acc.email))?db.settings.driveFolderId:null;
+  var folder=null;
+  if(folderId)folder={ok:true,id:folderId,created:false};
+  else folder=await driveFindOrCreateFolder(tk.token);
+  if(!folder.ok){
+    showToast(folder.message||'Não encontrei a pasta no Drive. Tente de novo.');
+    return {ok:false,error:folder.error||'folder-failed'};
+  }
+  if(!db.settings)db.settings={};
+  db.settings.driveFolderId=folder.id;
+  saveData();
+  var up=await driveUploadBackup(tk.token,folder.id,file);
+  if(!up.ok&&up.error==='not-found'){
+    /* A pasta guardada não existe mais no Drive (foi apagada por fora):
+       esquece o id guardado, procura/cria de novo e tenta o envio 1 vez. */
+    if(db.settings){db.settings.driveFolderId=null;saveData();}
+    var folder2=await driveFindOrCreateFolder(tk.token);
+    if(folder2.ok){
+      if(db.settings){db.settings.driveFolderId=folder2.id;saveData();}
+      up=await driveUploadBackup(tk.token,folder2.id,file);
+      if(up.ok)folder=folder2;
+    } else {
+      showToast(folder2.message||'Não encontrei a pasta no Drive. Tente de novo.');
+      return {ok:false,error:folder2.error||'folder-failed'};
+    }
+  }
+  if(!up.ok){
+    showToast(up.message||'Não consegui enviar o backup ao Drive. Tente de novo.');
+    return {ok:false,error:up.error||'upload-failed'};
+  }
+  if(!db.settings)db.settings={};
+  db.settings.lastDriveBackup={at:new Date().toISOString(),fileName:file.name,folderId:folder.id};
+  saveData();
+  markBackupDone();
+  showBackupResult('Backup enviado ao Google Drive',
+    '<p class="sub">Arquivo: <b>'+esc(file.name)+'</b></p>'
+    +'<p class="sub" style="margin-top:8px">Pasta: <b>'+esc(DRIVE_FOLDER_NAME)+'</b>'+(folder.created?' (criada agora no seu Drive)':'')+'</p>'
+    +'<p class="sub" style="margin-top:8px">Conta: <b>'+esc(acc&&acc.email?acc.email:'')+'</b></p>'
+    +'<p class="sub" style="margin-top:8px">O arquivo foi confirmado pelo Google Drive. Para recuperar, importe o arquivo pelo app ou baixe-o do Drive.</p>',
+    null,{hideShare:true,hideDownload:true});
+  showToast('Backup enviado ao Drive: '+file.name);
+  if(page==='ajustes'){try{render();}catch(e){}}
+  return {ok:true,mode:'drive',name:file.name,folderId:folder.id,created:folder.created};
+}
+/* Sair da conta Google: apaga o login no plugin, o token do cofre e a
+   conta/pasta guardadas. Os dados do app NÃO são apagados. */
+async function driveDisconnect(){
+  var acc=driveAccount();
+  openConfirm('Sair da conta Google?','<p>Isso desconecta '+(acc&&acc.email?'<b>'+esc(acc.email)+'</b>':'a conta Google')+' do Minha Despensa.</p><p class="sub">Os backups já enviados ficam no Google Drive. Os dados deste aparelho não são apagados. Para enviar de novo, é só tocar em “Sincronizar com Google Drive” e entrar novamente.</p>',async function(){
+    try{var SL=capSocialLogin();if(SL&&SL.logout)await SL.logout({provider:'google'});}catch(e){}
+    await driveClearTokenSecure();
+    driveState.account=null;driveState.accessToken=null;driveState.expiresAt=0;driveState.folderId=null;driveState.initialized=false;
+    if(db.settings){db.settings.driveAccount=null;db.settings.driveFolderId=null;saveData();}
+    showToast('Conta Google desconectada.');
+    if(page==='ajustes'){try{render();}catch(e){}}
+  });
+  return {ok:true};
+}
 
 /* --- Importar backup --- */
 var COUNT_LABELS={products:'Produtos',lists:'Listas',stockLots:'Lotes de estoque',movements:'Movimentações',purchases:'Compras',priceHistory:'Preços',recipes:'Receitas',categories:'Categorias'};
@@ -4276,13 +4581,20 @@ function mergeBackupData(data,opts){
       next[c]=(incoming[c]||[]).map(function(rec){return normalizeRecord(c,rec);}).filter(function(x){return !!x;});
     });
     var keepTheme=db.settings.theme,keepLast=db.settings.lastBackup,
-        keepNotif=db.settings.notifIds,keepRem=db.settings.backupReminderId;
+        keepNotif=db.settings.notifIds,keepRem=db.settings.backupReminderId,
+        keepDriveAcc=db.settings.driveAccount,keepDriveFolder=db.settings.driveFolderId,
+        keepLastDrive=db.settings.lastDriveBackup;
     var incSettings=(incoming.settings&&typeof incoming.settings==='object')?incoming.settings:{};
     next.settings=Object.assign({},defaults().settings,incSettings);
     next.settings.theme=keepTheme;
     next.settings.lastBackup=keepLast;
     next.settings.notifIds=keepNotif;
     next.settings.backupReminderId=keepRem;
+    /* A conta do Drive é do aparelho, não do backup: na restauração total
+       (inclusive de backup de outro celular) mantém a conta local. */
+    next.settings.driveAccount=keepDriveAcc;
+    next.settings.driveFolderId=keepDriveFolder;
+    next.settings.lastDriveBackup=keepLastDrive;
     next.settings.lockEnabled=false;next.settings.pinHash='';next.settings.lockBiometric=false;
     next.weeklyMenu=normalizeWeeklyMenu(incoming.weeklyMenu,next.recipes);
     var old=db;db=next;db=normalize(db);
@@ -4733,6 +5045,19 @@ window.__md={
   copyBackupText:copyBackupText,shareFileGeneric:shareFileGeneric,
   shareLastFile:shareLastFile,downloadLastFile:downloadLastFile,
   exportBackup:exportBackup,shareBackupFile:shareBackupFile,syncBackup:syncBackup,
+  driveConfigured:driveConfigured,driveIsOnline:driveIsOnline,
+  driveAccount:driveAccount,driveAccountHtml:driveAccountHtml,
+  driveLastBackupText:driveLastBackupText,driveLogin:driveLogin,
+  driveEnsureToken:driveEnsureToken,driveFindOrCreateFolder:driveFindOrCreateFolder,
+  driveUploadBackup:driveUploadBackup,driveDisconnect:driveDisconnect,
+  driveSaveTokenSecure:driveSaveTokenSecure,driveLoadTokenSecure:driveLoadTokenSecure,
+  driveClearTokenSecure:driveClearTokenSecure,driveApi:driveApi,
+  driveLoginErrorText:driveLoginErrorText,driveApiErrorText:driveApiErrorText,
+  DRIVE_FOLDER_NAME:DRIVE_FOLDER_NAME,DRIVE_SCOPE:DRIVE_SCOPE,
+  get GOOGLE_CLIENT_ID(){return GOOGLE_CLIENT_ID;},
+  set GOOGLE_CLIENT_ID(v){GOOGLE_CLIENT_ID=v;},
+  get driveState(){return driveState;},
+  __setDriveFetch:function(fn){driveFetchImpl=fn;},
   countBackupItems:countBackupItems,findNameDuplicates:findNameDuplicates,
   previewImport:previewImport,showBackupConfirm:showBackupConfirm,
   closeBackupModal:closeBackupModal,importBackupText:importBackupText,

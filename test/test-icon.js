@@ -1,4 +1,4 @@
-/* Testes do icone — Minha Despensa v1.0.4: carrinho de compras verde.
+/* Testes do icone — Minha Despensa v1.0.5: carrinho de compras verde.
    Decisao do Marcio (2026-12-10): icone = carrinho de compras verde-claro
    sobre fundo verde-escuro #013F1F, SEM texto, SEM folhas.
    Cor do carrinho ~(181,222,157): verde-claro, menos saturado que a sacola
@@ -106,7 +106,7 @@ function centerHasCart(img, size) {
 }
 function isBg(p) { return Math.abs(p.r - BG.r) < 25 && Math.abs(p.g - BG.g) < 25 && Math.abs(p.b - BG.b) < 25; }
 
-console.log('== icone v1.0.4: carrinho de compras ==');
+console.log('== icone v1.0.5: carrinho de compras ==');
 for (const [dens, size] of Object.entries(DENS)) {
   const dir = path.join(RES, 'mipmap-' + dens);
   for (const name of ['ic_launcher.png', 'ic_launcher_round.png']) {

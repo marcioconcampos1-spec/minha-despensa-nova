@@ -615,14 +615,17 @@ function resultModalText(window) {
   }
 
   console.log('== Compartilhar marca backup feito; cancelar não marca ==');
+  /* v1.0.5: o botão Sincronizar virou login+Drive (ver test-etapa7.js);
+     a folha de compartilhamento continua como fallback sem login, agora
+     pelo botão "Compartilhar backup" (shareBackupFile). */
   {
     const { window } = freshDom();
     const md = window.__md;
     seedData(md);
     const bridge = mockApp(window);
     window.__capShareFile = async () => ({ ok: true, shared: true });
-    const r = await md.syncBackup();
-    check('sincronizar com sucesso', r.ok === true && r.shared === true, JSON.stringify(r));
+    const r = await md.shareBackupFile('drive');
+    check('compartilhar (Drive) com sucesso', r.ok === true && r.shared === true, JSON.stringify(r));
     check('compartilhar marca backup feito', !!md.db.settings.lastBackup);
     bridge.restore();
     window.close();
@@ -633,7 +636,7 @@ function resultModalText(window) {
     seedData(md);
     const bridge = mockApp(window);
     window.__capShareFile = async () => ({ ok: false, cancelled: true });
-    const r = await md.syncBackup();
+    const r = await md.shareBackupFile('drive');
     check('cancelar retorna cancelado', r.ok === false && r.cancelled === true, JSON.stringify(r));
     check('cancelar NÃO marca backup feito', !md.db.settings.lastBackup);
     check('aviso de cancelamento', window.document.getElementById('toast').textContent.indexOf('Compartilhamento cancelado. Nenhuma cópia foi enviada.') >= 0);
@@ -698,7 +701,7 @@ function resultModalText(window) {
     check('__capPlugins no HTML', HTML.indexOf('__capPlugins') >= 0);
     check('__isCapacitorApp no HTML', HTML.indexOf('__isCapacitorApp') >= 0);
     check('__blobToBase64 no HTML', HTML.indexOf('__blobToBase64') >= 0);
-    check('versão final v11 no rodapé', HTML.indexOf('Versão 1.0.4 (v11)') >= 0);
+    check('versão final v12 no rodapé', HTML.indexOf('Versão 1.0.5 (v12)') >= 0);
     const { window } = freshDom();
     check('ponte exposta em runtime', typeof window.__capSaveToDocuments === 'function' && typeof window.__capShareFile === 'function' && typeof window.__isCapacitorApp === 'function' && typeof window.__blobToBase64 === 'function');
     window.close();

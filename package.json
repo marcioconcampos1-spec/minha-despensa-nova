@@ -1,10 +1,10 @@
 {
   "name": "minha-despensa-nova",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test/test-etapa1.js && node test/test-etapa2.js && node test/test-etapa3.js && node test/test-etapa4.js && node test/test-etapa5.js && node test/test-etapa6.js && node test/test-plugins.js && node test/test-icon.js"
+    "test": "node test/test-etapa1.js && node test/test-etapa2.js && node test/test-etapa3.js && node test/test-etapa4.js && node test/test-etapa5.js && node test/test-etapa6.js && node test/test-etapa7.js && node test/test-plugins.js && node test/test-icon.js"
   },
   "keywords": [],
   "author": "",
@@ -16,7 +16,8 @@
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/local-notifications": "^9.0.0",
     "@capacitor/share": "^9.0.2",
-    "@capgo/capacitor-native-biometric": "^9.0.0"
+    "@capgo/capacitor-native-biometric": "^9.0.0",
+    "@capgo/capacitor-social-login": "^9.0.2"
   },
   "devDependencies": {
     "jsdom": "^26.1.0"
