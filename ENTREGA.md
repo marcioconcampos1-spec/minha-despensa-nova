@@ -1,3 +1,41 @@
+# Minha Despensa (novo) — Entrega v1.0.4 (ícone: carrinho de compras)
+
+Data: 10/12/2026. Troca do ícone do aplicativo conforme decisão do Marcio: agora é um carrinho de compras, no mesmo estilo verde do app.
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v11.apk`
+- **Tamanho:** 2.701.897 bytes (~2,6 MB) · **MD5:** `38d78bf9e6b61b4a696dce8cb9698e2e`
+- **Versão:** 1.0.4 · **versionCode:** 11 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (CN=Marcio Campos, SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v9/v10), instala por cima da v1.0.3 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1NP-u1VyWEWZyJ3D6xqCCT_BKdruOwVtg/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 48592712637 (workflow `build-apk.yml`, verde)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+
+## O que mudou (v1.0.4)
+
+1. **Ícone do aplicativo — carrinho de compras verde:** gerado a partir da imagem final `icon-options/media-generation-icone-carrinho-0-9ccce243-7a46-4113-b25c-a7a54a17c33a.webp` (conferida visualmente: carrinho verde-claro ~(181,222,157) com cestinha de grades, alça e duas rodinhas, sobre fundo verde-escuro #013F1F, sem texto, sem folhas, centralizado e legível em tamanho pequeno). O fundo da imagem gerada já é #013F1F exato nos cantos; mesmo assim, os PNGs foram compostos com máscara do carrinho sobre #013F1F sólido, para o ícone nunca sair com canto branco.
+2. **Ícones Android (15 PNGs):** `ic_launcher.png` e `ic_launcher_round.png` em 48/72/96/144/192px e `ic_launcher_foreground.png` (adaptativo) em 108/162/216/324/432px. O foreground é o carrinho recortado com fundo transparente, centralizado e com largura de 44% do canvas — a diagonal do carrinho cabe dentro do círculo seguro de 66dp, então nenhuma máscara de launcher corta o carrinho.
+3. **Fundo adaptativo:** sem mudança — continua #013F1F (`res/values/ic_launcher_background.xml` e `res/drawable/ic_launcher_background.xml`); os XMLs `mipmap-anydpi-v26/ic_launcher.xml` e `ic_launcher_round.xml` continuam apontando para foreground/background.
+4. **Logo do cabeçalho trocado da sacola para o carrinho:** o SVG do cabeçalho (`www/index.html`) foi redesenhado — cesta com alça, grades verticais, barra inferior e duas rodinhas, no mesmo traço creme (#f7f3ea) sobre o tile verde do cabeçalho. Os caminhos da sacola foram removidos e o `aria-label` passou de "sacolinha de compras" para "carrinho de compras". Nada mais da interface foi tocado.
+5. **Versão:** 1.0.4 / versionCode 11 (`package.json`, `android/app/build.gradle`, rodapé "Versão 1.0.4 (v11)", `APP_VERSION='1.0.4'`). O `npx cap sync android` copiou o `www` novo para os assets e NÃO apagou os ícones do `res/` (conferido depois do sync).
+
+## Testes (v1.0.4)
+
+- **`npm test` passando 100% (exit 0):** Etapa 1: 114 · Etapa 2: 129 · Etapa 3: 124 · Etapa 4: 69 · Etapa 5: 71 · Etapa 6: 186 · Plugins: 24 · Ícone (atualizado): 80 — total **797 checks "ok", 0 falhas**.
+- **`test/test-icon.js` atualizado para o carrinho (80 checks):** o detector de verde mudou para o verde-claro do carrinho (g>150 e g−r>30, antes g>100 e g−r>60 da sacola); os checks de centro passaram a varrer a vizinhança 25×25 do centro, porque o centro exato do ícone cai num vão da cesta do carrinho (a grade mais próxima fica a 11px do centro no foreground xxxhdpi) — medido nos PNGs gerados, não chutado; o teste confere que o cabeçalho tem o carrinho (cesta + alça, rodinhas, aria-label "carrinho de compras") e que não resta nenhum caminho da sacola.
+- **Verificação dentro do APK v11 (obrigatória, feita antes de entregar):** `ic_launcher.png` (192px) extraído do APK e conferido VISUALMENTE — carrinho verde, cantos verde-escuros; foreground (432px) extraído e composto sobre #013F1F — carrinho verde, centralizado; `aapt2 dump badging` = pacote `com.marcioconcampos.minhadespensa2`, versionCode 11, versionName 1.0.4, label "Minha Despensa"; `apksigner verify` OK (esquema v2, CN=Marcio Campos, mesmo SHA-256 da v9/v10 — foi preciso instalar o Java no ambiente para rodar o apksigner, que não estava disponível); `assets/capacitor.plugins.json` presente com os 4 plugins (Filesystem, LocalNotifications, Share, NativeBiometric) — sem regressão da v1.0.2; `assets/public/index.html` dentro do APK byte-idêntico ao `www/index.html`.
+- **Commit:** `6b3a25c` (release v1.0.4).
+- **Observação:** o artefato do workflow ainda se chama `minha-despensa-nova-v1.0.2` (nome fixo no `build-apk.yml`, herdado da v1.0.2) — só o nome do artefato, o APK dentro é a v11. Vale renomear o `name:` do artefato no workflow na próxima release.
+
+## O que Marcio deve testar no celular (v1.0.4)
+
+- **Ícone novo na tela inicial:** depois de instalar por cima da v1.0.3, o ícone tem que ser o carrinho de compras verde sobre fundo verde-escuro (nada de sacola nem de ícone padrão do Capacitor). Se o ícone antigo continuar aparecendo, limpar o cache do launcher ou reiniciar o celular.
+- **Cabeçalho do app:** o carrinho ao lado de "Minha Despensa" está no lugar da sacolinha.
+- **O resto continua igual à v1.0.3:** Exportar backup em Documentos, "Sincronizar com Google Drive", notificações às 9h e digital — se algo disso falhar, anotar a mensagem exata.
+
+---
+
 # Minha Despensa (novo) — Entrega v1.0.3 (ícone: sacola verde sem folhas)
 
 Data: 10/12/2026. Troca do ícone do aplicativo conforme decisão do Marcio: sacolinha verde da opção 1, SEM as folhas.
