@@ -464,13 +464,13 @@ function add(md, name, extra) {
     md.saveShoppingSettings();
     const saved = JSON.parse(window.localStorage.getItem('minhaDespensa_v1'));
     check('orçamento, pessoas e pagamento salvam', saved.settings.monthlyBudget === 300 && saved.settings.peopleInHouse === 3 && saved.settings.defaultPayment === 'cartao');
-    check('Ajustes continua sem Backup/Excel', !window.document.getElementById('main').textContent.includes('Backup') && !window.document.getElementById('main').textContent.includes('Excel'));
+    check('Ajustes tem Backup/Excel (Etapa 6, final)', window.document.getElementById('main').textContent.includes('Backup e sincronização') && window.document.getElementById('main').textContent.includes('Exportar para Excel'));
     window.close();
   }
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 1.0.0 (v6)', HTML.includes('Versão 1.0.0 (v6)'));
+    check('rodapé marca Versão 1.0.0 (v7)', HTML.includes('Versão 1.0.0 (v7)'));
     const { window } = freshDom();
     check('sem dados fictícios: app começa vazio', window.__md.db.lists.length === 0 && window.__md.db.purchases.length === 0 && window.__md.db.priceHistory.length === 0);
     window.close();

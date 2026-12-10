@@ -94,6 +94,8 @@ body.modal-open{overflow:hidden}
 .theme-swatches span{display:block;height:100%}
 .theme-name{display:block;font-weight:800;font-size:12px}
 .notice{border:1px solid var(--notice-border);background:var(--notice-bg);color:var(--notice-text);padding:12px 14px;border-radius:12px;font-size:12px;margin-top:14px}
+.backup-text{width:100%;min-height:140px;max-height:220px;resize:vertical;background:var(--input-bg);color:var(--text);border:1px solid var(--accent);border-radius:10px;padding:10px;font-size:12px;font-family:monospace;margin-top:10px}
+.file-input-hidden{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 /* Sub-abas Mercado/Feira/Farmácia */
 .subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .subtab{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 14px;font-weight:700;min-height:44px}
@@ -184,7 +186,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 1.0.0 (v6)</p>
+<p class="footer">Minha Despensa • Versão 1.0.0 (v7)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -200,6 +202,10 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
 <div class="modal" id="useModal"><div class="dialog"><div class="dialog-head"><h3 id="useModalTitle">Usar</h3><button class="iconbtn" onclick="closeUseModal()">✕</button></div><div id="useModalBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeUseModal()">Cancelar</button><button type="button" class="btn" onclick="confirmUseModal()">Confirmar</button></div></div></div>
 
 <div class="modal" id="recipeModal"><div class="dialog"><div class="dialog-head"><h3 id="recipeModalTitle">Nova receita</h3><button class="iconbtn" onclick="closeRecipeModal()">✕</button></div><div class="formgrid"><div class="field full"><label>Nome da receita *</label><input id="recipeName" type="text" maxlength="80" placeholder="Ex.: frango assado com batata"></div><div class="field"><label>Porções base *</label><input id="recipeServings" type="number" min="1" step="1" value="4"></div><div class="field"><label>Tempo de preparo (min)</label><input id="recipePrepTime" type="number" min="0" step="1" placeholder="Ex.: 40"></div><div class="field"><label>Calorias por porção (kcal)</label><input id="recipeCalories" type="number" min="0" step="1" placeholder="Ex.: 350"></div><div class="field full"><label>Ingredientes * — um por linha, com quantidade</label><textarea id="recipeIngredients" class="quickadd" placeholder="1 kg frango&#10;500 g batata&#10;2 un tomate"></textarea></div><div class="field full"><label>Modo de preparo</label><textarea id="recipeInstructions" class="quickadd" placeholder="Como preparar, passo a passo..."></textarea></div></div><label class="checkline"><input type="checkbox" id="recipeDiet"><span>Dieta de emagrecimento — receita mais leve, aparece na aba Dieta</span></label><label class="checkline"><input type="checkbox" id="recipeNoFry"><span>Sem fritura (leve)</span></label><label class="checkline"><input type="checkbox" id="recipeFreeze"><span>Dá para congelar (marmita)</span></label><div class="actions"><button type="button" class="btn secondary" onclick="closeRecipeModal()">Cancelar</button><button type="button" class="btn" onclick="saveRecipeFromForm()">Salvar receita</button></div></div></div>
+
+<div class="modal" id="backupModal"><div class="dialog"><div class="dialog-head"><h3>Importar backup</h3><button class="iconbtn" onclick="closeBackupModal()">✕</button></div><div id="backupModalBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeBackupModal()">Cancelar</button><button type="button" class="btn" id="backupImportKeepBtn" onclick="confirmBackupImport('keep-both')">Importar</button><button type="button" class="btn" id="backupImportMergeBtn" style="display:none" onclick="confirmBackupImport('merge-names')">Importar juntando os iguais</button></div></div></div>
+
+<div class="modal" id="backupResultModal"><div class="dialog"><div class="dialog-head"><h3 id="backupResultTitle">Backup pronto</h3><button class="iconbtn" onclick="closeBackupResult()">✕</button></div><div id="backupResultBody"></div><textarea class="backup-text" id="backupTextArea" readonly style="display:none"></textarea><div class="actions"><button type="button" class="btn secondary" id="backupCopyBtn" onclick="copyBackupText()">📋 Copiar backup</button><button type="button" class="btn secondary" id="backupShareBtn" onclick="shareLastFile()">📤 Compartilhar</button><button type="button" class="btn" id="backupDownloadBtn" onclick="downloadLastFile()">⬇️ Baixar novamente</button><button type="button" class="btn secondary" onclick="closeBackupResult()">Fechar</button></div></div></div>
 
 <div class="toast" id="toast"></div>
 <script>
@@ -238,7 +244,7 @@ function defaults(){
     settings:{
       ownerName:'Márcio Campos',theme:'padrao',monthlyBudget:0,
       reminderDay:6,reminderHour:9,peopleInHouse:1,defaultPayment:'pix',expiryWarningDays:3,expiryAlertDays:[3,1,0],notifIds:[],defaultMinStock:1,
-      dietMode:false,lastBackup:null,onboardingDone:false,
+      dietMode:false,lastBackup:null,onboardingDone:false,backupReminderId:null,
       lockEnabled:false,pinHash:'',lockBiometric:false
     },
     categories:[],products:[],lists:[],stockLots:[],movements:[],
@@ -286,6 +292,10 @@ function normalize(d){
     if(!p.category)p.category='';
     if(p.minStock==null)p.minStock='';
     if(typeof p.reorder!=='boolean')p.reorder=false;
+  });
+  if(Array.isArray(d.categories))d.categories=d.categories.map(normalizeCategory).filter(function(x){return !!x;});
+  COLLECTIONS.forEach(function(c){
+    (d[c]||[]).forEach(function(rec){ if(rec&&typeof rec==='object')ensureUpdatedAt(rec); });
   });
   if(typeof d.schemaVersion!=='number')d.schemaVersion=SCHEMA_VERSION;
   return d;
@@ -343,6 +353,13 @@ function loadData(){
 }
 
 function saveData(){
+  /* ETAPA 6: todo registro guarda updatedAt (decide o conflito na
+     importação). O carimbo só preenche quem ainda não tem. */
+  try{
+    COLLECTIONS.forEach(function(c){
+      (db[c]||[]).forEach(function(rec){ if(rec&&typeof rec==='object')ensureUpdatedAt(rec); });
+    });
+  }catch(e){}
   var json;
   try{ json=JSON.stringify(db); }
   catch(e){ showToast('Não consegui preparar os dados para salvar.'); return false; }
@@ -454,7 +471,7 @@ function showLockScreen(){
   }
 }
 function hideLockScreen(){var m=$('lockScreen');if(m)m.style.display='none';}
-function afterUnlock(){hideLockScreen();render();maybeShowOnboarding();}
+function afterUnlock(){hideLockScreen();render();maybeShowOnboarding();try{var _br=scheduleBackupReminder();if(_br&&_br.catch)_br.catch(function(){});}catch(e){}}
 function unlockWithPin(){
   var inp=$('lockPinInput');
   var pin=inp?String(inp.value||'').trim():'';
@@ -1221,6 +1238,7 @@ function updateListItem(id,patch){
   if(patch.state!==undefined&&['pendente','pego','nao-tinha'].indexOf(patch.state)>=0)it.state=patch.state;
   if(patch.part!==undefined&&(patch.part==='mes'||patch.part==='resto'))it.part=patch.part;
   if(patch.listType!==undefined&&LIST_TYPE_IDS.indexOf(patch.listType)>=0)it.listType=patch.listType;
+  it.updatedAt=new Date().toISOString();
   if(!saveData())return {ok:false,error:'Não consegui salvar a alteração.'};
   var warnings=[];
   if(patch.price!==undefined){
@@ -2532,6 +2550,7 @@ function updateRecipe(id,patch){
     ings=ings.filter(function(ing){return ing&&String(ing.name||'').trim();});
     if(ings.length)r.ingredients=ings;
   }
+  r.updatedAt=new Date().toISOString();
   if(!saveData()){
     var idx=db.recipes.indexOf(r);
     if(idx>=0)db.recipes[idx]=before;
@@ -3239,6 +3258,7 @@ function renderInicio(){
   var cmp=monthCompare(month);
   var nf=notFoundItems();
   var html=pageHead('Início','O resumo da sua casa — '+monthLabel(month)+'.');
+  html+=backupReminderHtml();
   html+='<section class="sumgrid">'
     +'<div class="sumcard'+(s.overBudget?' over':'')+'"><div class="v">'+fmtBRL(s.spent)+'</div><div class="l">Gasto do mês em compras · Mês passado: '+fmtBRL(cmp.prev.spent)+'</div></div>'
     +'<div class="sumcard"><div class="v">'+fmtBRL(s.avgPerTrip)+'</div><div class="l">Média por ida ao mercado ('+s.trips+(s.trips===1?' compra)':' compras)')+' · Mês passado: '+fmtBRL(cmp.prev.avgPerTrip)+' por ida</div></div>'
@@ -3537,6 +3557,7 @@ function renderAjustes(){
       ?'<button class="btn secondary" type="button" onclick="openPinModal(\'change\')">Trocar PIN</button><button class="btn secondary" type="button" onclick="toggleLockBiometric()">'+(lock.lockBiometric?'Desligar digital':'Ligar digital')+'</button><button class="btn secondary" type="button" onclick="openPinModal(\'disable\')">Desligar bloqueio</button>'
       :'<button class="btn" type="button" onclick="openPinModal(\'setup\')">Ligar bloqueio com PIN</button>')
     +'</div></section>'
+  +'<section class="panel"><h3>💾 Backup e sincronização</h3><p class="sub">Guarde uma cópia dos seus dados para recuperar tudo neste ou em outro celular.</p><p class="sub" style="margin-top:8px">📅 '+esc(lastBackupText())+'</p>'+backupReminderHtml()+'<div class="actions" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" type="button" onclick="exportBackup()">⬇️ Exportar backup</button><label for="backupFileInput" class="btn secondary" style="cursor:pointer">⬆️ Importar backup</label><button class="btn secondary" type="button" onclick="exportExcel()">📊 Exportar para Excel</button><button class="btn secondary" type="button" onclick="sendBackupByEmail()">✉️ Enviar por e-mail</button><button class="btn secondary" type="button" onclick="saveBackupToDrive()">☁️ Salvar no Google Drive</button></div><input type="file" id="backupFileInput" class="file-input-hidden" accept=".json,application/json" onchange="handleBackupFile(event)"><p class="sub" style="margin-top:12px">Fica em Documentos &gt; minha-despensa-backup-DD-MM-AAAA-HH-MM.json. Para recuperar, toque em Importar backup e escolha esse arquivo.</p><p class="sub">O Excel é só para consulta fora do app — quem restaura dados é o JSON. Sem sincronização automática com o Google Drive na v1: o backup manual em Documentos, com lembrete, é a base.</p></section>'
   +'<section class="panel" style="border-color:var(--red)"><h3 style="color:var(--red)">⚠️ Zona de perigo</h3><p class="sub">Apagar todos os dados deste aparelho: listas, estoque, preços, receitas e ajustes. Não dá para desfazer.</p><div class="actions" style="justify-content:flex-start"><button class="btn danger" type="button" onclick="askClearAllData()">Apagar todos os dados</button></div></section>';
 }
 function saveOwnerName(){
@@ -3547,7 +3568,7 @@ function saveOwnerName(){
   if(saveData()){render();showToast('Nome salvo.');}
 }
 function askClearAllData(){
-  openConfirm('Apagar todos os dados?','<p>Isso apaga <b>tudo</b> que está neste aparelho: listas, estoque, preços, receitas e ajustes. <b>Não dá para desfazer.</b></p><p class="sub">O backup entra na Etapa 6 — por enquanto, não há como recuperar depois de apagar.</p>',function(){
+  openConfirm('Apagar todos os dados?','<p>Isso apaga <b>tudo</b> que está neste aparelho: listas, estoque, preços, receitas e ajustes. <b>Não dá para desfazer.</b></p><p class="sub">Depois dá para recuperar tudo importando um backup em Ajustes (seção Backup e sincronização).</p>',function(){
     store.remove(KEY);
     store.remove(BACKUP_KEY);
     db=defaults();
@@ -3595,6 +3616,933 @@ function initApp(){
   render();
   maybeShowOnboarding();
   refreshExpiryNotifications();
+  try{var _br2=scheduleBackupReminder();if(_br2&&_br2.catch)_br2.catch(function(){});}catch(e){}
+}
+
+/* ===== ETAPA 6 — Backup, restauração e Excel =====
+   Padrão do Minhas Finanças (mesma seção, mesmo nome de arquivo, mesmo
+   destino em Documentos), com os reforços da especificação:
+   - confirmação da gravação em 3 passos (existe, relê, valida) antes de
+     dizer que salvou — nunca aviso falso;
+   - importação validada antes de qualquer mudança, só acrescenta sem
+     duplicar (casa por identificador único), conflito resolvido pelo
+     registro com updatedAt mais recente, com contagem de atualizados;
+   - PIN e bloqueio NUNCA entram no backup; o tema do aparelho novo
+     também não é aplicado na importação (preferência do aparelho);
+   - Excel .xlsx real (Office Open XML), só para consulta fora do app;
+   - lembrete mensal de backup (30 dias) na tela e por notificação às 9h.
+   Sem sincronização automática com Google Drive na v1. */
+
+var BACKUP_APP='Minha Despensa';
+var BACKUP_FORMAT_VERSION=SCHEMA_VERSION;
+var BACKUP_REMINDER_ID=999002;
+var BACKUP_PERMISSION_PATH='Configurações do celular > Apps > Minha Despensa > Permissões';
+var lastResultFile=null,lastExcelBlob=null,lastExcelName=null;
+var pendingBackup=null,pendingBackupName='';
+
+/* --- Ponte Capacitor (Filesystem / Share / Local Notifications) ---
+   É o que faz o salvar em Documentos funcionar dentro do APK: o
+   download por link não funciona no WebView. Fora do app (navegador),
+   as funções abaixo não existem e o caminho é o download comum. */
+function isCapacitorApp(){
+  try{
+    if(window.Capacitor&&window.Capacitor.isNativePlatform)return !!window.Capacitor.isNativePlatform();
+    return !!(window.Capacitor&&window.Capacitor.Plugins);
+  }catch(e){return false;}
+}
+window.__isCapacitorApp=isCapacitorApp;
+function capPlugins(){try{return window.Capacitor&&window.Capacitor.Plugins?window.Capacitor.Plugins:null;}catch(e){return null;}}
+window.__capPlugins=capPlugins;
+function capFilesystem(){var P=capPlugins();return P&&P.Filesystem?P.Filesystem:null;}
+function capSharePlugin(){var P=capPlugins();return P&&P.Share?P.Share:null;}
+function capLocalNotifications(){var P=capPlugins();return P&&P.LocalNotifications?P.LocalNotifications:null;}
+/* UTF-8 sem depender de TextEncoder (ausente em alguns WebViews/jsdom). */
+function utf8Bytes(str){
+  var s=String(str==null?'':str);
+  var bytes=[],i,c;
+  for(i=0;i<s.length;i++){
+    c=s.charCodeAt(i);
+    if(c<128)bytes.push(c);
+    else if(c<2048){bytes.push(192|(c>>6));bytes.push(128|(c&63));}
+    else if(c>=55296&&c<57344&&i+1<s.length){
+      var c2=s.charCodeAt(i+1);
+      if(c2>=56320&&c2<57344){
+        var cp=65536+((c-55296)<<10)+(c2-56320);
+        bytes.push(240|(cp>>18));bytes.push(128|((cp>>12)&63));bytes.push(128|((cp>>6)&63));bytes.push(128|(cp&63));i++;
+      }else{bytes.push(224|(c>>12));bytes.push(128|((c>>6)&63));bytes.push(128|(c&63));}
+    }
+    else{bytes.push(224|(c>>12));bytes.push(128|((c>>6)&63));bytes.push(128|(c&63));}
+  }
+  return new Uint8Array(bytes);
+}
+function utf8Decode(bytes){
+  if(typeof TextDecoder!=='undefined'){try{return new TextDecoder().decode(bytes);}catch(e){}}
+  var s='',i=0;
+  while(i<bytes.length){
+    var c=bytes[i++];
+    if(c<128)s+=String.fromCharCode(c);
+    else if(c>=192&&c<224&&i<bytes.length)s+=String.fromCharCode(((c&31)<<6)|(bytes[i++]&63));
+    else if(c>=224&&c<240&&i+1<bytes.length)s+=String.fromCharCode(((c&15)<<12)|((bytes[i++]&63)<<6)|(bytes[i++]&63));
+    else if(c>=240&&i+2<bytes.length){
+      var cp=(((c&7)<<18)|((bytes[i++]&63)<<12)|((bytes[i++]&63)<<6)|(bytes[i++]&63))-65536;
+      s+=String.fromCharCode(55296+(cp>>10),56320+(cp&1023));
+    }
+  }
+  return s;
+}
+function textToBase64(str){
+  try{
+    var bytes=utf8Bytes(String(str==null?'':str));
+    var bin='',CHUNK=8192,i;
+    for(i=0;i<bytes.length;i+=CHUNK){bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+CHUNK));}
+    return btoa(bin);
+  }catch(e){return '';}
+}
+function base64ToText(b64){
+  try{
+    var bin=atob(String(b64||''));
+    var bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    return utf8Decode(bytes);
+  }catch(e){return null;}
+}
+function bytesToBase64(bytes){
+  var bin='',CHUNK=8192,i;
+  for(i=0;i<bytes.length;i+=CHUNK){bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+CHUNK));}
+  return btoa(bin);
+}
+window.__blobToBase64=function(blob){
+  return new Promise(function(resolve,reject){
+    try{
+      var fr=new FileReader();
+      fr.onload=function(){var res=String(fr.result||'');var idx=res.indexOf(',');resolve(idx>=0?res.slice(idx+1):res);};
+      fr.onerror=function(){reject(new Error('read-blob-failed'));};
+      fr.readAsDataURL(blob);
+    }catch(e){reject(e);}
+  });
+};
+function isPermissionError(e){
+  var m=String((e&&(e.message||e))||'').toLowerCase();
+  return m.indexOf('permission')>=0||m.indexOf('denied')>=0||m.indexOf('not allowed')>=0||m.indexOf('eacces')>=0||m.indexOf('security')>=0;
+}
+window.__capSaveToDocuments=async function(opts){
+  opts=opts||{};
+  var FS=capFilesystem();
+  if(!FS||!FS.writeFile)return {ok:false,error:'no-filesystem'};
+  try{
+    var res=await FS.writeFile({path:opts.name,data:opts.base64,directory:'DOCUMENTS',recursive:true});
+    return {ok:true,uri:res&&res.uri?res.uri:null};
+  }catch(e){return {ok:false,error:String(e&&e.message||e),permission:isPermissionError(e)};}
+};
+window.__capStatDocuments=async function(opts){
+  opts=opts||{};
+  var FS=capFilesystem();
+  if(!FS||!FS.stat)return {ok:false,error:'no-filesystem'};
+  try{
+    var st=await FS.stat({path:opts.name,directory:'DOCUMENTS'});
+    return {ok:true,size:st&&st.size!=null?st.size:null,uri:st&&st.uri?st.uri:null};
+  }catch(e){return {ok:false,error:String(e&&e.message||e),permission:isPermissionError(e)};}
+};
+window.__capReadFromDocuments=async function(opts){
+  opts=opts||{};
+  var FS=capFilesystem();
+  if(!FS||!FS.readFile)return {ok:false,error:'no-filesystem'};
+  try{
+    var rd=await FS.readFile({path:opts.name,directory:'DOCUMENTS'});
+    return {ok:true,base64:rd&&rd.data?rd.data:''};
+  }catch(e){return {ok:false,error:String(e&&e.message||e),permission:isPermissionError(e)};}
+};
+window.__capShareFile=async function(opts){
+  opts=opts||{};
+  var FS=capFilesystem(),SH=capSharePlugin();
+  if(!FS||!FS.writeFile||!SH||!SH.share)return {ok:false,error:'no-share'};
+  try{
+    var res=await FS.writeFile({path:opts.name,data:opts.base64,directory:'CACHE',recursive:true});
+    var uri=res&&res.uri?res.uri:null;
+    if(!uri)return {ok:false,error:'no-uri'};
+    var r=await SH.share({title:opts.title||'Minha Despensa',text:opts.text||'',url:uri,dialogTitle:'Compartilhar'});
+    if(r&&r.activityResult==='dismissed')return {ok:false,cancelled:true};
+    return {ok:true,shared:true};
+  }catch(e){
+    if(e&&e.name==='AbortError')return {ok:false,cancelled:true};
+    return {ok:false,error:String(e&&e.message||e)};
+  }
+};
+
+/* --- Nome, data/hora e texto do último backup --- */
+function backupStamp(date){
+  var d=date?new Date(date):new Date();
+  return pad2(d.getDate())+'-'+pad2(d.getMonth()+1)+'-'+d.getFullYear()+'-'+pad2(d.getHours())+'-'+pad2(d.getMinutes());
+}
+function backupFileName(date){return 'minha-despensa-backup-'+backupStamp(date)+'.json';}
+function excelFileName(date){return 'minha-despensa-'+backupStamp(date)+'.xlsx';}
+function backupDisplayBR(iso){
+  var d=new Date(iso);
+  if(isNaN(d.getTime()))return '';
+  return pad2(d.getDate())+'/'+pad2(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad2(d.getHours())+':'+pad2(d.getMinutes());
+}
+function lastBackupText(){
+  var v=db.settings&&db.settings.lastBackup;
+  if(!v)return 'Nenhum backup feito ainda.';
+  var t=backupDisplayBR(v);
+  return t?'Último backup: '+t:'Nenhum backup feito ainda.';
+}
+
+/* --- updatedAt: cada registro guarda a data da última alteração.
+   É o que decide o conflito na importação (prevalece o mais recente).
+   Registros antigos sem o campo ganham a data do próprio registro
+   (ou o dia de hoje, quando não há data). */
+function ensureUpdatedAt(rec,fallback){
+  if(!rec||typeof rec!=='object')return rec;
+  if(!rec.updatedAt){
+    var f=fallback||rec.date||rec.exportedAt||'';
+    rec.updatedAt=f||todayISO();
+  }
+  return rec;
+}
+function normalizeCategory(c){
+  if(typeof c==='string'){
+    var name=c.trim();
+    if(!name)return null;
+    return {id:uid(),name:name,updatedAt:todayISO()};
+  }
+  if(!c||typeof c!=='object')return null;
+  if(!c.id)c.id=uid();
+  c.name=String(c.name||'').trim();
+  if(!c.name)return null;
+  if(!c.updatedAt)c.updatedAt=todayISO();
+  return c;
+}
+function normalizeProduct(p){
+  if(!p||typeof p!=='object')return null;
+  if(!p.id)p.id=uid();
+  p.name=String(p.name||'').trim();
+  if(!p.name)return null;
+  if(!p.unit)p.unit='un';
+  if(p.ceiling==null)p.ceiling='';
+  if(p.qtyPerPerson==null)p.qtyPerPerson='';
+  if(!p.corridor)p.corridor='';
+  if(!p.category)p.category='';
+  if(p.minStock==null)p.minStock='';
+  if(typeof p.reorder!=='boolean')p.reorder=false;
+  if(!p.updatedAt)p.updatedAt=todayISO();
+  return p;
+}
+function normalizePurchase(pu){
+  if(!pu||typeof pu!=='object')return null;
+  if(!pu.id)pu.id=uid();
+  pu.market=String(pu.market||'');
+  if(!Array.isArray(pu.items))pu.items=[];
+  pu.items.forEach(function(it){if(it&&typeof it==='object'&&it.category==null)it.category='';});
+  if(!pu.date)pu.date=todayISO();
+  if(!pu.month)pu.month=String(pu.date).slice(0,7);
+  if(!pu.updatedAt)pu.updatedAt=pu.date;
+  return pu;
+}
+function normalizeRecord(coll,rec){
+  if(coll==='categories')return normalizeCategory(rec);
+  if(coll==='products')return normalizeProduct(rec);
+  if(coll==='lists')return normalizeListItem(rec);
+  if(coll==='stockLots')return normalizeStockLot(rec);
+  if(coll==='movements')return normalizeMovement(rec);
+  if(coll==='purchases')return normalizePurchase(rec);
+  if(coll==='priceHistory')return normalizePriceRecord(rec);
+  if(coll==='recipes')return normalizeRecipe(rec);
+  return null;
+}
+
+/* --- Montagem do backup (PIN e bloqueio NUNCA entram; onboardingDone vai) --- */
+function buildBackupData(){
+  var safeSettings={};
+  if(db.settings&&typeof db.settings==='object'){
+    Object.keys(db.settings).forEach(function(k){
+      if(k==='pinHash'||k==='lockEnabled'||k==='lockBiometric')return;
+      safeSettings[k]=db.settings[k];
+    });
+  }
+  var data={app:BACKUP_APP,schemaVersion:SCHEMA_VERSION,exportedAt:new Date().toISOString(),settings:safeSettings,weeklyMenu:db.weeklyMenu||{}};
+  COLLECTIONS.forEach(function(c){
+    data[c]=JSON.parse(JSON.stringify(db[c]||[])).map(function(rec){return ensureUpdatedAt(rec);});
+  });
+  return data;
+}
+function buildBackupFile(){
+  var data=buildBackupData();
+  var json=JSON.stringify(data,null,2);
+  var name=backupFileName();
+  var blob=null;
+  try{blob=new Blob([json],{type:'application/json'});}catch(e){blob=null;}
+  lastResultFile={blob:blob,name:name,json:json,type:'application/json'};
+  return {data:data,json:json,name:name,blob:blob};
+}
+function validateBackupData(data){
+  if(!data||typeof data!=='object'||Array.isArray(data))return {ok:false,error:'not-object'};
+  if(data.app!==BACKUP_APP)return {ok:false,error:'wrong-app'};
+  if(typeof data.schemaVersion!=='number')return {ok:false,error:'no-schema-version'};
+  if(data.schemaVersion>SCHEMA_VERSION)return {ok:false,error:'newer-version'};
+  var missing=[];
+  COLLECTIONS.forEach(function(c){if(!Array.isArray(data[c]))missing.push(c);});
+  if(missing.length)return {ok:false,error:'missing-collections',missing:missing};
+  if(data.settings!=null&&typeof data.settings!=='object')return {ok:false,error:'bad-settings'};
+  if(data.weeklyMenu!=null&&typeof data.weeklyMenu!=='object')return {ok:false,error:'bad-weekly-menu'};
+  return {ok:true};
+}
+function importErrorText(err){
+  switch(err){
+    case 'invalid-json':return 'Não consegui ler esse backup — o arquivo não é um JSON válido. Verifique se é o arquivo .json exportado pelo app. Nada foi alterado.';
+    case 'not-object':return 'Não consegui ler esse arquivo como backup. Nada foi alterado.';
+    case 'wrong-app':return 'Esse arquivo não é um backup da Minha Despensa — pode ser de outro aplicativo. Nada foi alterado.';
+    case 'no-schema-version':return 'Esse arquivo não tem a versão do formato do backup. Nada foi alterado.';
+    case 'newer-version':return 'Esse backup foi feito numa versão mais nova do app do que a instalada aqui. Atualize o app e tente de novo. Nada foi alterado.';
+    case 'missing-collections':return 'Esse backup está incompleto (faltam partes dos dados). Nada foi alterado.';
+    case 'bad-settings':return 'Esse backup tem ajustes inválidos. Nada foi alterado.';
+    case 'save-failed':return 'Não consegui salvar os dados importados. Nada foi alterado.';
+    default:return 'Arquivo de backup inválido. Nada foi alterado.';
+  }
+}
+
+/* --- Gravação em Documentos + confirmação em 3 passos --- */
+async function saveFileToDocuments(name,base64,mimeType){
+  try{
+    if(window.__capSaveToDocuments){
+      var r=await window.__capSaveToDocuments({name:name,base64:base64,mimeType:mimeType});
+      if(r&&r.ok)return {ok:true,uri:r.uri||null};
+      return {ok:false,error:(r&&r.error)||'save-failed',permission:!!(r&&r.permission)};
+    }
+    var FS=capFilesystem();
+    if(!FS||!FS.writeFile)return {ok:false,error:'no-bridge'};
+    var res=await FS.writeFile({path:name,data:base64,directory:'DOCUMENTS',recursive:true});
+    return {ok:true,uri:res&&res.uri};
+  }catch(e){return {ok:false,error:String(e&&e.message||e),permission:isPermissionError(e)};}
+}
+async function verifyBackupInDocuments(name,json){
+  var exists=false,readText=null;
+  try{
+    if(window.__capStatDocuments){
+      var s=await window.__capStatDocuments({name:name});
+      exists=!!(s&&s.ok);
+    }else{
+      var FS=capFilesystem();
+      if(FS&&FS.stat){var st=await FS.stat({path:name,directory:'DOCUMENTS'});exists=!!st;}
+    }
+  }catch(e){exists=false;}
+  if(!exists)return {ok:false,error:'not-found',steps:{exists:false,readable:false,valid:false}};
+  try{
+    if(window.__capReadFromDocuments){
+      var r=await window.__capReadFromDocuments({name:name});
+      if(r&&r.ok)readText=base64ToText(r.base64!=null?r.base64:r.data);
+    }else{
+      var FS2=capFilesystem();
+      if(FS2&&FS2.readFile){var rd=await FS2.readFile({path:name,directory:'DOCUMENTS'});readText=base64ToText(rd.data||'');}
+    }
+  }catch(e){readText=null;}
+  if(readText==null)return {ok:false,error:'read-failed',steps:{exists:true,readable:false,valid:false}};
+  var parsed=null;
+  try{parsed=JSON.parse(readText);}catch(e){return {ok:false,error:'invalid-json',steps:{exists:true,readable:true,valid:false}};}
+  var v=validateBackupData(parsed);
+  if(!v.ok)return {ok:false,error:v.error,steps:{exists:true,readable:true,valid:false}};
+  var expected=null;
+  try{expected=JSON.parse(json);}catch(e){}
+  if(!expected||JSON.stringify(parsed)!==JSON.stringify(expected))return {ok:false,error:'content-mismatch',steps:{exists:true,readable:true,valid:false}};
+  return {ok:true,steps:{exists:true,readable:true,valid:true}};
+}
+
+/* --- Modal de resultado (Copiar / Compartilhar / Baixar novamente) --- */
+function showBackupResult(title,html,text,opts){
+  opts=opts||{};
+  var m=$('backupResultModal'),b=$('backupResultBody'),ta=$('backupTextArea');
+  if(!m||!b)return;
+  var t=$('backupResultTitle');if(t)t.textContent=title;
+  b.innerHTML=html;
+  var copyBtn=$('backupCopyBtn'),shareBtn=$('backupShareBtn'),dlBtn=$('backupDownloadBtn');
+  if(text){
+    if(ta){ta.style.display='block';ta.value=text;}
+    if(copyBtn)copyBtn.style.display=opts.hideCopy?'none':'';
+  }else{
+    if(ta){ta.style.display='none';ta.value='';}
+    if(copyBtn)copyBtn.style.display='none';
+  }
+  if(shareBtn)shareBtn.style.display=opts.hideShare?'none':'';
+  if(dlBtn)dlBtn.style.display=opts.hideDownload?'none':'';
+  m.classList.add('open');
+  document.body.classList.add('modal-open');
+}
+function closeBackupResult(){
+  var m=$('backupResultModal');
+  if(m)m.classList.remove('open');
+  document.body.classList.remove('modal-open');
+  if(page==='ajustes'){try{render();}catch(e){}}
+}
+function showBackupSaveFailed(info,kind){
+  var perm=!!(info&&info.permission);
+  var what=kind==='excel'?'o Excel':'o backup';
+  var html='<p>Não consegui salvar '+what+' em Documentos.</p>'
+    +(perm?'<p class="sub" style="margin-top:8px">Parece falta de permissão de arquivos. Libere em: <b>'+esc(BACKUP_PERMISSION_PATH)+'</b> e tente de novo.</p>':'<p class="sub" style="margin-top:8px">Nada foi marcado como feito — seus dados continuam no app.</p>')
+    +'<p class="sub" style="margin-top:8px">Você ainda pode guardar '+what+' por Compartilhar'+(kind==='excel'?'':' ou Copiar backup')+' abaixo.</p>';
+  showBackupResult('Não consegui salvar em Documentos',html,kind==='excel'?'':(lastResultFile&&lastResultFile.json?lastResultFile.json:''),{hideDownload:true,hideCopy:kind==='excel'});
+}
+function showExcelSaveFailed(info){
+  var perm=!!(info&&info.permission);
+  var html='<p>Não consegui salvar o Excel em Documentos.</p>'
+    +(perm?'<p class="sub" style="margin-top:8px">Parece falta de permissão de arquivos. Libere em: <b>'+esc(BACKUP_PERMISSION_PATH)+'</b> e tente de novo.</p>':'<p class="sub" style="margin-top:8px">O arquivo não foi salvo — nada foi marcado como feito.</p>')
+    +'<p class="sub" style="margin-top:8px">Você ainda pode guardar o Excel por Compartilhar ou Baixar novamente abaixo.</p>';
+  showBackupResult('Não consegui salvar em Documentos',html,'',{hideCopy:true});
+}
+
+/* --- Download por link: só vale fora do app. Dentro do app ele
+   retorna falso e NUNCA pode dizer que baixou. */
+function downloadBlob(blob,filename){
+  if(isCapacitorApp())return false;
+  try{
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;a.download=filename;a.style.display='none';
+    document.body.appendChild(a);
+    a.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));
+    setTimeout(function(){try{URL.revokeObjectURL(url);}catch(e){}try{a.remove();}catch(e){}},10000);
+    return true;
+  }catch(e){return false;}
+}
+async function copyBackupText(){
+  var txt=lastResultFile&&lastResultFile.json?lastResultFile.json:'';
+  if(!txt){showToast('Não há backup para copiar.');return {ok:false,error:'no-file'};}
+  try{
+    if(window.navigator&&window.navigator.clipboard&&window.navigator.clipboard.writeText){
+      await window.navigator.clipboard.writeText(txt);
+      showToast('Backup copiado. Cole em um arquivo ou e-mail para guardar.');
+      return {ok:true};
+    }
+  }catch(e){}
+  try{
+    var ta=$('backupTextArea');
+    if(ta){ta.style.display='block';ta.focus();ta.select();document.execCommand('copy');showToast('Backup copiado. Cole em um arquivo ou e-mail para guardar.');return {ok:true};}
+  }catch(e){}
+  showToast('Não consegui copiar automaticamente — selecione o texto na caixa e copie.');
+  return {ok:false,error:'copy-failed'};
+}
+async function shareFileGeneric(blob,name,title,text){
+  var mime=blob&&blob.type?blob.type:'application/octet-stream';
+  try{
+    if(window.__capShareFile){
+      var b64=await window.__blobToBase64(blob);
+      var r=await window.__capShareFile({name:name,base64:b64,mimeType:mime,title:title,text:text});
+      if(r&&r.ok)return {ok:true,shared:true};
+      if(r&&r.cancelled)return {ok:false,cancelled:true};
+      return {ok:false,error:(r&&r.error)||'share-failed'};
+    }
+  }catch(e){if(e&&e.name==='AbortError')return {ok:false,cancelled:true};}
+  try{
+    if(window.navigator&&window.navigator.share&&window.navigator.canShare){
+      var file=null;
+      try{file=new File([blob],name,{type:mime});}catch(e){file=null;}
+      if(file&&window.navigator.canShare({files:[file]})){
+        await window.navigator.share({files:[file],title:title,text:text});
+        return {ok:true,shared:true};
+      }
+    }
+  }catch(e){
+    if(e&&e.name==='AbortError')return {ok:false,cancelled:true};
+    return {ok:false,error:String(e&&e.message||e)};
+  }
+  return {ok:false,error:'share-unavailable'};
+}
+async function shareLastFile(){
+  if(!lastResultFile||!lastResultFile.blob){showToast('Não há arquivo para compartilhar. Exporte o backup primeiro.');return {ok:false,error:'no-file'};}
+  showToast('Abrindo o compartilhamento do celular…');
+  var r=await shareFileGeneric(lastResultFile.blob,lastResultFile.name,'Minha Despensa','Backup da Minha Despensa — '+lastResultFile.name);
+  if(r.ok&&r.shared){
+    if(lastResultFile.type==='application/json'){markBackupDone();render();}
+    showToast('Compartilhamento concluído. Confira se o arquivo foi salvo ou enviado.');
+    return {ok:true,shared:true};
+  }
+  if(r.cancelled){showToast('Compartilhamento cancelado. Nenhuma cópia foi enviada.');return {ok:false,cancelled:true};}
+  showToast('Não foi possível compartilhar. Use “Baixar novamente” ou “Copiar backup”.');
+  return {ok:false,error:r.error||'share-failed'};
+}
+function downloadLastFile(){
+  if(!lastResultFile||!lastResultFile.blob){showToast('Não há arquivo para baixar. Exporte o backup primeiro.');return {ok:false,error:'no-file'};}
+  if(isCapacitorApp()){
+    showToast('O download não funciona dentro do aplicativo — use Compartilhar ou Copiar backup.');
+    return {ok:false,inApp:true,error:'download-in-app'};
+  }
+  var ok=downloadBlob(lastResultFile.blob,lastResultFile.name);
+  showToast(ok?'Baixando '+lastResultFile.name+' novamente… Confira a pasta Downloads do celular.':'Não consegui baixar. Use “Copiar backup” ou “Compartilhar”.');
+  return {ok:ok};
+}
+
+/* --- Exportar backup --- */
+async function exportBackup(){
+  var file;
+  try{file=buildBackupFile();}catch(e){showToast('Não consegui gerar o backup. Tente de novo.');return {ok:false,error:'build-failed'};}
+  if(isCapacitorApp()){
+    var saved=await saveFileToDocuments(file.name,textToBase64(file.json),'application/json');
+    if(!saved.ok){showBackupSaveFailed(saved,'backup');return {ok:false,error:saved.error||'save-failed',permission:!!saved.permission};}
+    var ver=await verifyBackupInDocuments(file.name,file.json);
+    if(!ver.ok){showBackupSaveFailed(ver,'backup');return {ok:false,error:ver.error||'verify-failed',steps:ver.steps};}
+    markBackupDone();
+    showBackupResult('Backup pronto','<p class="sub">Backup salvo em Documentos: <b>'+esc(file.name)+'</b></p><p class="sub" style="margin-top:8px">Para recuperar, toque em Importar backup e escolha esse arquivo.</p>',file.json);
+    showToast('Backup salvo em Documentos.');
+    if(page==='ajustes'){try{render();}catch(e){}}
+    return {ok:true,mode:'documents',name:file.name};
+  }
+  var ok=downloadBlob(file.blob,file.name);
+  if(ok){
+    markBackupDone();
+    showBackupResult('Backup pronto','<p class="sub">Backup baixado: <b>'+esc(file.name)+'</b></p><p class="sub" style="margin-top:8px">Confira a pasta Downloads do celular.</p>',file.json);
+    showToast('Backup baixado: '+file.name+'. Confira a pasta Downloads do celular.');
+    if(page==='ajustes'){try{render();}catch(e){}}
+    return {ok:true,mode:'download',name:file.name};
+  }
+  showToast('Não consegui baixar o backup. Tente de novo.');
+  return {ok:false,error:'download-failed'};
+}
+
+/* --- Compartilhar: e-mail e Drive abrem a mesma folha do Android;
+   o usuário escolhe Gmail ou Drive. Cancelar não marca backup feito. */
+async function shareBackupFile(dest){
+  var file;
+  try{file=buildBackupFile();}catch(e){showToast('Não consegui gerar o backup. Tente de novo.');return {ok:false,error:'build-failed'};}
+  var hint=dest==='drive'?'Escolha Google Drive para guardar.':'Escolha Gmail para enviar por e-mail.';
+  var r=await shareFileGeneric(file.blob,file.name,'Backup Minha Despensa','Cópia de segurança da Minha Despensa. '+hint);
+  if(r.ok&&r.shared){
+    markBackupDone();render();
+    showToast(dest==='drive'?'Compartilhamento concluído. Confira se o arquivo foi salvo no Google Drive.':'Compartilhamento concluído. Confira se o e-mail foi enviado.');
+    return {ok:true,shared:true};
+  }
+  if(r.cancelled){showToast('Compartilhamento cancelado. Nenhuma cópia foi enviada.');return {ok:false,cancelled:true};}
+  showToast('Não foi possível compartilhar. Tente Exportar backup e envie o arquivo pela pasta Documentos.');
+  return {ok:false,error:r.error||'share-failed'};
+}
+function sendBackupByEmail(){return shareBackupFile('email');}
+function saveBackupToDrive(){return shareBackupFile('drive');}
+
+/* --- Importar backup --- */
+var COUNT_LABELS={products:'Produtos',lists:'Listas',stockLots:'Lotes de estoque',movements:'Movimentações',purchases:'Compras',priceHistory:'Preços',recipes:'Receitas',categories:'Categorias'};
+function countBackupItems(data){
+  var c={},total=0;
+  COLLECTIONS.forEach(function(k){c[k]=Array.isArray(data[k])?data[k].length:0;total+=c[k];});
+  c.total=total;
+  return c;
+}
+function findNameDuplicates(data){
+  var dups=[];
+  (data.products||[]).forEach(function(p){
+    if(!p||!p.name)return;
+    var local=productByName(p.name);
+    if(local&&local.id!==p.id)dups.push({name:p.name,backupId:p.id,localId:local.id});
+  });
+  return dups;
+}
+function previewImport(data){
+  var v=validateBackupData(data);
+  if(!v.ok)return {ok:false,error:v.error};
+  var counts=countBackupItems(data);
+  return {ok:true,counts:counts,total:counts.total,fullRestore:!hasAnyData(),duplicates:findNameDuplicates(data),exportedAt:data.exportedAt||null};
+}
+function showBackupConfirm(pv,fileName){
+  var body=$('backupModalBody');
+  if(!body)return;
+  var rows=COLLECTIONS.map(function(c){
+    return '<div class="hist-row"><span class="lname">'+COUNT_LABELS[c]+'</span><b>'+pv.counts[c]+'</b></div>';
+  }).join('');
+  var html='<p class="sub">Arquivo: <b>'+esc(fileName||'')+'</b>'+(pv.exportedAt?' · exportado em '+esc(backupDisplayBR(pv.exportedAt)):'')+'</p>'
+    +rows
+    +'<p class="sub" style="margin-top:12px">Total: <b>'+pv.total+' registro(s)</b>. A importação só acrescenta sem duplicar: registros com o mesmo identificador não entram duas vezes.</p>'
+    +(pv.fullRestore?'<p class="notice">Restauração total: este aparelho está vazio (ou os dados foram apagados). O backup vira a base completa, após você confirmar.</p>':'')
+    +(pv.duplicates.length?'<p class="notice">Possível duplicidade: '+pv.duplicates.map(function(d){return esc(d.name);}).join(', ')+' já existe(m) aqui com outro identificador. Sem confirmar a junção, os dois são mantidos.</p>':'')
+    +'<p class="sub">O tema deste aparelho não muda com a importação: o tema é preferência do aparelho e fica como está. O PIN e o bloqueio nunca vêm no backup.</p>';
+  body.innerHTML=html;
+  var mergeBtn=$('backupImportMergeBtn');
+  if(mergeBtn)mergeBtn.style.display=pv.duplicates.length?'':'none';
+  var keepBtn=$('backupImportKeepBtn');
+  if(keepBtn)keepBtn.textContent=pv.duplicates.length?'Importar mantendo os dois':'Importar';
+  var m=$('backupModal');
+  if(m)m.classList.add('open');
+  document.body.classList.add('modal-open');
+}
+function closeBackupModal(){
+  var m=$('backupModal');
+  if(m)m.classList.remove('open');
+  document.body.classList.remove('modal-open');
+  pendingBackup=null;pendingBackupName='';
+}
+function importBackupText(text,fileName){
+  var parsed=null;
+  try{parsed=JSON.parse(text);}catch(e){return {ok:false,error:'invalid-json'};}
+  var pv=previewImport(parsed);
+  if(!pv.ok)return pv;
+  pendingBackup=parsed;pendingBackupName=fileName||'';
+  showBackupConfirm(pv,fileName||'');
+  var out={ok:true,counts:pv.counts,total:pv.total,fullRestore:pv.fullRestore,duplicates:pv.duplicates,exportedAt:pv.exportedAt};
+  return out;
+}
+function handleBackupFile(ev){
+  var input=(ev&&ev.target)||$('backupFileInput');
+  var f=input&&input.files&&input.files[0];
+  if(input)input.value='';
+  if(!f){showToast('Nenhum arquivo escolhido. Toque em “Importar backup” e escolha o arquivo .json.');return {ok:false,error:'no-file'};}
+  if(!/\.json$/i.test(f.name||'')){showToast('Para importar, use o arquivo .json exportado pelo app (minha-despensa-backup-DD-MM-AAAA-HH-MM.json). Arquivos .csv e .xlsx não são importados — use o Excel só para ver os dados.');return {ok:false,error:'not-json'};}
+  showToast('Arquivo escolhido: '+f.name+' — lendo o backup…');
+  try{
+    var reader=new FileReader();
+    reader.onload=function(){
+      var r=importBackupText(String(reader.result||''),f.name);
+      if(!r.ok)showToast(importErrorText(r.error));
+    };
+    reader.onerror=function(){showToast('Não consegui ler esse arquivo. Tente escolher o arquivo .json de novo.');};
+    reader.readAsText(f);
+  }catch(e){showToast('Não consegui ler esse arquivo. Tente escolher o arquivo .json de novo.');return {ok:false,error:'read-failed'};}
+  return {ok:true};
+}
+function normalizeWeeklyMenu(wm,recipes){
+  var out={seg:null,ter:null,qua:null,qui:null,sex:null,sab:null,dom:null};
+  if(!wm||typeof wm!=='object')return out;
+  var ids={};
+  (recipes||[]).forEach(function(r){if(r&&r.id)ids[r.id]=true;});
+  ['seg','ter','qua','qui','sex','sab','dom'].forEach(function(dy){
+    if(wm[dy]&&ids[wm[dy]])out[dy]=wm[dy];
+  });
+  return out;
+}
+function mergeBackupData(data,opts){
+  opts=opts||{};
+  var v=validateBackupData(data);
+  if(!v.ok)return {ok:false,error:v.error};
+  var incoming=JSON.parse(JSON.stringify(data));
+  var counts=countBackupItems(incoming);
+  var fullRestore=!hasAnyData();
+  if(fullRestore){
+    var next=defaults();
+    COLLECTIONS.forEach(function(c){
+      next[c]=(incoming[c]||[]).map(function(rec){return normalizeRecord(c,rec);}).filter(function(x){return !!x;});
+    });
+    var keepTheme=db.settings.theme,keepLast=db.settings.lastBackup,
+        keepNotif=db.settings.notifIds,keepRem=db.settings.backupReminderId;
+    var incSettings=(incoming.settings&&typeof incoming.settings==='object')?incoming.settings:{};
+    next.settings=Object.assign({},defaults().settings,incSettings);
+    next.settings.theme=keepTheme;
+    next.settings.lastBackup=keepLast;
+    next.settings.notifIds=keepNotif;
+    next.settings.backupReminderId=keepRem;
+    next.settings.lockEnabled=false;next.settings.pinHash='';next.settings.lockBiometric=false;
+    next.weeklyMenu=normalizeWeeklyMenu(incoming.weeklyMenu,next.recipes);
+    var old=db;db=next;db=normalize(db);
+    if(!saveData()){db=old;return {ok:false,error:'save-failed'};}
+    refreshExpiryNotifications();
+    return {ok:true,fullRestore:true,added:counts.total,updated:0,skipped:0,mergedDuplicates:0,total:counts.total};
+  }
+  var next2=JSON.parse(JSON.stringify(db));
+  var added=0,updated=0,skipped=0,mergedDuplicates=0;
+  var remapProductId={};
+  (incoming.products||[]).forEach(function(rec){
+    var p=normalizeProduct(JSON.parse(JSON.stringify(rec)));
+    if(!p)return;
+    var existing=null,i;
+    for(i=0;i<next2.products.length;i++)if(next2.products[i].id===p.id){existing=next2.products[i];break;}
+    if(existing){
+      if(String(p.updatedAt||'')>String(existing.updatedAt||'')){next2.products[next2.products.indexOf(existing)]=p;updated++;}
+      else skipped++;
+      return;
+    }
+    var sameName=null;
+    for(i=0;i<next2.products.length;i++)if(normText(next2.products[i].name)===normText(p.name)){sameName=next2.products[i];break;}
+    if(sameName){
+      if(opts.mergeNameDuplicates){remapProductId[p.id]=sameName.id;mergedDuplicates++;skipped++;}
+      else{next2.products.push(p);added++;}
+      return;
+    }
+    next2.products.push(p);added++;
+  });
+  ['categories','lists','stockLots','movements','purchases','priceHistory','recipes'].forEach(function(c){
+    (incoming[c]||[]).forEach(function(rec){
+      var r=normalizeRecord(c,JSON.parse(JSON.stringify(rec)));
+      if(!r)return;
+      if(r.productId&&remapProductId[r.productId])r.productId=remapProductId[r.productId];
+      if(c==='categories'){
+        var byName=null;
+        for(var k=0;k<next2.categories.length;k++)if(normText(next2.categories[k].name||'')===normText(r.name||'')){byName=next2.categories[k];break;}
+        if(byName){skipped++;return;}
+      }
+      var existing=null;
+      for(var i=0;i<next2[c].length;i++)if(next2[c][i].id===r.id){existing=next2[c][i];break;}
+      if(!existing){next2[c].push(r);added++;return;}
+      if(String(r.updatedAt||'')>String(existing.updatedAt||'')){next2[c][next2[c].indexOf(existing)]=r;updated++;}
+      else skipped++;
+    });
+  });
+  var incS=(incoming.settings&&typeof incoming.settings==='object')?incoming.settings:{};
+  var SETTING_KEYS=['ownerName','monthlyBudget','reminderDay','reminderHour','peopleInHouse','defaultPayment','expiryWarningDays','expiryAlertDays','defaultMinStock','dietMode','onboardingDone'];
+  if(!next2.settings)next2.settings={};
+  SETTING_KEYS.forEach(function(k){
+    if(incS[k]===undefined)return;
+    if(k==='ownerName'&&typeof incS[k]==='string'&&incS[k].trim())next2.settings[k]=incS[k];
+    else if((k==='monthlyBudget'||k==='reminderDay'||k==='reminderHour'||k==='peopleInHouse'||k==='defaultMinStock')&&isFinite(num(incS[k])))next2.settings[k]=num(incS[k]);
+    else if(k==='defaultPayment'&&PAYMENT_METHODS.some(function(m){return m.id===incS[k];}))next2.settings[k]=incS[k];
+    else if(k==='expiryAlertDays'&&Array.isArray(incS[k]))next2.settings[k]=incS[k].slice();
+    else if(k==='expiryWarningDays'&&isFinite(num(incS[k])))next2.settings[k]=num(incS[k]);
+    else if((k==='dietMode'||k==='onboardingDone')&&typeof incS[k]==='boolean')next2.settings[k]=incS[k];
+  });
+  if(incoming.weeklyMenu&&typeof incoming.weeklyMenu==='object'){
+    if(!next2.weeklyMenu)next2.weeklyMenu={};
+    var recipeIds={};
+    next2.recipes.forEach(function(r){recipeIds[r.id]=true;});
+    ['seg','ter','qua','qui','sex','sab','dom'].forEach(function(dy){
+      if(!next2.weeklyMenu[dy]&&incoming.weeklyMenu[dy]&&recipeIds[incoming.weeklyMenu[dy]])next2.weeklyMenu[dy]=incoming.weeklyMenu[dy];
+    });
+  }
+  var old2=db;db=next2;db=normalize(db);
+  if(!saveData()){db=old2;return {ok:false,error:'save-failed'};}
+  refreshExpiryNotifications();
+  return {ok:true,fullRestore:false,added:added,updated:updated,skipped:skipped,mergedDuplicates:mergedDuplicates,total:counts.total};
+}
+function confirmBackupImport(mode){
+  if(!pendingBackup){closeBackupModal();return {ok:false,error:'no-pending'};}
+  var data=pendingBackup;
+  closeBackupModal();
+  var r=mergeBackupData(data,{mergeNameDuplicates:mode==='merge-names'});
+  pendingBackup=null;pendingBackupName='';
+  if(!r.ok){showToast(importErrorText(r.error));return r;}
+  render();
+  var msg=r.fullRestore
+    ?'Restauração total: '+r.added+' registro(s) recuperado(s) do backup.'
+    :'Backup importado: '+r.added+' novo(s), '+r.updated+' atualizado(s)'+(r.mergedDuplicates?', '+r.mergedDuplicates+' produto(s) com o mesmo nome juntado(s)':'')+', sem duplicar os que já existiam.';
+  showToast(msg);
+  return r;
+}
+
+/* --- Lembrete mensal de backup (30 dias), na tela e às 9h --- */
+function backupReminderInfo(lastBackupISO,nowISO){
+  var now=nowISO?new Date(nowISO):new Date();
+  if(!lastBackupISO)return {never:true,overdue:false,days:null,message:'Você ainda não fez backup. Faça o primeiro backup para não perder seus dados.'};
+  var d=new Date(lastBackupISO);
+  if(isNaN(d.getTime()))return {never:true,overdue:false,days:null,message:'Você ainda não fez backup. Faça o primeiro backup para não perder seus dados.'};
+  var days=Math.floor((now-d)/86400000);
+  if(days>30)return {never:false,overdue:true,days:days,message:'Faz '+days+' dias desde o seu último backup ('+backupDisplayBR(d)+'). Faça um backup agora para não perder seus dados.'};
+  return {never:false,overdue:false,days:days,message:''};
+}
+function backupReminderHtml(){
+  var info=backupReminderInfo(db.settings&&db.settings.lastBackup);
+  if(info.overdue)return '<div class="notice" style="margin-top:10px">💾 '+esc(info.message)+' Toque em “Exportar backup” agora.</div>';
+  if(info.never&&hasAnyData())return '<div class="notice" style="margin-top:10px">💾 '+esc(info.message)+'</div>';
+  return '';
+}
+function backupReminderDue(){
+  var info=backupReminderInfo(db.settings&&db.settings.lastBackup);
+  return hasAnyData()&&(info.never||info.overdue);
+}
+async function capNotifySchedule(list){
+  try{
+    if(window.__capNotifySchedule)return await window.__capNotifySchedule(list);
+    var P=capLocalNotifications();
+    if(P&&P.schedule){
+      await P.schedule({notifications:list.map(function(r){return {title:'Minha Despensa',body:r.text,id:r.id,schedule:{at:r.at,allowWhileIdle:true,repeats:!!r.repeats,every:r.every||undefined}};})});
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+async function capNotifyCancel(ids){
+  if(!ids||!ids.length)return false;
+  try{
+    if(window.__capNotifyCancel)return await window.__capNotifyCancel(ids);
+    var P=capLocalNotifications();
+    if(P&&P.cancel){await P.cancel({notifications:ids.map(function(id){return {id:id};})});return true;}
+  }catch(e){}
+  return false;
+}
+async function scheduleBackupReminder(){
+  try{
+    var prev=(db.settings&&db.settings.backupReminderId)||null;
+    if(!backupReminderDue()){
+      if(prev)await capNotifyCancel([prev]);
+      if(db.settings&&db.settings.backupReminderId){db.settings.backupReminderId=null;saveData();}
+      return false;
+    }
+    var at=new Date();at.setDate(at.getDate()+1);at.setHours(9,0,0,0);
+    var item={id:BACKUP_REMINDER_ID,kind:'backup',date:at.getFullYear()+'-'+pad2(at.getMonth()+1)+'-'+pad2(at.getDate()),at:at,title:'Backup',text:'Faça backup da Minha Despensa hoje',repeats:true,every:'month'};
+    var ok=await capNotifySchedule([item]);
+    if(ok&&db.settings){db.settings.backupReminderId=BACKUP_REMINDER_ID;saveData();}
+    return !!ok;
+  }catch(e){return false;}
+}
+function markBackupDone(){
+  if(!db.settings)db.settings={};
+  db.settings.lastBackup=new Date().toISOString();
+  saveData();
+  try{var r=scheduleBackupReminder();if(r&&r.catch)r.catch(function(){});}catch(e){}
+}
+
+/* --- Excel .xlsx REAL (Office Open XML, sem bibliotecas) ---
+   Números como números e datas como datas (número serial + formato
+   dd/mm/yyyy), para somar e filtrar de verdade no Excel, no Planilhas
+   Google e no LibreOffice. O Excel é só consulta: quem restaura é o JSON. */
+function crc32Table(){
+  var t=[];
+  for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}
+  return t;
+}
+var CRC_TABLE=crc32Table();
+function crc32(buf){
+  var c=0xFFFFFFFF;
+  for(var i=0;i<buf.length;i++)c=CRC_TABLE[(c^buf[i])&0xFF]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+function zipStored(files){
+  var enc={encode:function(s){return utf8Bytes(s);}};
+  var parts=[],central=[],offset=0;
+  files.forEach(function(f){
+    var name=enc.encode(f.name);
+    var data=typeof f.data==='string'?enc.encode(f.data):f.data;
+    var crc=crc32(data);
+    var local=new DataView(new ArrayBuffer(30));
+    local.setUint32(0,0x04034b50,true);local.setUint16(4,20,true);local.setUint16(6,0,true);
+    local.setUint16(8,0,true);local.setUint16(10,0,true);
+    local.setUint32(14,crc,true);local.setUint32(18,data.length,true);local.setUint32(22,data.length,true);
+    local.setUint16(26,name.length,true);local.setUint16(28,0,true);
+    parts.push(new Uint8Array(local.buffer),name,data);
+    var cen=new DataView(new ArrayBuffer(46));
+    cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);cen.setUint16(6,20,true);
+    cen.setUint16(8,0,true);cen.setUint16(10,0,true);cen.setUint16(12,0,true);
+    cen.setUint32(16,crc,true);cen.setUint32(20,data.length,true);cen.setUint32(24,data.length,true);
+    cen.setUint16(28,name.length,true);cen.setUint16(30,0,true);cen.setUint16(32,0,true);
+    cen.setUint16(34,0,true);cen.setUint16(36,0,true);cen.setUint32(38,0,true);cen.setUint32(42,offset,true);
+    central.push(new Uint8Array(cen.buffer),name);
+    offset+=30+name.length+data.length;
+  });
+  var cdStart=offset,cdSize=0;
+  central.forEach(function(p){cdSize+=p.length;});
+  var total=offset+cdSize+22;
+  var out=new Uint8Array(total),pos=0;
+  parts.forEach(function(p){out.set(p,pos);pos+=p.length;});
+  central.forEach(function(p){out.set(p,pos);pos+=p.length;});
+  var eocd=new DataView(new ArrayBuffer(22));
+  eocd.setUint32(0,0x06054b50,true);
+  eocd.setUint16(8,files.length,true);eocd.setUint16(10,files.length,true);
+  eocd.setUint32(12,cdSize,true);eocd.setUint32(16,cdStart,true);
+  out.set(new Uint8Array(eocd.buffer),pos);
+  return out;
+}
+function escXml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function colName(i){
+  var s='';i++;
+  while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}
+  return s;
+}
+function excelSerial(isoDate){
+  var p=String(isoDate||'').split('-');
+  if(p.length!==3)return null;
+  var ms=Date.UTC(parseInt(p[0],10),parseInt(p[1],10)-1,parseInt(p[2],10))-Date.UTC(1899,11,30);
+  if(isNaN(ms))return null;
+  return Math.round(ms/86400000);
+}
+function excelDate(iso){return {__excelDate:String(iso||'')}; }
+function buildXlsxBytes(sheets){
+  var strings=[],sIdx={},strRefs=0;
+  function sId(v){var k=String(v);if(sIdx[k]===undefined){sIdx[k]=strings.length;strings.push(k);}return sIdx[k];}
+  var sheetFiles=sheets.map(function(sh,si){
+    var rowsXml=sh.rows.map(function(row,ri){
+      var cells=row.map(function(v,ci){
+        var ref=colName(ci)+(ri+1);
+        if(v!=null&&typeof v==='object'&&v.__excelDate){
+          var serial=excelSerial(v.__excelDate);
+          if(serial==null)return '<c r="'+ref+'"/>';
+          return '<c r="'+ref+'" s="1"><v>'+serial+'</v></c>';
+        }
+        if(typeof v==='number'&&isFinite(v))return '<c r="'+ref+'"><v>'+v+'</v></c>';
+        if(v==null||v==='')return '<c r="'+ref+'"/>';
+        strRefs++;
+        return '<c r="'+ref+'" t="s"><v>'+sId(v)+'</v></c>';
+      }).join('');
+      return '<row r="'+(ri+1)+'">'+cells+'</row>';
+    }).join('');
+    return {name:'xl/worksheets/sheet'+(si+1)+'.xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rowsXml+'</sheetData></worksheet>'};
+  });
+  var sharedXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="'+strRefs+'" uniqueCount="'+strings.length+'">'+strings.map(function(v){return '<si><t>'+escXml(v)+'</t></si>';}).join('')+'</sst>';
+  var workbookXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheets.map(function(sh,si){return '<sheet name="'+escXml(sh.name)+'" sheetId="'+(si+1)+'" r:id="rId'+(si+1)+'"/>';}).join('')+'</sheets></workbook>';
+  var relsXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map(function(sh,si){return '<Relationship Id="rId'+(si+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(si+1)+'.xml"/>';}).join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId'+(sheets.length+2)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>';
+  var typesXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+sheets.map(function(sh,si){return '<Override PartName="/xl/worksheets/sheet'+(si+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';}).join('')+'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>';
+  var stylesXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  var files=[
+    {name:'[Content_Types].xml',data:typesXml},
+    {name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:'xl/workbook.xml',data:workbookXml},
+    {name:'xl/_rels/workbook.xml.rels',data:relsXml},
+    {name:'xl/styles.xml',data:stylesXml},
+    {name:'xl/sharedStrings.xml',data:sharedXml}
+  ].concat(sheetFiles);
+  return zipStored(files);
+}
+function buildXlsxBlob(sheets){
+  return new Blob([buildXlsxBytes(sheets)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function refPriceForPurchase(purchaseId,productName){
+  for(var i=0;i<db.priceHistory.length;i++){
+    var h=db.priceHistory[i];
+    if(h.purchaseId===purchaseId&&normText(h.productName)===normText(productName)&&h.refPrice!=null)return num(h.refPrice);
+  }
+  return '';
+}
+function buildExcelSheets(){
+  var compras=[['Data','Tipo','Mercado','Item','Quantidade','Unidade','Preço (R$)','Preço por referência (R$)','Forma de pagamento']];
+  var purchases=db.purchases.slice().sort(function(a,b){return String(a.date||'')<String(b.date||'')?-1:1;});
+  purchases.forEach(function(pu){
+    var pay=(pu.payments||[]).map(function(p){
+      var m=PAYMENT_METHODS.filter(function(x){return x.id===p.method;})[0];
+      return (m?m.label:p.method)+' '+fmtBRL(p.amount);
+    }).join('; ')||pu.paymentMethod||'';
+    (pu.items||[]).forEach(function(it){
+      compras.push([excelDate(pu.date||todayISO()),(LIST_TYPES[pu.listType]||{}).label||pu.listType||'',pu.market||'',it.name||'',num(it.qty),it.unit||'un',round2(num(it.price)),refPriceForPurchase(pu.id,it.name),pay]);
+    });
+  });
+  var estoque=[['Produto','Lote','Local','Quantidade','Validade']];
+  var lots=db.stockLots.slice().sort(function(a,b){
+    var na=normText(a.productName),nb=normText(b.productName);
+    if(na!==nb)return na<nb?-1:1;
+    var ea=a.expires||'',eb=b.expires||'';
+    if(ea!==eb)return ea<eb?-1:1;
+    return 0;
+  });
+  var lotSeq={};
+  lots.forEach(function(l){
+    var key=normText(l.productName);
+    lotSeq[key]=(lotSeq[key]||0)+1;
+    estoque.push([l.productName,'Lote '+lotSeq[key],(STOCK_PLACES[l.place]||{}).label||l.place,num(l.qty),l.expires?excelDate(l.expires):'']);
+  });
+  var precos=[['Produto','Mercado','Data','Preço (R$)','Preço por referência (R$)']];
+  var hist=db.priceHistory.slice().sort(function(a,b){return String(a.date||'')<String(b.date||'')?-1:1;});
+  hist.forEach(function(h){
+    precos.push([h.productName,h.market||'',excelDate(h.date||todayISO()),round2(num(h.price)),h.refPrice!=null?num(h.refPrice):'']);
+  });
+  return [{name:'Compras',rows:compras},{name:'Estoque',rows:estoque},{name:'Preços',rows:precos}];
+}
+async function exportExcel(){
+  var sheets,bytes,blob,name;
+  try{
+    sheets=buildExcelSheets();
+    bytes=buildXlsxBytes(sheets);
+    blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    name=excelFileName();
+  }catch(e){showToast('Não consegui gerar o Excel. Tente de novo.');return {ok:false,error:'build-failed'};}
+  lastResultFile={blob:blob,name:name,json:'',type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
+  lastExcelBlob=blob;lastExcelName=name;
+  if(isCapacitorApp()){
+    var saved=await saveFileToDocuments(name,bytesToBase64(bytes),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    if(!saved.ok){showExcelSaveFailed(saved);return {ok:false,error:saved.error||'save-failed',permission:!!saved.permission};}
+    var st=null;
+    try{st=window.__capStatDocuments?await window.__capStatDocuments({name:name}):null;}catch(e){st=null;}
+    if(!st||!st.ok){showExcelSaveFailed({error:'not-found'});return {ok:false,error:'verify-failed'};}
+    showBackupResult('Excel pronto','<p class="sub">Arquivo: <b>'+esc(name)+'</b></p><p class="sub" style="margin-top:8px">O Excel foi salvo em Documentos, com as abas Compras, Estoque e Preços.</p><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p>',null,{hideCopy:true});
+    showToast('Excel salvo em Documentos.');
+    return {ok:true,mode:'documents',name:name};
+  }
+  var ok=downloadBlob(blob,name);
+  if(ok){
+    showBackupResult('Excel pronto','<p class="sub">Arquivo: <b>'+esc(name)+'</b></p><p class="sub" style="margin-top:8px">Confira a pasta Downloads do celular.</p><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p>',null,{hideCopy:true});
+    showToast('Excel baixado: '+name+'. Confira a pasta Downloads do celular.');
+    return {ok:true,mode:'download',name:name};
+  }
+  showToast('Não consegui baixar o Excel. Tente de novo.');
+  return {ok:false,error:'download-failed'};
 }
 
 /* Ganchos para os testes automatizados (test/test-etapa1.js). */
@@ -3658,7 +4606,7 @@ window.__md={
   addLowStockToListUi:addLowStockToListUi,setStockPlaceFilter:setStockPlaceFilter,
   applyStockFilter:applyStockFilter,stockCardHtml:stockCardHtml,
   movementHistoryHtml:movementHistoryHtml,inicioStockSectionsHtml:inicioStockSectionsHtml,
-  renderEstoque:renderEstoque,renderInicio:renderInicio,renderPrecos:renderPrecos,
+  renderEstoque:renderEstoque,renderInicio:renderInicio,renderPrecos:renderPrecos,renderAjustes:renderAjustes,
   refUnitForPack:refUnitForPack,refPriceOf:refPriceOf,normalizePriceRecord:normalizePriceRecord,
   productPriceHistory:productPriceHistory,priceStats:priceStats,cheapestByRef:cheapestByRef,
   knownMarkets:knownMarkets,searchPurchases:searchPurchases,recentCheckouts:recentCheckouts,
@@ -3703,6 +4651,39 @@ window.__md={
   deleteRecipeUi:deleteRecipeUi,recipeBadgesHtml:recipeBadgesHtml,
   recipeCardHtml:recipeCardHtml,cookWithHtml:cookWithHtml,menuHtml:menuHtml,
   renderRecipeDetail:renderRecipeDetail,renderReceitas:renderReceitas,
+  BACKUP_APP:BACKUP_APP,BACKUP_FORMAT_VERSION:BACKUP_FORMAT_VERSION,BACKUP_REMINDER_ID:BACKUP_REMINDER_ID,
+  get pendingBackup(){return pendingBackup;},
+  get lastResultFile(){return lastResultFile;},
+  get lastExcelName(){return lastExcelName;},
+  isCapacitorApp:isCapacitorApp,textToBase64:textToBase64,base64ToText:base64ToText,
+  backupStamp:backupStamp,backupFileName:backupFileName,excelFileName:excelFileName,
+  backupDisplayBR:backupDisplayBR,lastBackupText:lastBackupText,
+  ensureUpdatedAt:ensureUpdatedAt,normalizeCategory:normalizeCategory,
+  normalizeProduct:normalizeProduct,normalizePurchase:normalizePurchase,
+  normalizeRecord:normalizeRecord,normalizeWeeklyMenu:normalizeWeeklyMenu,
+  buildBackupData:buildBackupData,buildBackupFile:buildBackupFile,
+  validateBackupData:validateBackupData,importErrorText:importErrorText,
+  saveFileToDocuments:saveFileToDocuments,verifyBackupInDocuments:verifyBackupInDocuments,
+  showBackupResult:showBackupResult,closeBackupResult:closeBackupResult,
+  showBackupSaveFailed:showBackupSaveFailed,downloadBlob:downloadBlob,
+  copyBackupText:copyBackupText,shareFileGeneric:shareFileGeneric,
+  shareLastFile:shareLastFile,downloadLastFile:downloadLastFile,
+  exportBackup:exportBackup,shareBackupFile:shareBackupFile,
+  sendBackupByEmail:sendBackupByEmail,saveBackupToDrive:saveBackupToDrive,
+  countBackupItems:countBackupItems,findNameDuplicates:findNameDuplicates,
+  previewImport:previewImport,showBackupConfirm:showBackupConfirm,
+  closeBackupModal:closeBackupModal,importBackupText:importBackupText,
+  handleBackupFile:handleBackupFile,mergeBackupData:mergeBackupData,
+  confirmBackupImport:confirmBackupImport,
+  backupReminderInfo:backupReminderInfo,backupReminderHtml:backupReminderHtml,
+  backupReminderDue:backupReminderDue,capNotifySchedule:capNotifySchedule,
+  capNotifyCancel:capNotifyCancel,scheduleBackupReminder:scheduleBackupReminder,
+  markBackupDone:markBackupDone,
+  crc32:crc32,zipStored:zipStored,escXml:escXml,colName:colName,
+  excelSerial:excelSerial,excelDate:excelDate,
+  buildXlsxBytes:buildXlsxBytes,buildXlsxBlob:buildXlsxBlob,
+  refPriceForPurchase:refPriceForPurchase,buildExcelSheets:buildExcelSheets,
+  exportExcel:exportExcel,
   initApp:initApp
 };
 

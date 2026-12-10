@@ -384,7 +384,7 @@ function touch(el, type, x, y) {
     check('Ajustes tem "Ver o começo guiado de novo"', txt.includes('Ver o começo guiado de novo'));
     check('Ajustes tem bloqueio (PIN/digital)', txt.includes('Bloqueio do app'));
     check('Ajustes tem zona de perigo', txt.includes('Zona de perigo'));
-    check('Ajustes NÃO tem backup/Excel nesta etapa', !txt.includes('Backup') && !txt.includes('Excel'));
+    check('Ajustes tem backup/Excel (Etapa 6, final)', txt.includes('Backup e sincronização') && txt.includes('Exportar para Excel'));
     // Editar nome do proprietário.
     const inp = window.document.getElementById('ownerNameInput');
     inp.value = 'Márcio';
