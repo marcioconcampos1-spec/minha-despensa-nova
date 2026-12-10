@@ -1,3 +1,46 @@
+# Minha Despensa (novo) — Entrega v1.0.7 (ícone opção 9 + projeto próprio no Google Cloud)
+
+Data: 10/12/2026. Duas correções que o Marcio pediu depois de testar o login na v1.0.6: (1) o ícone do carrinho verde estava feio — agora é a opção 9, carrinho com sacolas pardas de papel sobre fundo branco; (2) a tela do Google mostrava "Minhas Finanças" no login do Despensa — agora o app usa o projeto próprio "Minha Despensa" no Google Cloud, então a tela de permissão mostra "Minha Despensa".
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v14.apk`
+- **Tamanho:** 3.476.047 bytes (~3,3 MB) · **MD5:** `c110e514e31d6cf4378076f8fe69c498`
+- **Versão:** 1.0.7 · **versionCode:** 14 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v13; SHA-1 `75:DB:7D:4C:2F:90:E8:46:CF:04:B5:1E:CE:03:07:03:67:A6:DC:6A` = o do cliente Android do Despensa), instala por cima da v1.0.6 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1MhfVPUAnwDmFIUkCbuMaz_Bz0kc4KO2-/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 48609239519 (workflow `build-apk.yml`, verde, incluindo a verificação dos plugins dentro do APK)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+
+## O que mudou (v1.0.7)
+
+1. **Ícone novo — opção 9:** carrinho de mercado azul-marinho com duas sacolas pardas de papel dentro, sobre fundo BRANCO (nada de verde: nem o fundo #013F1F nem o verde-claro do carrinho da v1.0.4). Gerado a partir de `icon-options/icone-opcao9-carrinho-sacolas-papel.webp` (conferido visualmente: a imagem original tem cantos pretos fora do quadrado arredondado e fundo em degradê claro — os cantos pretos foram descartados na máscara e o fundo foi recomposto em branco puro #FFFFFF, então os cantos do ícone são brancos). 15 PNGs (`ic_launcher`/`round` 48–192 px e `ic_launcher_foreground` 108–432 px), foreground com a arte em 44% da largura, dentro do círculo seguro de 66 dp. Fundo adaptativo (`res/values/ic_launcher_background.xml` e `res/drawable/ic_launcher_background.xml`) agora #FFFFFF.
+2. **Logo do cabeçalho alinhado ao ícone novo:** o SVG do cabeçalho (`www/index.html`) agora tem o carrinho com as duas sacolas de papel pardo (tons #d9a86c e #c89b62) por cima da borda da cesta, nas cores do desenho original adaptadas para o cabeçalho escuro (sem quadrado branco atrás). O traço do carrinho em creme (#f7f3ea) e as rodinhas não mudaram; o `aria-label` passou a "carrinho de compras com sacolas de papel". Nada mais da interface foi tocado.
+3. **Client ID da Web trocado para o projeto próprio "Minha Despensa":** a constante `GOOGLE_CLIENT_ID` em `www/index.html` agora é `390543938673-ob8lsehd8escef44926dai3k0mre2bqb.apps.googleusercontent.com` — projeto "Minha Despensa" (ID minha-despensa-517317, número 390543938673, Drive API ativada, tela de permissão "Minha Despensa", usuário de teste marcioconcampos1@gmail.com). O Client ID antigo do projeto compartilhado (`448045848545-fkrvh02o...`) NÃO aparece mais em lugar nenhum do app (0 ocorrências no código e no APK), nem o duplicado `6m44in6p...`. O projeto compartilhado "Minhas Financas" fica só para o Minhas Finanças. O cliente Android do Despensa continua o mesmo (pacote + SHA-1 de sempre); nada mudou no fluxo de login, pasta ou upload — só o projeto que aparece na tela do Google.
+4. **Versão:** 1.0.7 / versionCode 14 (`package.json`, `android/app/build.gradle`, rodapé "Versão 1.0.7 (v14)" e `APP_VERSION`). O nome do artefato do workflow passou para `minha-despensa-nova-v1.0.7`.
+5. **O resto é igual à v1.0.6:** mesmo código do Drive, mesmos plugins, Exportar/Importar/Excel/Compartilhar, digital e notificações — nada foi tocado neles.
+
+## Testes (v1.0.7)
+
+- **`npm test` passando 100% (exit 0):** Etapa 1: 114 · Etapa 2: 129 · Etapa 3: 124 · Etapa 4: 69 · Etapa 5: 71 · Etapa 6: 186 · Etapa 7 (Drive): 77 · Plugins: 30 · Ícone: 81 — total **881 checks "ok", 0 falhas**.
+- **`test/test-icon.js` reescrito para a opção 9 (80 → 81 checks):** o detector de arte agora aceita o azul-marinho do carrinho e o pardo das sacolas (antes só o verde-claro); os checks de canto exigem branco #FFFFFF (antes #013F1F); o fundo adaptativo tem que ser #FFFFFF sem #013F1F; o cabeçalho tem que ter as duas sacolas (`fill="#d9a86c"` e `fill="#c89b62"`) e "sacolas de papel" no aria-label, mantendo cesta, alça e rodinhas do carrinho.
+- **`test/test-etapa7.js` atualizado (76 → 77 checks):** o Client ID configurado no código é exatamente o `ob8lsehd...` (o da Web do projeto próprio); o ID antigo do projeto compartilhado (`fkrvh02o...`) e o duplicado (`6m44in6p...`) têm que ter 0 ocorrências no app; o sync completo com mock usa o ID real carregado do HTML (sem override) e o `initialize` recebe o ID novo.
+- **`test/test-plugins.js` atualizado (30 checks):** agora exige versão 1.0.7/v14. Os testes das etapas 1, 2 e 6 passaram a exigir o rodapé "Versão 1.0.7 (v14)".
+- **Verificação dentro do APK v14 (obrigatória, feita antes de entregar):** `aapt2 dump badging` = pacote `com.marcioconcampos.minhadespensa2`, versionCode 14, versionName 1.0.7, label "Minha Despensa"; `apksigner verify` OK (esquema v2, 1 assinante, CN=Marcio Campos, mesmo SHA-256 da v13; SHA-1 75:DB:7D:4C... = o do cliente Android do Despensa); `assets/capacitor.plugins.json` presente com os 5 plugins (Filesystem, LocalNotifications, Share, NativeBiometric, SocialLogin); `assets/public/index.html` dentro do APK byte-idêntico ao `www/index.html` (md5 `86a70dc2a1fb7a5510ef6562f898f84a`); o Client ID presente no app é o `ob8lsehd...` (1 ocorrência, na constante) e o antigo do MF tem 0 ocorrências (o duplicado também 0); ícone conferido VISUALMENTE dentro do APK — `ic_launcher` xxxhdpi (192 px, extraído do APK via `aapt2 dump resources` → `res/o-.png`) e foreground xxxhdpi (432 px, `res/as.png`) mostram o carrinho azul-marinho com as duas sacolas pardas sobre fundo branco, cantos brancos, nada cortado; os dois PNGs extraídos são pixel-idênticos aos do projeto (diferença máxima 0 — o MD5 muda só porque o aapt2 re-empacota o PNG). O `npx cap sync android` não apagou os ícones novos do `res/` (conferido depois do sync).
+- **Commit:** `6cee182` (release v1.0.7).
+
+## O que Marcio deve testar no celular (v1.0.7)
+
+- **⚠️ O teste real do login no celular segue pendente.** Tudo acima foi testado com mocks e conferido dentro do APK; o login de verdade com a conta Google dele ainda não foi testado em nenhum aparelho.
+- **Ícone novo na tela inicial:** depois de instalar por cima da v1.0.6, o ícone tem que ser o carrinho azul-marinho com as sacolas de papel pardo sobre fundo BRANCO (nada de carrinho verde nem fundo verde-escuro). Se o ícone antigo continuar aparecendo, limpar o cache do launcher ou reiniciar o celular.
+- **Cabeçalho do app:** o carrinho ao lado de "Minha Despensa" está com as duas sacolinhas de papel pardo.
+- **Login com o projeto próprio:** Ajustes → "Sincronizar com Google Drive" → a tela do Google agora deve mostrar **"Minha Despensa"** (antes mostrava "Minhas Finanças") ao pedir a permissão → entrar com a conta Google → conferir o modal "Backup enviado ao Google Drive" com o nome do arquivo e a pasta "Minha Despensa" → abrir o Drive no celular e conferir que o arquivo está dentro da pasta "Minha Despensa" → voltar ao app e conferir que Ajustes mostra "Conectado como <e-mail>" e a data do último envio.
+- **O Gmail dele precisa estar na lista de usuários de teste do projeto próprio** (marcioconcampos1@gmail.com já está nela, segundo a configuração do Google Cloud). Se entrar com outra conta que não esteja na lista, o Google recusa o login — isso é esperado enquanto o projeto estiver em modo de teste.
+- **Se o login falhar:** anotar a mensagem exata que aparece. A mais provável continua sendo "O Google recusou o login: a configuração do projeto (Client ID ou SHA-1) não confere" (Client ID da Web errado, ou o cliente Android com o pacote/SHA-1 do Despensa não confere no projeto novo).
+- **O resto continua igual à v1.0.6:** Exportar backup em Documentos, Importar backup, Excel, Compartilhar backup, notificações às 9h e digital — se algo disso falhar, anotar a mensagem exata.
+
+---
+
 # Minha Despensa (novo) — Entrega v1.0.6 (login com Google funcionando)
 
 Data: 10/12/2026. O Client ID da Web do projeto no Google Cloud foi colocado no app: o botão "Sincronizar com Google Drive" agora entra com a conta Google de verdade, procura/cria a pasta "Minha Despensa" no Drive da pessoa e envia o backup JSON para dentro dela. Nada mais muda no app — é a v1.0.5 com o login ligado.
