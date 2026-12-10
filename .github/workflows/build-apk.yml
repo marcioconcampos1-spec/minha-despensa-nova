@@ -48,12 +48,33 @@ jobs:
         # (@capacitor/* e @capgo/*); sem ele o Gradle falha na configuração.
         run: npm ci
 
+      - name: Sincronizar Capacitor (regenerar plugins e assets)
+        # DEFESA EM PROFUNDIDADE (v1.0.2): o build da nuvem NÃO pode depender
+        # só dos JSONs commitados. Na v1.0.1 o android/.gitignore re-ignorava
+        # capacitor.config.json e capacitor.plugins.json, eles nunca foram
+        # commitados e o APK saiu sem plugins nativos (backup "no-filesystem",
+        # sem digital e sem notificações). O cap sync regenera os dois JSONs
+        # e copia o www para os assets a partir do que está no repo.
+        run: npx cap sync android
+
       - name: Gerar APK release
         run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+
+      - name: Verificar plugins Capacitor dentro do APK
+        # O build só vale se o APK contiver os JSONs do Capacitor com os 4
+        # plugins — sem eles nenhum plugin nativo é registrado no app.
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          unzip -l "$APK" | grep -q 'assets/capacitor.plugins.json' || { echo 'FALHOU: APK sem assets/capacitor.plugins.json'; exit 1; }
+          unzip -l "$APK" | grep -q 'assets/capacitor.config.json' || { echo 'FALHOU: APK sem assets/capacitor.config.json'; exit 1; }
+          for PLUGIN in '@capacitor/filesystem' '@capacitor/local-notifications' '@capacitor/share' '@capgo/capacitor-native-biometric'; do
+            unzip -p "$APK" assets/capacitor.plugins.json | grep -q "$PLUGIN" || { echo "FALHOU: plugin $PLUGIN ausente do APK"; exit 1; }
+          done
+          echo 'OK: APK contém capacitor.plugins.json com os 4 plugins e capacitor.config.json'
 
       - name: Guardar APK gerado
         uses: actions/upload-artifact@v4
         with:
-          name: minha-despensa-nova-v1.0.0
+          name: minha-despensa-nova-v1.0.2
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
