@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test/test-etapa1.js"
+    "test": "node test/test-etapa1.js && node test/test-etapa2.js"
   },
   "keywords": [],
   "author": "",

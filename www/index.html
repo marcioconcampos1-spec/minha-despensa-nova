@@ -94,6 +94,51 @@ body.modal-open{overflow:hidden}
 .theme-swatches span{display:block;height:100%}
 .theme-name{display:block;font-weight:800;font-size:12px}
 .notice{border:1px solid var(--notice-border);background:var(--notice-bg);color:var(--notice-text);padding:12px 14px;border-radius:12px;font-size:12px;margin-top:14px}
+/* Sub-abas Mercado/Feira/Farmácia */
+.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.subtab{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 14px;font-weight:700;min-height:44px}
+.subtab.active{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent2)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar .btn{padding:10px 14px;min-height:44px;font-size:14px}
+.toolbar .btn.active{outline:2px solid var(--accent);outline-offset:1px}
+/* Linhas da lista */
+.list-row{display:flex;align-items:center;gap:10px;padding:11px 10px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px;background:var(--panel2);flex-wrap:wrap}
+.list-row.checked{background:var(--accent-soft);border-color:var(--accent-border-soft)}
+.list-row.notfound{opacity:.75;border-style:dashed}
+.list-row .check{width:26px;height:26px;flex:none;accent-color:var(--accent)}
+.list-row .lic{font-size:22px;line-height:1;flex:none;width:30px;text-align:center}
+.list-row .lname{flex:1 1 140px;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.list-row .lname small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.list-row.checked .lname{text-decoration:line-through;text-decoration-color:var(--accent)}
+.list-row .mini{width:74px;flex:none;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 8px;text-align:center}
+.list-row .mini.price{width:96px}
+.list-row .mini.unit{width:76px}
+.list-row .ppu{font-size:12px;color:var(--muted);white-space:nowrap}
+.list-row .rowbtn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;padding:8px 10px;min-height:40px;font-size:13px;font-weight:700}
+.list-row .rowbtn.warn{color:var(--red);border-color:var(--red)}
+.list-sec{margin-bottom:18px}
+.list-sec h3{font-size:16px;margin:0 0 10px;color:var(--secondary)}
+.totals{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0;font-weight:700}
+.totals .over{color:var(--red)}
+.warnline{color:var(--red);font-size:12px;font-weight:700;width:100%}
+.swapline{color:var(--muted);font-size:12px;width:100%}
+.quickadd{width:100%;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:74px;resize:vertical}
+/* Modo mercado: letras grandes, 1 toque marca/desmarca */
+body.market-mode .list-row{padding:16px 12px;cursor:pointer}
+body.market-mode .list-row .lic{font-size:30px;width:40px}
+body.market-mode .list-row .lname{font-size:19px}
+body.market-mode .list-row .mini{font-size:17px;padding:12px 8px}
+body.market-mode .list-row .rowbtn{display:none}
+body.market-mode .addform{display:none}
+body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:none}
+/* Resumo do mês */
+.sumgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:14px}
+.sumcard{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.sumcard .v{font-size:22px;font-weight:800;color:var(--accent2);overflow-wrap:anywhere}
+.sumcard .l{font-size:12px;color:var(--muted);margin-top:3px}
+.sumcard.over{border-color:var(--red)}
+.sumcard.over .v{color:var(--red)}
+@media(max-width:520px){.sumgrid{grid-template-columns:1fr 1fr}.list-row .mini{width:64px}.list-row .mini.price{width:88px}}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.app{padding:18px 14px 28px}.sidebar{position:sticky;top:8px;z-index:10;display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;padding:8px;background:var(--sidebar-mobile-bg);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.55);overflow-x:auto;scrollbar-width:none;margin-bottom:16px}.sidebar::-webkit-scrollbar{display:none}.nav{white-space:nowrap;width:auto;flex:0 0 auto;padding:9px 12px;flex-direction:row;gap:7px;justify-content:center;font-size:12px;margin:0}.nav .ic{font-size:16px;width:auto}.nav span:last-child{display:block}.nav.active{box-shadow:none;border:1px solid var(--accent-border)}}
 @media(max-width:520px){.app{padding:14px 12px 24px}.brand h1{font-size:18px}.header-actions{flex-direction:column;align-items:stretch}.month{max-width:170px}.page-head{align-items:flex-start;flex-direction:column}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.sidebar{top:6px;padding:6px;gap:4px}.nav{font-size:11px;padding:8px 10px}}
 </style>
@@ -109,7 +154,7 @@ body.modal-open{overflow:hidden}
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 1.0.0 (v2)</p>
+<p class="footer">Minha Despensa • Versão 1.0.0 (v3)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -119,6 +164,8 @@ body.modal-open{overflow:hidden}
 <div class="modal" id="pinModal"><div class="dialog"><div class="dialog-head"><h3 id="pinModalTitle">Criar PIN</h3><button class="iconbtn" onclick="closePinModal()">✕</button></div><p class="sub" id="pinModalText"></p><div class="formgrid"><div class="field"><label id="pinSetupLabel">PIN (4 dígitos) *</label><input id="pinSetupInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></div><div class="field" id="pinConfirmField"><label>Confirmar PIN *</label><input id="pinSetupConfirm" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></div></div><label class="checkline" id="pinBioLine"><input type="checkbox" id="pinBiometricCheck"><span>Usar a digital já cadastrada no celular para desbloquear</span></label><div class="actions"><button type="button" class="btn secondary" onclick="closePinModal()">Cancelar</button><button type="button" class="btn" id="pinSaveBtn" onclick="savePinSetup()">Salvar PIN</button></div></div></div>
 
 <div class="modal" id="confirmModal"><div class="dialog"><div class="dialog-head"><h3 id="confirmTitle">Confirmar</h3><button class="iconbtn" onclick="closeConfirm()">✕</button></div><div id="confirmBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeConfirm()">Cancelar</button><button type="button" class="btn danger" id="confirmYesBtn">Confirmar</button></div></div></div>
+
+<div class="modal" id="checkoutModal"><div class="dialog"><div class="dialog-head"><h3 id="checkoutTitle">Fechar compra</h3><button class="iconbtn" onclick="closeCheckout()">✕</button></div><div id="checkoutBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeCheckout()">Cancelar</button><button type="button" class="btn" onclick="saveCheckout()">Salvar compra</button></div></div></div>
 
 <div class="toast" id="toast"></div>
 <script>
@@ -148,12 +195,15 @@ var PAGES=[
   {id:'ajustes',label:'Ajustes',icon:'⚙️'}
 ];
 
+var LIST_TYPE_IDS=['mercado','feira','farmacia'];
+var UNITS=['un','kg','g','L','ml','pacote','cx','dúzia'];
+
 function defaults(){
   return {
     schemaVersion:SCHEMA_VERSION,
     settings:{
       ownerName:'Márcio Campos',theme:'padrao',monthlyBudget:0,
-      reminderDay:6,reminderHour:9,expiryWarningDays:3,defaultMinStock:1,
+      reminderDay:6,reminderHour:9,peopleInHouse:1,defaultPayment:'pix',expiryWarningDays:3,defaultMinStock:1,
       dietMode:false,lastBackup:null,onboardingDone:false,
       lockEnabled:false,pinHash:'',lockBiometric:false
     },
@@ -168,6 +218,17 @@ function normalize(d){
   if(!d||typeof d!=='object')d={};
   d.settings=Object.assign({},base.settings,(d.settings&&typeof d.settings==='object')?d.settings:{});
   COLLECTIONS.forEach(function(c){ if(!Array.isArray(d[c]))d[c]=[]; });
+  if(Array.isArray(d.lists))d.lists=d.lists.map(normalizeListItem).filter(function(x){return !!x;});
+  if(Array.isArray(d.products))d.products.forEach(function(p){
+    if(!p||typeof p!=='object')return;
+    if(!p.id)p.id=uid();
+    p.name=String(p.name||'').trim();
+    if(!p.unit)p.unit='un';
+    if(p.ceiling==null)p.ceiling='';
+    if(p.qtyPerPerson==null)p.qtyPerPerson='';
+    if(!p.corridor)p.corridor='';
+    if(!p.category)p.category='';
+  });
   if(typeof d.schemaVersion!=='number')d.schemaVersion=SCHEMA_VERSION;
   return d;
 }
@@ -521,6 +582,696 @@ function initSwipeNav(){
   },{passive:true});
 }
 
+/* ===== ETAPA 2 — Listas e compras ===== */
+var LIST_TYPES={
+  mercado:{label:'Mercado',icon:'🛒'},
+  feira:{label:'Feira',icon:'🥬'},
+  farmacia:{label:'Farmácia',icon:'💊'}
+};
+var PAYMENT_METHODS=[{id:'pix',label:'Pix'},{id:'dinheiro',label:'Dinheiro'},{id:'cartao',label:'Cartão'}];
+var listTab='mercado';
+var marketMode=false;
+var sortByCorridor=false;
+var checkoutExtras=[];
+var checkoutPayments=[];
+
+function uid(){return 'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);}
+function normText(s){
+  return String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
+}
+function num(v){
+  if(typeof v==='number')return isFinite(v)?v:0;
+  var n=parseFloat(String(v==null?'':v).replace(/\s/g,'').replace(',','.'));
+  return isFinite(n)?n:0;
+}
+function round2(n){return Math.round((n+1e-9)*100)/100;}
+function fmtBRL(n){var v=round2(Number(n)||0);var s=Math.abs(v).toFixed(2).replace('.',',');return (v<0?'-R$ ':'R$ ')+s;}
+function todayISO(){var d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());}
+function prevMonthStr(m){
+  var y=parseInt(m.slice(0,4),10),mo=parseInt(m.slice(5,7),10)-1;
+  mo--;if(mo<0){mo=11;y--;}
+  return y+'-'+pad2(mo+1);
+}
+function monthLabel(m){
+  var parts=String(m||'').split('-');
+  if(parts.length<2)return String(m||'');
+  var names=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  return names[parseInt(parts[1],10)-1]+'/'+parts[0];
+}
+
+/* --- ÍCONES POR TIPO ---
+   Casamento por palavra-chave sobre o nome normalizado (sem acento),
+   do mais específico para o mais geral. Os guardas no topo evitam falsos
+   positivos (ex.: "caldo de galinha" é tempero, "papel manteiga" é papel).
+   \b protege contra "sal" casar em "salsicha" ou "cha" em "chave". */
+var ICON_RULES=[
+  // Guardas contra falsos positivos.
+  {k:['caldo de galinha','caldo de frango','caldo de carne','caldo de legumes','caldo knorr','caldo maggi','tempero pronto','sazon'],icon:'🧂'},
+  {k:['papel manteiga','papel aluminio','papel filme','papel toalha'],icon:'🧻'},
+  {k:['ovo de pascoa'],icon:'🍫'},
+  {k:['leite de coco','agua de coco'],icon:'🥥'},
+  {k:['agua sanitaria'],icon:'🧴'},
+  {k:['alcool 70'],icon:'🩹'},
+  {k:['vitamina de'],icon:'🧃'},
+  {k:['suco de'],icon:'🧃'},
+  {k:['sardinha em lata','atum em lata','sardinha lata','atum lata'],icon:'🥫'},
+  {k:['batata congelada','batata frita','batata palha'],icon:'🍟'},
+  {k:['polpa de fruta','polpa'],icon:'🧊'},
+  {k:['sabonete'],icon:'🧼'},
+  {k:['shampoo para cachorro','shampoo para pet','shampoo pet'],icon:'🐾'},
+  // Carnes e ovos.
+  {k:['frango','galinha','sobrecoxa','galeto','peito de peru','peru','pato','coxinha','nuggets'],icon:'🍗'},
+  {k:['picanha','alcatra','maminha','contrafile','file mignon','acem','cupim','patinho','coxao mole','coxao duro','lagarto','figado','carne moida','carne de sol','charque','carne bovina','bife','carne'],icon:'🥩'},
+  {k:['linguica','calabresa','salsicha','mortadela','salame','presunto','bacon'],icon:'🌭'},
+  {k:['porco','suina','suino','lombo','pernil','costela de porco','costela suina','costelinha','costela'],icon:'🍖'},
+  {k:['camarao','bacalhau','tilapia','salmao','merluza','pescada','peixe','atum','sardinha','dourada','robalo','linguado','frutos do mar'],icon:'🐟'},
+  {k:['ovo'],icon:'🥚'},
+  // Hortifruti.
+  {k:['couve flor','couve-flor'],icon:'🥦'},
+  {k:['batata doce'],icon:'🍠'},
+  {k:['tomate'],icon:'🍅'},
+  {k:['cebola'],icon:'🧅'},
+  {k:['alho'],icon:'🧄'},
+  {k:['alface','couve','repolho','agriao','rucula','espinafre'],icon:'🥬'},
+  {k:['brocolis'],icon:'🥦'},
+  {k:['cenoura'],icon:'🥕'},
+  {k:['chuchu','abobrinha','pepino'],icon:'🥒'},
+  {k:['pimentao'],icon:'🫑'},
+  {k:['berinjela'],icon:'🍆'},
+  {k:['quiabo','vagem','ervilha'],icon:'🫛'},
+  {k:['milho'],icon:'🌽'},
+  {k:['abobora'],icon:'🎃'},
+  {k:['jilo','maxixe'],icon:'🥒'},
+  {k:['beterraba','mandioquinha','inhame','cara','macaxeira','mandioca','aipim'],icon:'🍠'},
+  {k:['batata'],icon:'🥔'},
+  {k:['salsa','cebolinha','coentro','hortela','manjericao','alecrim','louro'],icon:'🌿'},
+  // Frutas.
+  {k:['banana'],icon:'🍌'},
+  {k:['maca'],icon:'🍎'},
+  {k:['laranja','tangerina','mexerica'],icon:'🍊'},
+  {k:['limao','lima'],icon:'🍋'},
+  {k:['abacaxi'],icon:'🍍'},
+  {k:['mamao'],icon:'🍈'},
+  {k:['melancia'],icon:'🍉'},
+  {k:['melao'],icon:'🍈'},
+  {k:['manga'],icon:'🥭'},
+  {k:['uva'],icon:'🍇'},
+  {k:['morango'],icon:'🍓'},
+  {k:['abacate'],icon:'🥑'},
+  {k:['maracuja'],icon:'🍈'},
+  {k:['coco'],icon:'🥥'},
+  {k:['kiwi'],icon:'🥝'},
+  {k:['pera'],icon:'🍐'},
+  {k:['pessego'],icon:'🍑'},
+  {k:['ameixa','goiaba','caju','acerola','pitanga','jabuticaba','caqui','figo'],icon:'🍎'},
+  // Grãos e massas.
+  {k:['arroz'],icon:'🍚'},
+  {k:['feijao'],icon:'🫘'},
+  {k:['macarrao','lasanha','espaguete','penne','talharim'],icon:'🍝'},
+  {k:['flocao','cuscuz'],icon:'🍚'},
+  {k:['tapioca','goma de tapioca'],icon:'🍚'},
+  {k:['pipoca'],icon:'🍿'},
+  {k:['aveia','lentilha','grao de bico','fuba','farinha','trigo','granola'],icon:'🌾'},
+  // Laticínios e frios.
+  {k:['leite condensado','leite em po','creme de leite','leite','coalhada','nata','iogurte','danone'],icon:'🥛'},
+  {k:['queijo','pao de queijo'],icon:'🧀'},
+  {k:['manteiga','margarina'],icon:'🧈'},
+  {k:['requeijao'],icon:'🧀'},
+  // Padaria.
+  {k:['pao frances','pao de forma','pao'],icon:'🍞'},
+  {k:['bolo'],icon:'🎂'},
+  {k:['biscoito','bolacha'],icon:'🍪'},
+  {k:['torrada','rosca'],icon:'🍞'},
+  {k:['sonho','croissant'],icon:'🥐'},
+  // Despensa.
+  {k:['azeite'],icon:'🫗'},
+  {k:['oleo'],icon:'🫗'},
+  {k:['vinagre'],icon:'🧴'},
+  {k:['sal'],icon:'🧂'},
+  {k:['acucar'],icon:'🍬'},
+  {k:['cafe'],icon:'☕'},
+  {k:['achocolatado','toddy','nescau'],icon:'🥛'},
+  {k:['molho de tomate','extrato de tomate'],icon:'🥫'},
+  {k:['maionese'],icon:'🧂'},
+  {k:['ketchup','mostarda'],icon:'🧂'},
+  {k:['tempero'],icon:'🧂'},
+  {k:['mel'],icon:'🍯'},
+  {k:['fermento','gelatina'],icon:'🍮'},
+  {k:['chocolate'],icon:'🍫'},
+  {k:['azeitona'],icon:'🫒'},
+  // Bebidas.
+  {k:['refrigerante','coca cola','coca','guarana','fanta','sprite'],icon:'🥤'},
+  {k:['suco'],icon:'🧃'},
+  {k:['cerveja'],icon:'🍺'},
+  {k:['vinho'],icon:'🍷'},
+  {k:['cha','cha verde','cha mate','mate'],icon:'🍵'},
+  {k:['energetico'],icon:'⚡'},
+  {k:['agua com gas','agua tonica','agua'],icon:'💧'},
+  // Congelados.
+  {k:['gelo'],icon:'🧊'},
+  {k:['pizza'],icon:'🍕'},
+  {k:['hamburguer'],icon:'🍔'},
+  {k:['sorvete'],icon:'🍦'},
+  // Limpeza.
+  {k:['detergente'],icon:'🧴'},
+  {k:['sabao'],icon:'🧼'},
+  {k:['desinfetante','amaciante','multiuso','desengordurante','limpador','alcool em gel','alcool'],icon:'🧴'},
+  {k:['esponja'],icon:'🧽'},
+  {k:['saco de lixo'],icon:'🗑'},
+  {k:['vassoura','rodo','pano de chao','balde'],icon:'🧹'},
+  // Higiene.
+  {k:['papel higienico','papel'],icon:'🧻'},
+  {k:['shampoo','condicionador','desodorante'],icon:'🧴'},
+  {k:['creme dental','escova de dente','escova','fio dental'],icon:'🪥'},
+  {k:['absorvente','fralda'],icon:'👶'},
+  {k:['lenco umedecido','cotonete','algodao'],icon:'🧻'},
+  // Farmácia.
+  {k:['remedio','dipirona','paracetamol','ibuprofeno','omeprazol','xarope','pomada','antibiotico','antiinflamatorio','soro','vitamina'],icon:'💊'},
+  {k:['curativo','gaze','esparadrapo'],icon:'🩹'},
+  {k:['termometro'],icon:'🌡'},
+  {k:['protetor solar'],icon:'🧴'},
+  // Casa e pet.
+  {k:['pilha'],icon:'🔋'},
+  {k:['lampada'],icon:'💡'},
+  {k:['vela'],icon:'🕯'},
+  {k:['fosforo','isqueiro','carvao'],icon:'🔥'},
+  {k:['racao','areia para gato','petisco'],icon:'🐾'}
+];
+var ICON_REGEXES=ICON_RULES.map(function(r){
+  return {icon:r.icon,res:r.k.map(function(kw){
+    return new RegExp('\\b'+kw.replace(/\s+/g,'\\s+')+'(s)?\\b');
+  })};
+});
+function itemIcon(name){
+  var t=normText(name);
+  if(!t)return '🛒';
+  for(var i=0;i<ICON_REGEXES.length;i++){
+    var r=ICON_REGEXES[i];
+    for(var j=0;j<r.res.length;j++){ if(r.res[j].test(t))return r.icon; }
+  }
+  return '🛒';
+}
+
+/* --- TROCA SAUDÁVEL --- */
+var HEALTHY_SWAPS=[
+  {k:['refrigerante','coca cola','guarana','fanta'],tip:'Troca leve: suco natural ou água com gás.'},
+  {k:['batata frita','fritura','salgadinho','coxinha','pastel','nuggets'],tip:'Troca leve: versão assada, ou pipoca sem manteiga.'},
+  {k:['pao branco','pao frances'],tip:'Troca leve: pão integral.'},
+  {k:['manteiga'],tip:'Troca leve: requeijão light.'},
+  {k:['acucar'],tip:'Troca leve: adoçante, ou menos açúcar.'},
+  {k:['maionese'],tip:'Troca leve: iogurte natural.'},
+  {k:['leite integral'],tip:'Troca leve: leite desnatado.'},
+  {k:['suco de caixinha','suco em po','suco de pacotinho'],tip:'Troca leve: suco natural.'},
+  {k:['chocolate ao leite'],tip:'Troca leve: chocolate 70% cacau.'},
+  {k:['bacon'],tip:'Troca leve: peito de peru.'},
+  {k:['salsicha','linguica'],tip:'Troca leve: frango grelhado.'},
+  {k:['biscoito recheado'],tip:'Troca leve: biscoito integral ou fruta.'},
+  {k:['creme de leite'],tip:'Troca leve: iogurte natural.'},
+  {k:['cerveja'],tip:'Troca leve: cerveja sem álcool ou água com gás.'}
+];
+function healthySwap(name){
+  var t=normText(name);
+  if(!t)return null;
+  for(var i=0;i<HEALTHY_SWAPS.length;i++){
+    var s=HEALTHY_SWAPS[i];
+    for(var j=0;j<s.k.length;j++){
+      if(new RegExp('\\b'+s.k[j].replace(/\s+/g,'\\s+')+'(s)?\\b').test(t))return s.tip;
+    }
+  }
+  return null;
+}
+
+/* --- PRODUTOS (cadastro por nome: unidade usual, corredor, preço teto) --- */
+function productByName(name){
+  var n=normText(name);
+  if(!n)return null;
+  for(var i=0;i<db.products.length;i++){
+    if(normText(db.products[i].name)===n)return db.products[i];
+  }
+  return null;
+}
+function upsertProduct(fields){
+  if(!fields||!normText(fields.name))return null;
+  var p=productByName(fields.name);
+  if(!p){
+    p={id:uid(),name:String(fields.name).trim(),unit:fields.unit||'un',category:fields.category||'',corridor:fields.corridor||'',ceiling:(fields.ceiling==null?'':num(fields.ceiling)),qtyPerPerson:(fields.qtyPerPerson==null?'':num(fields.qtyPerPerson)),updatedAt:todayISO()};
+    db.products.push(p);
+  }else{
+    if(fields.unit)p.unit=fields.unit;
+    if(fields.category!==undefined&&fields.category!=='')p.category=fields.category;
+    if(fields.corridor!==undefined&&fields.corridor!=='')p.corridor=fields.corridor;
+    if(fields.ceiling!==undefined&&fields.ceiling!==''&&fields.ceiling!==null)p.ceiling=num(fields.ceiling);
+    if(fields.qtyPerPerson!==undefined&&fields.qtyPerPerson!==''&&fields.qtyPerPerson!==null)p.qtyPerPerson=num(fields.qtyPerPerson);
+    p.updatedAt=todayISO();
+  }
+  return p;
+}
+function ceilingFor(name){
+  var p=productByName(name);
+  return p&&p.ceiling?num(p.ceiling):0;
+}
+function lastPriceFor(name){
+  var n=normText(name);
+  var best=null;
+  for(var i=0;i<db.priceHistory.length;i++){
+    var h=db.priceHistory[i];
+    if(normText(h.productName)===n){
+      if(!best||String(h.date||'')>=String(best.date||''))best=h;
+    }
+  }
+  return best;
+}
+function checkPriceWarnings(name,price){
+  var out={risePct:0,ceilingExceeded:false,ceiling:0};
+  price=num(price);
+  if(price<=0)return out;
+  var last=lastPriceFor(name);
+  if(last&&num(last.price)>0&&price>num(last.price)*1.10){
+    out.risePct=round2((price/num(last.price)-1)*100);
+  }
+  var c=ceilingFor(name);
+  if(c>0){out.ceiling=c;if(price>c)out.ceilingExceeded=true;}
+  return out;
+}
+
+/* --- ITENS DA LISTA --- */
+function normalizeListItem(it){
+  if(!it||typeof it!=='object')return null;
+  if(!it.id)it.id=uid();
+  it.name=String(it.name||'').trim();
+  if(!it.name)return null;
+  if(LIST_TYPE_IDS.indexOf(it.listType)<0)it.listType='mercado';
+  if(it.part!=='resto')it.part='mes';
+  it.qty=num(it.qty)>0?num(it.qty):1;
+  if(UNITS.indexOf(it.unit)<0)it.unit='un';
+  it.category=String(it.category||'');
+  it.price=num(it.price)>=0?num(it.price):0;
+  if(['pendente','pego','nao-tinha'].indexOf(it.state)<0)it.state='pendente';
+  it.corridor=String(it.corridor||'');
+  it.qtyPerPerson=num(it.qtyPerPerson)>=0?num(it.qtyPerPerson):0;
+  return it;
+}
+function addListItem(data){
+  data=data||{};
+  var name=String(data.name||'').trim();
+  if(!name)return {ok:false,error:'Digite o nome do item.'};
+  var p=productByName(name);
+  var it={
+    id:uid(),name:name,
+    listType:LIST_TYPE_IDS.indexOf(data.listType)>=0?data.listType:listTab,
+    part:data.part==='resto'?'resto':'mes',
+    qty:num(data.qty)>0?num(data.qty):1,
+    unit:UNITS.indexOf(data.unit)>=0?data.unit:(p&&p.unit?p.unit:'un'),
+    category:data.category||(p&&p.category?p.category:''),
+    price:num(data.price)>=0?num(data.price):0,
+    state:'pendente',
+    corridor:data.corridor||(p&&p.corridor?p.corridor:''),
+    qtyPerPerson:num(data.qtyPerPerson)>0?num(data.qtyPerPerson):(p&&p.qtyPerPerson?num(p.qtyPerPerson):0)
+  };
+  upsertProduct({name:name,unit:it.unit,category:it.category,corridor:it.corridor,ceiling:data.ceiling,qtyPerPerson:it.qtyPerPerson||undefined});
+  db.lists.push(it);
+  if(!saveData()){db.lists.pop();return {ok:false,error:'Não consegui salvar o item.'};}
+  var warnings=[];
+  var w=checkPriceWarnings(name,it.price);
+  if(w.ceilingExceeded)warnings.push('Preço acima do teto de '+fmtBRL(w.ceiling)+' para este produto.');
+  if(w.risePct>0)warnings.push('Subiu '+String(w.risePct).replace('.',',')+'% desde a última compra.');
+  var swap=healthySwap(name);
+  if(swap)warnings.push(swap);
+  return {ok:true,item:it,warnings:warnings};
+}
+function findListItem(id){
+  for(var i=0;i<db.lists.length;i++)if(db.lists[i].id===id)return db.lists[i];
+  return null;
+}
+function updateListItem(id,patch){
+  var it=findListItem(id);
+  if(!it)return {ok:false,error:'Item não encontrado.'};
+  if(patch.name!==undefined)it.name=String(patch.name).trim()||it.name;
+  if(patch.qty!==undefined)it.qty=num(patch.qty)>0?num(patch.qty):it.qty;
+  if(patch.unit!==undefined&&UNITS.indexOf(patch.unit)>=0)it.unit=patch.unit;
+  if(patch.category!==undefined)it.category=String(patch.category);
+  if(patch.price!==undefined)it.price=num(patch.price)>=0?num(patch.price):0;
+  if(patch.corridor!==undefined)it.corridor=String(patch.corridor);
+  if(patch.qtyPerPerson!==undefined)it.qtyPerPerson=num(patch.qtyPerPerson)>=0?num(patch.qtyPerPerson):0;
+  if(patch.state!==undefined&&['pendente','pego','nao-tinha'].indexOf(patch.state)>=0)it.state=patch.state;
+  if(patch.part!==undefined&&(patch.part==='mes'||patch.part==='resto'))it.part=patch.part;
+  if(patch.listType!==undefined&&LIST_TYPE_IDS.indexOf(patch.listType)>=0)it.listType=patch.listType;
+  if(!saveData())return {ok:false,error:'Não consegui salvar a alteração.'};
+  var warnings=[];
+  if(patch.price!==undefined){
+    var w=checkPriceWarnings(it.name,it.price);
+    if(w.ceilingExceeded)warnings.push('Preço acima do teto de '+fmtBRL(w.ceiling)+' para este produto.');
+    if(w.risePct>0)warnings.push('Subiu '+String(w.risePct).replace('.',',')+'% desde a última compra.');
+  }
+  return {ok:true,item:it,warnings:warnings};
+}
+function removeListItem(id){
+  var idx=-1;
+  for(var i=0;i<db.lists.length;i++)if(db.lists[i].id===id){idx=i;break;}
+  if(idx<0)return false;
+  db.lists.splice(idx,1);
+  return saveData();
+}
+function toggleListItem(id){
+  var it=findListItem(id);
+  if(!it)return null;
+  it.state=it.state==='pego'?'pendente':'pego';
+  saveData();
+  return it;
+}
+function markNotFound(id){
+  var it=findListItem(id);
+  if(!it)return null;
+  it.state='nao-tinha';
+  saveData();
+  return it;
+}
+function unmarkNotFound(id){
+  var it=findListItem(id);
+  if(!it)return null;
+  it.state='pendente';
+  saveData();
+  return it;
+}
+function listItems(listType,part){
+  var out=db.lists.filter(function(it){
+    return it.listType===listType&&(!part||it.part===part);
+  });
+  if(sortByCorridor){
+    out=out.slice().sort(function(a,b){
+      var ca=(a.corridor||'').trim(),cb=(b.corridor||'').trim();
+      if(!ca&&cb)return 1;
+      if(ca&&!cb)return -1;
+      if(ca&&cb&&ca!==cb)return ca<cb?-1:1;
+      return a.name<b.name?-1:1;
+    });
+  }
+  return out;
+}
+function listTotal(listType,part,onlyChecked){
+  var sum=0;
+  db.lists.forEach(function(it){
+    if(it.listType!==listType)return;
+    if(part&&it.part!==part)return;
+    if(it.state==='nao-tinha')return;
+    if(onlyChecked&&it.state!=='pego')return;
+    sum+=num(it.qty)*num(it.price);
+  });
+  return round2(sum);
+}
+function pricePerUnitText(it){
+  var price=num(it.price),qty=num(it.qty);
+  if(price<=0||qty<=0)return '';
+  var unit=it.unit||'un';
+  var per=price/qty,label=unit;
+  if(unit==='g'){per=price/qty*1000;label='kg';}
+  else if(unit==='ml'){per=price/qty*1000;label='L';}
+  return fmtBRL(per)+'/'+label;
+}
+function qtySuggestion(it){
+  var per=num(it.qtyPerPerson);
+  var people=num(db.settings.peopleInHouse)>0?num(db.settings.peopleInHouse):1;
+  if(per<=0)return 0;
+  return round2(per*people);
+}
+function notFoundItems(){
+  return db.lists.filter(function(it){return it.state==='nao-tinha';});
+}
+function restoreNotFound(){
+  var items=notFoundItems();
+  items.forEach(function(it){it.state='pendente';});
+  if(items.length)saveData();
+  return items.length;
+}
+
+/* --- CADASTRO RÁPIDO: um item por linha, com quantidade opcional --- */
+function parseQuickLine(line){
+  var s=String(line||'').trim();
+  if(!s)return null;
+  var m=s.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|un|pacote|pacotes|cx|dz|duzia|litro|litros)?\s+(.+)$/i);
+  if(m){
+    return {name:m[3].trim(),qty:num(m[1]),unit:quickUnit(m[2])};
+  }
+  var m2=s.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|un|pacote|pacotes|cx|dz|duzia|litro|litros)?$/i);
+  if(m2&&m2[1].trim()){
+    return {name:m2[1].trim(),qty:num(m2[2]),unit:quickUnit(m2[3])};
+  }
+  return {name:s,qty:1,unit:'un'};
+}
+function quickUnit(u){
+  if(!u)return 'un';
+  u=String(u).toLowerCase();
+  if(u==='pacotes')return 'pacote';
+  if(u==='litro'||u==='litros')return 'L';
+  if(u==='duzia')return 'dúzia';
+  if(u==='l')return 'L';
+  return UNITS.indexOf(u)>=0?u:'un';
+}
+function quickAddItems(text,listType,part){
+  var lines=String(text||'').split(/\r?\n/);
+  var added=[],warnings=[];
+  lines.forEach(function(line){
+    var parsed=parseQuickLine(line);
+    if(!parsed)return;
+    var r=addListItem({name:parsed.name,qty:parsed.qty,unit:parsed.unit,listType:listType,part:part});
+    if(r.ok){added.push(r.item);warnings=warnings.concat(r.warnings||[]);}
+  });
+  return {added:added,warnings:warnings};
+}
+
+/* --- REPETIR A COMPRA DO MÊS PASSADO --- */
+function repeatLastMonth(){
+  var prev=prevMonthStr(month);
+  var names=[];
+  db.purchases.forEach(function(pu){
+    if(pu.month!==prev)return;
+    (pu.items||[]).forEach(function(it){names.push({name:it.name,qty:it.qty,unit:it.unit,listType:pu.listType||'mercado'});});
+    (pu.notFound||[]).forEach(function(nm){names.push({name:nm,qty:1,unit:'un',listType:pu.listType||'mercado'});});
+  });
+  if(!names.length)return {ok:true,added:0,skipped:0,none:true,month:prev};
+  var existing={};
+  db.lists.forEach(function(it){existing[normText(it.name)]=true;});
+  var added=0,skipped=0;
+  names.forEach(function(n){
+    if(existing[normText(n.name)]){skipped++;return;}
+    var r=addListItem({name:n.name,qty:n.qty||1,unit:n.unit||'un',listType:n.listType,part:'mes'});
+    if(r.ok){added++;existing[normText(n.name)]=true;}
+  });
+  return {ok:true,added:added,skipped:skipped,none:false,month:prev};
+}
+
+/* --- RESUMO DO MÊS / ORÇAMENTO --- */
+function monthSummary(m){
+  var spent=0,trips=0;
+  var byType={mercado:0,feira:0,farmacia:0};
+  db.purchases.forEach(function(pu){
+    if(pu.month!==m)return;
+    var total=num(pu.totalPaid!=null?pu.totalPaid:round2(num(pu.receiptTotal)-num(pu.discount)));
+    spent=round2(spent+total);
+    trips++;
+    if(byType[pu.listType]!=null)byType[pu.listType]=round2(byType[pu.listType]+total);
+  });
+  var budget=num(db.settings.monthlyBudget);
+  return {
+    month:m,spent:spent,trips:trips,
+    avgPerTrip:trips>0?round2(spent/trips):0,
+    byType:byType,budget:budget,
+    overBudget:budget>0&&spent>budget,
+    remaining:budget>0?round2(budget-spent):0
+  };
+}
+
+/* --- COMPARTILHAR A LISTA COMO TEXTO --- */
+function shareListText(listType){
+  var lt=LIST_TYPES[listType]||LIST_TYPES.mercado;
+  var lines=['🛒 Lista de '+lt.label+' — '+monthLabel(month),''];
+  ['mes','resto'].forEach(function(part){
+    var items=listItems(listType,part);
+    if(!items.length)return;
+    lines.push(part==='mes'?'Lista do mês:':'O resto deste mês:');
+    items.forEach(function(it){
+      var mark=it.state==='pego'?'☑':(it.state==='nao-tinha'?'⚠':'☐');
+      var qty=String(it.qty).replace('.',',')+' '+(it.unit||'un');
+      var price=num(it.price)>0?' — '+fmtBRL(round2(num(it.qty)*num(it.price))):'';
+      var nf=it.state==='nao-tinha'?' (não tinha)':'';
+      lines.push(mark+' '+itemIcon(it.name)+' '+it.name+' — '+qty+price+nf);
+    });
+    lines.push('');
+  });
+  lines.push('Total previsto: '+fmtBRL(listTotal(listType,null,false)));
+  lines.push('Marcados: '+fmtBRL(listTotal(listType,null,true)));
+  lines.push('Minha Despensa');
+  return lines.join('\n');
+}
+async function shareList(listType){
+  var text=shareListText(listType);
+  try{
+    var S=null;
+    try{S=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Share;}catch(e){}
+    if(S&&S.share){await S.share({title:'Lista de '+(LIST_TYPES[listType]||{}).label||'compras',text:text,dialogTitle:'Compartilhar lista'});return {ok:true,shared:true};}
+  }catch(e){}
+  try{
+    if(window.navigator&&window.navigator.share){await window.navigator.share({title:'Lista de compras',text:text});return {ok:true,shared:true};}
+  }catch(e){}
+  try{
+    if(window.navigator&&window.navigator.clipboard&&window.navigator.clipboard.writeText){await window.navigator.clipboard.writeText(text);}
+    else{
+      var ta=document.createElement('textarea');
+      ta.value=text;document.body.appendChild(ta);ta.select();
+      try{document.execCommand('copy');}catch(e){}
+      document.body.removeChild(ta);
+    }
+    showToast('Lista copiada — cole no WhatsApp.');
+    return {ok:true,shared:false,copied:true};
+  }catch(e){
+    showToast('Não consegui compartilhar nem copiar a lista.');
+    return {ok:false,error:'share-failed'};
+  }
+}
+
+/* --- FECHAR A COMPRA (conferência no caixa) --- */
+function checkoutPreview(listType,realPrices,extras,receiptTotal,discount){
+  var items=listItems(listType).filter(function(it){return it.state==='pego';});
+  var expected=0;
+  var rows=items.map(function(it){
+    var real=(realPrices&&realPrices[it.id]!=null)?num(realPrices[it.id]):num(it.price);
+    var sub=round2(num(it.qty)*real);
+    expected=round2(expected+sub);
+    return {id:it.id,name:it.name,qty:num(it.qty),unit:it.unit,expected:num(it.price),real:real,subtotal:sub,extra:false};
+  });
+  (extras||[]).forEach(function(ex){
+    var sub=round2(num(ex.qty)*num(ex.price));
+    expected=round2(expected+sub);
+    rows.push({id:null,name:ex.name,qty:num(ex.qty),unit:ex.unit||'un',expected:0,real:num(ex.price),subtotal:sub,extra:true});
+  });
+  var receipt=num(receiptTotal);
+  var disc=num(discount);
+  return {
+    rows:rows,expected:expected,receiptTotal:receipt,
+    discount:disc,difference:round2(receipt-expected),
+    totalPaid:round2(receipt-disc)
+  };
+}
+function closePurchase(opts){
+  opts=opts||{};
+  var listType=LIST_TYPE_IDS.indexOf(opts.listType)>=0?opts.listType:listTab;
+  var checked=listItems(listType).filter(function(it){return it.state==='pego';});
+  var extras=(opts.extras||[]).filter(function(ex){return String(ex.name||'').trim()&&num(ex.qty)>0&&num(ex.price)>=0;});
+  if(!checked.length&&!extras.length)return {ok:false,error:'Nada marcado para fechar a compra.'};
+  var receipt=num(opts.receiptTotal);
+  if(receipt<=0)return {ok:false,error:'Digite o total da nota.'};
+  var discount=num(opts.discount);
+  if(discount<0)discount=0;
+  if(discount>receipt)discount=receipt;
+  var payments=(opts.payments||[]).filter(function(p){return num(p.amount)>0;});
+  if(!payments.length)return {ok:false,error:'Informe como pagou (Pix, dinheiro ou cartão).'};
+  var paidSum=round2(payments.reduce(function(a,p){return a+num(p.amount);},0));
+  if(Math.abs(paidSum-receipt)>0.01){
+    return {ok:false,error:'A soma das formas de pagamento ('+fmtBRL(paidSum)+') não fecha com o total da nota ('+fmtBRL(receipt)+').'};
+  }
+  var preview=checkoutPreview(listType,opts.realPrices||{},extras,receipt,discount);
+  var purchase={
+    id:uid(),date:todayISO(),month:month,listType:listType,
+    items:preview.rows.map(function(r){return {name:r.name,qty:r.qty,unit:r.unit,price:r.real,expected:r.expected,extra:r.extra};}),
+    notFound:notFoundItems().filter(function(it){return it.listType===listType;}).map(function(it){return it.name;}),
+    expected:preview.expected,receiptTotal:preview.receiptTotal,
+    discount:preview.discount,difference:preview.difference,
+    totalPaid:preview.totalPaid,
+    payments:payments.map(function(p){return {method:p.method,amount:round2(num(p.amount))};}),
+    paymentMethod:payments[0].method
+  };
+  db.purchases.push(purchase);
+  var phLen=db.priceHistory.length,lotLen=db.stockLots.length,movLen=db.movements.length;
+  preview.rows.forEach(function(r){
+    db.priceHistory.push({id:uid(),productName:r.name,date:todayISO(),month:month,price:r.real,unit:r.unit,unitPrice:num(r.qty)>0?round2(r.real/num(r.qty)):r.real,listType:listType,purchaseId:purchase.id,extra:r.extra});
+  });
+  // Estoque: o que foi comprado e é para casa entra como lote (Etapa 3 mostra).
+  preview.rows.forEach(function(r){
+    var isExtra=r.extra;
+    var exDef=isExtra?extras.find(function(e){return normText(e.name)===normText(r.name);}) : null;
+    var toStock=isExtra?(exDef?exDef.toStock!==false:true):true;
+    if(!toStock)return;
+    var prod=productByName(r.name);
+    db.stockLots.push({id:uid(),productId:prod?prod.id:null,productName:r.name,qty:r.qty,unit:r.unit,place:'despensa',date:todayISO(),expires:''});
+    db.movements.push({id:uid(),productId:prod?prod.id:null,productName:r.name,qty:r.qty,reason:'compra',date:todayISO()});
+  });
+  // A lista volta desmarcada, preço zerado, quantidade mantida.
+  var prevPrices={};
+  checked.forEach(function(it){prevPrices[it.id]=it.price;it.state='pendente';it.price=0;});
+  if(!saveData()){
+    db.purchases.pop();
+    db.priceHistory.length=phLen;
+    db.stockLots.length=lotLen;
+    db.movements.length=movLen;
+    checked.forEach(function(it){it.state='pego';it.price=prevPrices[it.id];});
+    return {ok:false,error:'Não consegui salvar a compra.'};
+  }
+  return {ok:true,purchase:purchase,preview:preview};
+}
+
+/* --- VOZ (Web Speech API) --- */
+function speechSupported(){
+  try{return !!(window.SpeechRecognition||window.webkitSpeechRecognition);}catch(e){return false;}
+}
+function startVoiceAdd(){
+  if(!speechSupported()){
+    showToast('A voz não é suportada neste aparelho — digite o item.');
+    return {ok:false,supported:false};
+  }
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  var rec;
+  try{rec=new SR();}catch(e){showToast('A voz não é suportada neste aparelho — digite o item.');return {ok:false,supported:false};}
+  rec.lang='pt-BR';
+  rec.interimResults=false;
+  rec.maxAlternatives=1;
+  rec.onresult=function(ev){
+    var text='';
+    try{text=ev.results&&ev.results[0]&&ev.results[0][0]?ev.results[0][0].transcript:'';}catch(e){}
+    text=String(text||'').trim();
+    if(!text){showToast('Não entendi — tente de novo ou digite o item.');return;}
+    var r=addListItem({name:text,listType:listTab,part:'mes'});
+    if(r.ok){
+      render();
+      showToast(itemIcon(text)+' '+text+' entrou na lista.');
+      (r.warnings||[]).forEach(function(w){showToast(w);});
+    }else{
+      showToast(r.error||'Não consegui adicionar o item.');
+    }
+  };
+  rec.onerror=function(){showToast('Não consegui ouvir — tente de novo ou digite o item.');};
+  try{rec.start();showToast('Ouvindo… fale o item.');}catch(e){showToast('A voz não é suportada neste aparelho — digite o item.');return {ok:false,supported:false};}
+  return {ok:true,supported:true};
+}
+
+/* --- AJUSTES DE COMPRAS --- */
+function saveShoppingSettings(){
+  var b=$('budgetInput'),p=$('peopleInput'),pay=$('defaultPaymentInput');
+  var budget=b?num(b.value):0;
+  var people=p?Math.max(1,Math.round(num(p.value)||1)):1;
+  if(budget<0)budget=0;
+  db.settings.monthlyBudget=budget;
+  db.settings.peopleInHouse=people;
+  if(pay&&PAYMENT_METHODS.some(function(m){return m.id===pay.value;}))db.settings.defaultPayment=pay.value;
+  if(saveData()){render();showToast('Ajustes de compras salvos.');}
+}
+function setListTab(id){
+  if(LIST_TYPE_IDS.indexOf(id)<0)return false;
+  listTab=id;render();
+  return true;
+}
+function toggleMarketMode(){
+  marketMode=!marketMode;
+  try{document.body.classList.toggle('market-mode',marketMode);}catch(e){}
+  render();
+  return marketMode;
+}
+function toggleSortCorridor(){
+  sortByCorridor=!sortByCorridor;
+  render();
+  return sortByCorridor;
+}
+
 /* RENDER */
 function pageHead(title,sub){
   return '<div class="page-head"><div><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p></div></div>';
@@ -528,14 +1279,292 @@ function pageHead(title,sub){
 function emptyPanel(icon,title,text){
   return '<section class="panel"><div class="empty"><div style="font-size:44px;line-height:1">'+icon+'</div><p style="font-size:15px;color:var(--text);font-weight:700;margin:14px 0 6px">'+esc(title)+'</p><p class="sub" style="font-size:13px">'+esc(text)+'</p></div></section>';
 }
+/* ===== ETAPA 2 — INTERFACE (Lista, Início, Ajustes, fechamento) ===== */
+function unitOptions(sel){
+  return UNITS.map(function(u){return '<option value="'+u+'"'+(u===sel?' selected':'')+'>'+u+'</option>';}).join('');
+}
+function paymentOptions(sel){
+  return PAYMENT_METHODS.map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+m.label+'</option>';}).join('');
+}
+function listRowHtml(it){
+  var warn=checkPriceWarnings(it.name,it.price);
+  var swap=healthySwap(it.name);
+  var sug=qtySuggestion(it);
+  var checked=it.state==='pego';
+  var nf=it.state==='nao-tinha';
+  var cls='list-row'+(checked?' checked':'')+(nf?' notfound':'');
+  var meta=[];
+  if(it.category)meta.push(esc(it.category));
+  if(it.corridor)meta.push('Corredor '+esc(it.corridor));
+  if(sug>0)meta.push('Sugestão: '+String(sug).replace('.',',')+' '+(it.unit||'un')+' para '+num(db.settings.peopleInHouse||1)+' em casa');
+  var ppu=pricePerUnitText(it);
+  var warnHtml='';
+  if(num(it.price)>0&&warn.ceilingExceeded)warnHtml+='<span class="warnline">⚠ Acima do teto de '+fmtBRL(warn.ceiling)+'.</span>';
+  if(num(it.price)>0&&warn.risePct>0)warnHtml+='<span class="warnline">⚠ Subiu '+String(warn.risePct).replace('.',',')+'% desde a última compra.</span>';
+  if(swap)warnHtml+='<span class="swapline">'+esc(swap)+'</span>';
+  var clickAttr=marketMode?' onclick="toggleListItem(\''+it.id+'\');render();"':'';
+  return '<div class="'+cls+'" data-item-id="'+it.id+'"'+clickAttr+'>'
+    +'<input class="check" type="checkbox" '+(checked?'checked':'')+' aria-label="Marcar '+esc(it.name)+'" onchange="toggleListItem(\''+it.id+'\');render();">'
+    +'<span class="lic">'+itemIcon(it.name)+'</span>'
+    +'<span class="lname">'+esc(it.name)+(meta.length?'<small>'+meta.join(' • ')+'</small>':'')+'</span>'
+    +'<input class="mini" type="number" min="0" step="any" value="'+it.qty+'" aria-label="Quantidade de '+esc(it.name)+'" onchange="updateListItem(\''+it.id+'\',{qty:this.value});render();">'
+    +'<select class="mini unit" aria-label="Unidade de '+esc(it.name)+'" onchange="updateListItem(\''+it.id+'\',{unit:this.value});render();">'+unitOptions(it.unit)+'</select>'
+    +'<input class="mini price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="R$" value="'+(num(it.price)>0?it.price:'')+'" aria-label="Preço de '+esc(it.name)+'" onchange="priceChanged(\''+it.id+'\',this.value);">'
+    +(ppu?'<span class="ppu">'+ppu+'</span>':'')
+    +warnHtml
+    +(nf
+      ?'<button type="button" class="rowbtn" onclick="unmarkNotFound(\''+it.id+'\');render();">Voltar p/ lista</button>'
+      :'<button type="button" class="rowbtn warn" onclick="markNotFound(\''+it.id+'\');render();">Não tinha</button>')
+    +'<button type="button" class="rowbtn" onclick="removeListItem(\''+it.id+'\');render();" aria-label="Remover '+esc(it.name)+'">✕</button>'
+    +'</div>';
+}
+function priceChanged(id,value){
+  var r=updateListItem(id,{price:value});
+  render();
+  if(r&&r.ok)(r.warnings||[]).forEach(function(w){showToast(w);});
+}
+function listSectionHtml(listType,part,title){
+  var items=listItems(listType,part);
+  var html='<section class="list-sec"><h3>'+esc(title)+'</h3>';
+  if(!items.length){
+    html+='<p class="sub">Nenhum item aqui ainda.</p>';
+  }else{
+    html+=items.map(listRowHtml).join('');
+  }
+  html+='</section>';
+  return html;
+}
+function addItemFromForm(){
+  var name=$('newItemName'),qty=$('newItemQty'),unit=$('newItemUnit'),cat=$('newItemCat'),
+      price=$('newItemPrice'),corr=$('newItemCorr'),qpp=$('newItemQpp'),ceil=$('newItemCeil');
+  var r=addListItem({
+    name:name?name.value:'',qty:qty?qty.value:1,unit:unit?unit.value:'un',
+    category:cat?cat.value:'',price:price?price.value:0,corridor:corr?corr.value:'',
+    qtyPerPerson:qpp?qpp.value:0,ceiling:ceil?ceil.value:'',listType:listTab,part:'mes'
+  });
+  if(!r.ok){showToast(r.error||'Não consegui adicionar o item.');return;}
+  if(name)name.value='';if(price)price.value='';if(corr)corr.value='';if(cat)cat.value='';
+  if(qpp)qpp.value='';if(ceil)ceil.value='';if(qty)qty.value='1';
+  render();
+  showToast(itemIcon(r.item.name)+' '+r.item.name+' entrou na lista.');
+  (r.warnings||[]).forEach(function(w){showToast(w);});
+}
+function quickAddFromForm(){
+  var ta=$('quickAddText');
+  var text=ta?ta.value:'';
+  if(!String(text||'').trim()){showToast('Escreva um item por linha para adicionar vários de uma vez.');return;}
+  var r=quickAddItems(text,listTab,'mes');
+  if(ta)ta.value='';
+  render();
+  if(r.added.length)showToast(r.added.length+(r.added.length===1?' item entrou':' itens entraram')+' na lista.');
+  else showToast('Nenhum item válido para adicionar.');
+  (r.warnings||[]).forEach(function(w){showToast(w);});
+}
+function repeatLastMonthUi(){
+  var r=repeatLastMonth();
+  render();
+  if(r.none){showToast('Não há compra do mês passado ('+monthLabel(r.month)+') para repetir.');return;}
+  if(r.added>0)showToast('Lista do mês passado repetida: '+r.added+' item(ns) novo(s)'+(r.skipped>0?', '+r.skipped+' já estava(m) na lista.':'.'));
+  else showToast('Tudo do mês passado já está na lista.');
+}
+function restoreNotFoundUi(){
+  var n=restoreNotFound();
+  render();
+  showToast(n>0?n+(n===1?' item voltou':' itens voltaram')+' para a lista.':'Nenhum item marcado como “Não tinha”.');
+}
+
+/* --- FECHAMENTO DA COMPRA --- */
+function openCheckout(){
+  var listType=listTab;
+  var checked=listItems(listType).filter(function(it){return it.state==='pego';});
+  if(!checked.length){showToast('Marque os itens que você pegou antes de fechar a compra.');return;}
+  checkoutExtras=[];
+  checkoutPayments=[{method:db.settings.defaultPayment||'pix',amount:''}];
+  renderCheckoutBody();
+  var m=$('checkoutModal');if(m)m.classList.add('open');
+  document.body.classList.add('modal-open');
+}
+function closeCheckout(){var m=$('checkoutModal');if(m)m.classList.remove('open');document.body.classList.remove('modal-open');}
+function renderCheckoutBody(){
+  var listType=listTab;
+  var checked=listItems(listType).filter(function(it){return it.state==='pego';});
+  var lt=LIST_TYPES[listType];
+  var rows=checked.map(function(it){
+    return '<div class="list-row"><span class="lic">'+itemIcon(it.name)+'</span><span class="lname">'+esc(it.name)+'<small>'+String(it.qty).replace('.',',')+' '+(it.unit||'un')+(num(it.price)>0?' • previsto '+fmtBRL(round2(num(it.qty)*num(it.price))):'')+'</small></span>'
+      +'<input class="mini price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Preço real" value="'+(num(it.price)>0?it.price:'')+'" data-real-price="'+it.id+'" oninput="updateCheckoutPreview()" aria-label="Preço real de '+esc(it.name)+'"></div>';
+  }).join('');
+  var extrasHtml=checkoutExtras.map(function(ex,idx){
+    return '<div class="list-row"><span class="lic">'+itemIcon(ex.name)+'</span><span class="lname">'+esc(ex.name)+' <small>extra</small></span>'
+      +'<input class="mini" type="number" min="0" step="any" value="'+ex.qty+'" data-extra-qty="'+idx+'" oninput="checkoutExtraChanged('+idx+')" aria-label="Quantidade do extra">'
+      +'<input class="mini price" type="number" min="0" step="0.01" inputmode="decimal" value="'+ex.price+'" data-extra-price="'+idx+'" oninput="checkoutExtraChanged('+idx+')" aria-label="Preço do extra">'
+      +'<button type="button" class="rowbtn" onclick="removeCheckoutExtra('+idx+')">✕</button></div>';
+  }).join('');
+  var payHtml=checkoutPayments.map(function(p,idx){
+    return '<div class="formgrid" style="grid-template-columns:1fr 1fr auto;align-items:end;margin-bottom:8px">'
+      +'<div class="field"><label>Forma</label><select data-pay-method="'+idx+'" onchange="checkoutPaymentChanged('+idx+')">'+paymentOptions(p.method)+'</select></div>'
+      +'<div class="field"><label>Valor (R$)</label><input type="number" min="0" step="0.01" inputmode="decimal" value="'+p.amount+'" data-pay-amount="'+idx+'" oninput="checkoutPaymentChanged('+idx+')" placeholder="0,00"></div>'
+      +'<button type="button" class="btn secondary" onclick="removePaymentRow('+idx+')" aria-label="Remover forma de pagamento">✕</button></div>';
+  }).join('');
+  var b=$('checkoutBody');
+  if(!b)return;
+  b.innerHTML='<p class="sub">Confira os preços reais no mercado. O total da nota é comparado com a soma da lista.</p>'
+    +rows
+    +'<h4 style="margin:16px 0 8px">Produto extra</h4>'
+    +'<p class="sub">Comprou algo que não estava na lista? Adicione aqui — entra na compra, no histórico de preços e, se for para casa, no estoque.</p>'
+    +extrasHtml
+    +'<div class="formgrid"><div class="field"><label>Nome do extra</label><input id="extraName" type="text" placeholder="Ex.: azeite"></div>'
+    +'<div class="field"><label>Quantidade</label><input id="extraQty" type="number" min="0" step="any" value="1"></div>'
+    +'<div class="field"><label>Preço (R$)</label><input id="extraPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></div>'
+    +'<div class="field"><label>Vai para casa (estoque)?</label><select id="extraToStock"><option value="sim">Sim</option><option value="nao">Não</option></select></div></div>'
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn secondary" onclick="addCheckoutExtra()">+ Adicionar extra</button></div>'
+    +'<h4 style="margin:16px 0 8px">Total da nota e desconto</h4>'
+    +'<div class="formgrid"><div class="field"><label>Total da nota (R$) *</label><input id="receiptTotalInput" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" oninput="updateCheckoutPreview()"></div>'
+    +'<div class="field"><label>Desconto (R$)</label><input id="discountInput" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00" value="0" oninput="updateCheckoutPreview()"></div></div>'
+    +'<h4 style="margin:16px 0 8px">Como pagou</h4>'
+    +payHtml
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn secondary" onclick="addPaymentRow()">+ Outra forma de pagamento</button></div>'
+    +'<div class="totals" id="checkoutTotals"></div>';
+  var t=$('checkoutTitle');if(t)t.textContent='Fechar compra — '+lt.label;
+  updateCheckoutPreview();
+}
+function collectCheckoutState(){
+  var realPrices={};
+  document.querySelectorAll('[data-real-price]').forEach(function(inp){
+    realPrices[inp.getAttribute('data-real-price')]=num(inp.value);
+  });
+  var receipt=$('receiptTotalInput')?num($('receiptTotalInput').value):0;
+  var discount=$('discountInput')?num($('discountInput').value):0;
+  return {realPrices:realPrices,receiptTotal:receipt,discount:discount};
+}
+function updateCheckoutPreview(){
+  var box=$('checkoutTotals');
+  if(!box)return;
+  var st=collectCheckoutState();
+  var pv=checkoutPreview(listTab,st.realPrices,checkoutExtras,st.receiptTotal,st.discount);
+  var paySum=round2(checkoutPayments.reduce(function(a,p){return a+num(p.amount);},0));
+  var diffTxt=pv.receiptTotal>0
+    ?(pv.difference===0?'Igual à soma da lista.':(pv.difference>0?'Cobraram '+fmtBRL(pv.difference)+' a mais que a soma da lista.':'Cobraram '+fmtBRL(Math.abs(pv.difference))+' a menos que a soma da lista.'))
+    :'Digite o total da nota para comparar.';
+  var payTxt=Math.abs(paySum-pv.receiptTotal)<=0.01
+    ?'Pagamento fecha com a nota.'
+    :'Pagamento soma '+fmtBRL(paySum)+' — falta '+fmtBRL(round2(pv.receiptTotal-paySum))+' para fechar com a nota.';
+  box.innerHTML='<div><div class="sub">Soma da lista</div>'+fmtBRL(pv.expected)+'</div>'
+    +'<div><div class="sub">Total da nota</div>'+fmtBRL(pv.receiptTotal)+'</div>'
+    +'<div><div class="sub">Desconto</div>'+fmtBRL(pv.discount)+'</div>'
+    +'<div><div class="sub">Total gasto</div>'+fmtBRL(pv.totalPaid)+'</div>'
+    +'<div style="flex-basis:100%" class="sub">'+esc(diffTxt)+' '+esc(payTxt)+'</div>';
+}
+function checkoutExtraChanged(idx){
+  var q=document.querySelector('[data-extra-qty="'+idx+'"]');
+  var p=document.querySelector('[data-extra-price="'+idx+'"]');
+  if(q)checkoutExtras[idx].qty=num(q.value);
+  if(p)checkoutExtras[idx].price=num(p.value);
+  updateCheckoutPreview();
+}
+function addCheckoutExtra(){
+  var n=$('extraName'),q=$('extraQty'),pr=$('extraPrice'),ts=$('extraToStock');
+  var name=n?String(n.value||'').trim():'';
+  if(!name){showToast('Digite o nome do produto extra.');return;}
+  checkoutExtras.push({name:name,qty:q?num(q.value)||1:1,unit:'un',price:pr?num(pr.value):0,toStock:!ts||ts.value!=='nao'});
+  renderCheckoutBody();
+}
+function removeCheckoutExtra(idx){checkoutExtras.splice(idx,1);renderCheckoutBody();}
+function addPaymentRow(){checkoutPayments.push({method:db.settings.defaultPayment||'pix',amount:''});renderCheckoutBody();}
+function removePaymentRow(idx){
+  if(checkoutPayments.length<=1){showToast('A compra precisa de ao menos uma forma de pagamento.');return;}
+  checkoutPayments.splice(idx,1);renderCheckoutBody();
+}
+function checkoutPaymentChanged(idx){
+  var m=document.querySelector('[data-pay-method="'+idx+'"]');
+  var a=document.querySelector('[data-pay-amount="'+idx+'"]');
+  if(m)checkoutPayments[idx].method=m.value;
+  if(a)checkoutPayments[idx].amount=num(a.value);
+  updateCheckoutPreview();
+}
+function saveCheckout(){
+  var st=collectCheckoutState();
+  var r=closePurchase({listType:listTab,realPrices:st.realPrices,extras:checkoutExtras,receiptTotal:st.receiptTotal,discount:st.discount,payments:checkoutPayments});
+  if(!r.ok){showToast(r.error);return;}
+  closeCheckout();
+  page='inicio';render();
+  var d=r.purchase.difference;
+  var msg=d===0?'Compra fechada — total igual à soma da lista.':(d>0?'Compra fechada — cobraram '+fmtBRL(d)+' a mais que a soma da lista.':'Compra fechada — cobraram '+fmtBRL(Math.abs(d))+' a menos que a soma da lista.');
+  showToast(msg+' Total gasto: '+fmtBRL(r.purchase.totalPaid)+'.');
+}
+
 function renderInicio(){
-  return pageHead('Início','O resumo da sua casa.')
-    +'<section class="card hero" style="margin-bottom:14px"><h3 style="margin:0 0 8px;font-size:17px">👋 Olá, '+esc(db.settings.ownerName||'Márcio Campos')+'</h3><p class="sub" style="font-size:13px">Seu app começa vazio — monte a primeira lista e o resumo da casa aparece aqui: o que está acabando, o que vence logo e quanto gastou no mês.</p></section>'
-    +emptyPanel('🏠','Nada por aqui ainda','Cadastre sua primeira lista para ver o resumo da casa.');
+  var hasLists=db.lists.length>0;
+  var hasPurchases=db.purchases.length>0;
+  if(!hasLists&&!hasPurchases){
+    return pageHead('Início','O resumo da sua casa.')
+      +'<section class="card hero" style="margin-bottom:14px"><h3 style="margin:0 0 8px;font-size:17px">👋 Olá, '+esc(db.settings.ownerName||'Márcio Campos')+'</h3><p class="sub" style="font-size:13px">Seu app começa vazio — monte a primeira lista e o resumo da casa aparece aqui: o que está acabando, o que vence logo e quanto gastou no mês.</p></section>'
+      +emptyPanel('🏠','Nada por aqui ainda','Cadastre sua primeira lista para ver o resumo da casa.');
+  }
+  var s=monthSummary(month);
+  var nf=notFoundItems();
+  var html=pageHead('Início','O resumo da sua casa — '+monthLabel(month)+'.');
+  html+='<section class="sumgrid">'
+    +'<div class="sumcard'+(s.overBudget?' over':'')+'"><div class="v">'+fmtBRL(s.spent)+'</div><div class="l">Gasto do mês em compras</div></div>'
+    +'<div class="sumcard"><div class="v">'+fmtBRL(s.avgPerTrip)+'</div><div class="l">Média por ida ao mercado ('+s.trips+(s.trips===1?' compra)':' compras)')+'</div></div>'
+    +'<div class="sumcard"><div class="v">'+fmtBRL(s.byType.mercado)+' · '+fmtBRL(s.byType.feira)+' · '+fmtBRL(s.byType.farmacia)+'</div><div class="l">Mercado · Feira · Farmácia</div></div>'
+    +'</section>';
+  if(s.budget>0){
+    html+=s.overBudget
+      ?'<section class="panel" style="border-color:var(--red)"><h3 style="color:var(--red)">⚠ Passou do orçamento</h3><p>Seu orçamento mensal de compras é '+fmtBRL(s.budget)+' e você já gastou '+fmtBRL(s.spent)+' — '+fmtBRL(round2(s.spent-s.budget))+' acima. Ajuste o orçamento em Ajustes.</p></section>'
+      :'<section class="panel"><h3>💰 Orçamento do mês</h3><p>Orçamento mensal: '+fmtBRL(s.budget)+' · Gasto: '+fmtBRL(s.spent)+' · Ainda dá para gastar: '+fmtBRL(s.remaining)+'.</p></section>';
+  }else{
+    html+='<section class="panel"><h3>💰 Orçamento do mês</h3><p class="sub">Você ainda não definiu um orçamento mensal de compras. Defina em Ajustes para acompanhar o gasto do mês aqui.</p></section>';
+  }
+  if(nf.length){
+    html+='<section class="panel"><h3>⚠ Não tinha no mercado</h3><p>'+nf.length+(nf.length===1?' item não foi encontrado':' itens não foram encontrados')+' na última ida e voltou como sugestão para a próxima lista: '+nf.map(function(it){return esc(it.name);}).join(', ')+'.</p><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="restoreNotFoundUi()">Jogar na lista de novo</button></div></section>';
+  }
+  html+='<section class="panel"><h3>🛒 Atalhos</h3><div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="goPage(\'lista\')">Ver lista atual</button><button class="btn secondary" type="button" onclick="repeatLastMonthUi()">🔁 Repetir compra do mês passado</button></div></section>';
+  return html;
 }
 function renderLista(){
-  return pageHead('Lista','Sua lista de compras do mês.')
-    +emptyPanel('🛒','Nada por aqui ainda — cadastre sua primeira lista','Aqui ficam as listas de Mercado, Feira e Farmácia: a lista do mês no topo e o resto deste mês embaixo.');
+  var lt=LIST_TYPES[listTab];
+  var items=listItems(listTab);
+  var html=pageHead('Lista','Sua lista de compras do mês.');
+  html+='<div class="subtabs" role="tablist">'+LIST_TYPE_IDS.map(function(id){
+    var t=LIST_TYPES[id];
+    return '<button type="button" class="subtab'+(listTab===id?' active':'')+'" onclick="setListTab(\''+id+'\')">'+t.icon+' '+t.label+'</button>';
+  }).join('')+'</div>';
+  html+='<div class="toolbar">'
+    +'<button type="button" class="btn secondary'+(marketMode?' active':'')+'" onclick="toggleMarketMode()">🛒 Modo mercado</button>'
+    +'<button type="button" class="btn secondary" onclick="shareList(\''+listTab+'\')">Compartilhar lista</button>'
+    +'<button type="button" class="btn secondary" onclick="repeatLastMonthUi()">🔁 Repetir mês passado</button>'
+    +'<button type="button" class="btn secondary'+(sortByCorridor?' active':'')+'" onclick="toggleSortCorridor()">Ordenar por corredor</button>'
+    +'</div>';
+  html+='<section class="panel addform"><h3>➕ Adicionar item — '+lt.label+'</h3>'
+    +'<div class="formgrid">'
+    +'<div class="field"><label>Item *</label><input id="newItemName" type="text" maxlength="80" placeholder="Ex.: arroz, frango, sabão em pó"></div>'
+    +'<div class="field"><label>Quantidade</label><input id="newItemQty" type="number" min="0" step="any" value="1"></div>'
+    +'<div class="field"><label>Unidade</label><select id="newItemUnit">'+unitOptions('un')+'</select></div>'
+    +'<div class="field"><label>Categoria</label><input id="newItemCat" type="text" maxlength="40" placeholder="Ex.: grãos"></div>'
+    +'<div class="field"><label>Preço previsto (R$)</label><input id="newItemPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></div>'
+    +'<div class="field"><label>Corredor</label><input id="newItemCorr" type="text" maxlength="40" placeholder="Ex.: 3"></div>'
+    +'<div class="field"><label>Quantidade por pessoa</label><input id="newItemQpp" type="number" min="0" step="any" placeholder="Ex.: 0,5"></div>'
+    +'<div class="field"><label>Preço teto (R$)</label><input id="newItemCeil" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></div>'
+    +'</div>'
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="addItemFromForm()">Adicionar na lista do mês</button>'
+    +'<button type="button" class="btn secondary" onclick="startVoiceAdd()">🎤 Falar</button></div>'
+    +'<h3 style="margin-top:18px">📝 Adicionar vários de uma vez</h3>'
+    +'<p class="sub">Um item por linha, com quantidade opcional — ex.: “2 kg arroz” ou “leite”.</p>'
+    +'<textarea id="quickAddText" class="quickadd" placeholder="2 kg arroz&#10;feijão&#10;3 un sabonete"></textarea>'
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn secondary" onclick="quickAddFromForm()">Adicionar vários</button></div>'
+    +'</section>';
+  if(!items.length){
+    html+=emptyPanel('🛒','Nada por aqui ainda — cadastre sua primeira lista','Aqui ficam as listas de Mercado, Feira e Farmácia: a lista do mês no topo e o resto deste mês embaixo.');
+    return html;
+  }
+  html+=listSectionHtml(listTab,'mes','Lista do mês');
+  html+=listSectionHtml(listTab,'resto','O resto deste mês');
+  var checkedTotal=listTotal(listTab,null,true);
+  var prevTotal=listTotal(listTab,null,false);
+  var checkedCount=listItems(listTab).filter(function(it){return it.state==='pego';}).length;
+  html+='<div class="totals"><div>Total previsto: '+fmtBRL(prevTotal)+'</div><div>Marcados ('+checkedCount+'): '+fmtBRL(checkedTotal)+'</div></div>';
+  html+='<button type="button" class="btn btn-big" onclick="openCheckout()">✅ Fechar compra</button>';
+  return html;
 }
 function renderEstoque(){
   return pageHead('Estoque','O que tem em casa, por local.')
@@ -550,11 +1579,11 @@ function renderPrecos(){
     +emptyPanel('💰','Ainda não há preços registrados','Os preços das suas compras aparecem aqui: histórico por produto, preço médio, mercado mais barato e aviso quando algo subir mais de 10%.');
 }
 function renderAjustes(){
-  var themeCards=PAGES.length?Object.keys(THEMES).map(function(id){
+  var themeCards=Object.keys(THEMES).map(function(id){
     var th=THEMES[id];
     var sw=th.sw.map(function(c){return '<span style="flex:1;background:'+c+'"></span>';}).join('');
     return '<button type="button" class="theme-opt'+(db.settings.theme===id?' active':'')+'" data-theme="'+id+'" onclick="setTheme(\''+id+'\')"><span class="theme-swatches">'+sw+'</span><span class="theme-name">'+esc(th.name)+'</span></button>';
-  }).join(''):'';
+  }).join('');
   var lock=db.settings;
   var lockStatus=lock.lockEnabled
     ?'Bloqueio ligado'+(lock.lockBiometric?' — com digital do celular.':' — só com PIN.')
@@ -562,6 +1591,11 @@ function renderAjustes(){
   return pageHead('Ajustes','Temas, nome, bloqueio e dados.')
   +'<section class="panel"><h3>🎨 Tema</h3><p class="sub">Escolha a cara do app. O tema fica salvo e é aplicado ao abrir.</p><div class="theme-list">'+themeCards+'</div></section>'
   +'<section class="panel"><h3>👤 Nome do proprietário</h3><p class="sub">É o nome que aparece no topo do app.</p><div class="formgrid"><div class="field full"><label>Seu nome</label><input id="ownerNameInput" type="text" maxlength="60" value="'+esc(db.settings.ownerName||'')+'"></div></div><div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="saveOwnerName()">Salvar nome</button></div></section>'
+  +'<section class="panel"><h3>🛒 Compras</h3><p class="sub">Orçamento mensal, quantas pessoas comem em casa e como você costuma pagar.</p><div class="formgrid">'
+  +'<div class="field"><label>Orçamento mensal de compras (R$)</label><input id="budgetInput" type="number" min="0" step="0.01" inputmode="decimal" value="'+(num(db.settings.monthlyBudget)>0?db.settings.monthlyBudget:'')+'" placeholder="0,00"></div>'
+  +'<div class="field"><label>Pessoas em casa</label><input id="peopleInput" type="number" min="1" step="1" value="'+(num(db.settings.peopleInHouse)>0?db.settings.peopleInHouse:1)+'"></div>'
+  +'<div class="field"><label>Forma de pagamento padrão</label><select id="defaultPaymentInput">'+paymentOptions(db.settings.defaultPayment||'pix')+'</select></div>'
+  +'</div><div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="saveShoppingSettings()">Salvar ajustes de compras</button></div></section>'
   +'<section class="panel"><h3>👋 Começo guiado</h3><p class="sub">Veja de novo as 3 telas de apresentação do app.</p><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="replayOnboarding()">Ver o começo guiado de novo</button></div></section>'
   +'<section class="panel"><h3>🔒 Bloqueio do app</h3><p class="sub">'+esc(lockStatus)+'</p><p class="sub">O PIN tem 4 dígitos e fica guardado só como resumo — nunca em texto. A digital é a mesma já cadastrada no celular; o PIN do app é separado do PIN do celular. Sem digital, o app usa só o PIN. Cancelar a digital volta ao PIN do app.</p><div class="actions" style="justify-content:flex-start;flex-wrap:wrap">'
     +(lock.lockEnabled
@@ -645,6 +1679,25 @@ window.__md={
   onboardingNext:onboardingNext,onboardingSkip:onboardingSkip,replayOnboarding:replayOnboarding,
   openPinModal:openPinModal,savePinSetup:savePinSetup,askClearAllData:askClearAllData,saveOwnerName:saveOwnerName,
   unlockWithPin:unlockWithPin,showLockScreen:showLockScreen,
+  LIST_TYPES:LIST_TYPES,LIST_TYPE_IDS:LIST_TYPE_IDS,UNITS:UNITS,PAYMENT_METHODS:PAYMENT_METHODS,
+  get listTab(){return listTab;},set listTab(v){listTab=v;},
+  get marketMode(){return marketMode;},get sortByCorridor(){return sortByCorridor;},
+  normText:normText,num:num,fmtBRL:fmtBRL,round2:round2,monthLabel:monthLabel,prevMonthStr:prevMonthStr,
+  itemIcon:itemIcon,healthySwap:healthySwap,productByName:productByName,upsertProduct:upsertProduct,
+  ceilingFor:ceilingFor,lastPriceFor:lastPriceFor,checkPriceWarnings:checkPriceWarnings,
+  addListItem:addListItem,findListItem:findListItem,updateListItem:updateListItem,
+  removeListItem:removeListItem,toggleListItem:toggleListItem,markNotFound:markNotFound,
+  unmarkNotFound:unmarkNotFound,listItems:listItems,listTotal:listTotal,
+  pricePerUnitText:pricePerUnitText,qtySuggestion:qtySuggestion,notFoundItems:notFoundItems,
+  restoreNotFound:restoreNotFound,parseQuickLine:parseQuickLine,quickAddItems:quickAddItems,
+  repeatLastMonth:repeatLastMonth,monthSummary:monthSummary,shareListText:shareListText,
+  shareList:shareList,checkoutPreview:checkoutPreview,closePurchase:closePurchase,
+  speechSupported:speechSupported,startVoiceAdd:startVoiceAdd,
+  saveShoppingSettings:saveShoppingSettings,setListTab:setListTab,
+  toggleMarketMode:toggleMarketMode,toggleSortCorridor:toggleSortCorridor,
+  openCheckout:openCheckout,closeCheckout:closeCheckout,saveCheckout:saveCheckout,
+  addItemFromForm:addItemFromForm,quickAddFromForm:quickAddFromForm,
+  repeatLastMonthUi:repeatLastMonthUi,restoreNotFoundUi:restoreNotFoundUi,
   initApp:initApp
 };
 
