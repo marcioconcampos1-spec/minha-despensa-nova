@@ -615,7 +615,7 @@ function resultModalText(window) {
   }
 
   console.log('== Compartilhar marca backup feito; cancelar não marca ==');
-  /* v1.0.6: o botão Sincronizar virou login+Drive (ver test-etapa7.js);
+  /* v1.0.7: o botão Sincronizar virou login+Drive (ver test-etapa7.js);
      a folha de compartilhamento continua como fallback sem login, agora
      pelo botão "Compartilhar backup" (shareBackupFile). */
   {
@@ -701,7 +701,7 @@ function resultModalText(window) {
     check('__capPlugins no HTML', HTML.indexOf('__capPlugins') >= 0);
     check('__isCapacitorApp no HTML', HTML.indexOf('__isCapacitorApp') >= 0);
     check('__blobToBase64 no HTML', HTML.indexOf('__blobToBase64') >= 0);
-    check('versão final v13 no rodapé', HTML.indexOf('Versão 1.0.6 (v13)') >= 0);
+    check('versão final v14 no rodapé', HTML.indexOf('Versão 1.0.7 (v14)') >= 0);
     const { window } = freshDom();
     check('ponte exposta em runtime', typeof window.__capSaveToDocuments === 'function' && typeof window.__capShareFile === 'function' && typeof window.__isCapacitorApp === 'function' && typeof window.__blobToBase64 === 'function');
     window.close();

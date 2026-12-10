@@ -1,22 +1,22 @@
-/* Testes do icone — Minha Despensa v1.0.6: carrinho de compras verde.
-   Decisao do Marcio (2026-12-10): icone = carrinho de compras verde-claro
-   sobre fundo verde-escuro #013F1F, SEM texto, SEM folhas.
-   Cor do carrinho ~(181,222,157): verde-claro, menos saturado que a sacola
-   da v1.0.3 — por isso o detector usa g>150 e (g-r)>30.
-   O centro exato do icone cai num vao da cesta do carrinho, entao os
-   checks de centro verificam a vizinhanca 9x9 do centro, nao o pixel
-   exato. Este teste garante que:
-   (a) os 15 PNGs existem com as dimensoes certas por densidade;
-   (b) o legacy (ic_launcher / round) nao tem cantos brancos — o canto (0,0)
-       e o verde-escuro #013F1F e ha verde do carrinho na regiao central;
-   (c) o foreground adaptativo e RGBA, transparente nos cantos e com o
-       carrinho opaco na regiao central, dentro da zona segura (sem corte
-       da mascara);
-   (d) o fundo adaptativo (drawable + values) e #013F1F e os XMLs anydpi
+/* Testes do icone — Minha Despensa v1.0.7: carrinho com sacolas de papel.
+   Decisao do Marcio (2026-12-10): icone = opcao 9 — carrinho de mercado
+   azul-marinho com duas sacolas pardas de papel dentro, sobre fundo
+   BRANCO (nada de verde: nem o fundo #013F1F da v1.0.4 nem o verde-claro
+   do carrinho antigo). Cores da arte: azul-marinho ~(32,63,95) e papel
+   pardo ~(201,155,102). O centro exato do icone cai no vão entre as
+   grades da cesta ou numa sacola, então os checks de centro verificam
+   a vizinhança 25x25 do centro, não o pixel exato. Este teste garante que:
+   (a) os 15 PNGs existem com as dimensões certas por densidade;
+   (b) o legacy (ic_launcher / round) tem cantos BRANCOS (#FFFFFF) e a
+       arte (marinho ou pardo) na região central;
+   (c) o foreground adaptativo é RGBA, transparente nos cantos e com a
+       arte opaca na região central, dentro da zona segura (sem corte
+       da máscara);
+   (d) o fundo adaptativo (drawable + values) é #FFFFFF e os XMLs anydpi
        apontam para foreground/background;
-   (e) o logo do cabecalho (www/index.html) e um carrinho, nao mais a
-       sacola, sem folhas.
-   Decodificador PNG minimo (IHDR + IDAT + unfiltro), so com zlib do Node.
+   (e) o logo do cabeçalho (www/index.html) é o carrinho com as duas
+       sacolas de papel pardo, sem folhas e sem a sacola verde.
+   Decodificador PNG mínimo (IHDR + IDAT + unfiltro), só com zlib do Node.
    Uso: node test/test-icon.js   (exit 0 = tudo passando) */
 'use strict';
 const fs = require('fs');
@@ -92,21 +92,25 @@ function decodePng(file) {
 
 const DENS = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
 const FG = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 };
-const BG = { r: 1, g: 63, b: 31 }; // #013F1F
-function isCartGreen(p) { return p.g > 150 && (p.g - p.r) > 30; }
-function centerHasCart(img, size) {
-  // o centro exato cai num vao da cesta: varre a vizinhanca 25x25
-  // (o vao entre as grades tem ~13px no legacy xxxhdpi e ~22px no
-  // foreground xxxhdpi; a grade mais proxima fica a 11px do centro)
+const BG = { r: 255, g: 255, b: 255 }; // #FFFFFF — fundo branco da opção 9
+// Arte da opção 9: azul-marinho do carrinho ~(32,63,95) e pardo das
+// sacolas de papel ~(201,155,102). O detector aceita os dois.
+function isArtwork(p) {
+  const navy = p.b > 70 && (p.b - p.r) > 35 && p.r < 110;
+  const paper = p.r > 165 && p.g > 115 && p.g < 195 && p.b > 65 && p.b < 155 && (p.r - p.g) > 15;
+  return navy || paper;
+}
+function centerHasArt(img, size) {
+  // o centro exato pode cair num vão da cesta: varre a vizinhança 25x25
   const c = size >> 1;
   for (let y = c - 12; y <= c + 12; y++)
     for (let x = c - 12; x <= c + 12; x++)
-      if (img.pixel(x, y).a > 0 && isCartGreen(img.pixel(x, y))) return true;
+      if (img.pixel(x, y).a > 0 && isArtwork(img.pixel(x, y))) return true;
   return false;
 }
-function isBg(p) { return Math.abs(p.r - BG.r) < 25 && Math.abs(p.g - BG.g) < 25 && Math.abs(p.b - BG.b) < 25; }
+function isBg(p) { return Math.abs(p.r - BG.r) < 12 && Math.abs(p.g - BG.g) < 12 && Math.abs(p.b - BG.b) < 12; }
 
-console.log('== icone v1.0.6: carrinho de compras ==');
+console.log('== icone v1.0.7: carrinho com sacolas de papel, fundo branco ==');
 for (const [dens, size] of Object.entries(DENS)) {
   const dir = path.join(RES, 'mipmap-' + dens);
   for (const name of ['ic_launcher.png', 'ic_launcher_round.png']) {
@@ -115,8 +119,8 @@ for (const [dens, size] of Object.entries(DENS)) {
     if (!fs.existsSync(f)) continue;
     const img = decodePng(f);
     check(dens + ' ' + name + ' ' + size + 'x' + size, img.width === size && img.height === size, img.width + 'x' + img.height);
-    check(dens + ' ' + name + ' canto sem branco (fundo #013F1F)', isBg(img.pixel(0, 0)) && isBg(img.pixel(size - 1, size - 1)));
-    check(dens + ' ' + name + ' centro e o carrinho verde', centerHasCart(img, size));
+    check(dens + ' ' + name + ' canto branco (fundo #FFFFFF)', isBg(img.pixel(0, 0)) && isBg(img.pixel(size - 1, size - 1)) && isBg(img.pixel(0, size - 1)) && isBg(img.pixel(size - 1, 0)));
+    check(dens + ' ' + name + ' centro e o carrinho com sacolas', centerHasArt(img, size));
   }
   const fgFile = path.join(dir, 'ic_launcher_foreground.png');
   check(dens + ' ic_launcher_foreground.png existe', fs.existsSync(fgFile));
@@ -125,7 +129,7 @@ for (const [dens, size] of Object.entries(DENS)) {
     check(dens + ' foreground ' + FG[dens] + 'x' + FG[dens], fg.width === FG[dens] && fg.height === FG[dens], fg.width + 'x' + fg.height);
     check(dens + ' foreground e RGBA', fg.colorType === 6);
     check(dens + ' foreground canto transparente', fg.pixel(0, 0).a === 0 && fg.pixel(FG[dens] - 1, 0).a === 0);
-    check(dens + ' foreground centro opaco e carrinho verde', centerHasCart(fg, FG[dens]));
+    check(dens + ' foreground centro opaco e carrinho com sacolas', centerHasArt(fg, FG[dens]));
     // zona segura: nada opaco fora do circulo central de 66dp/108dp
     let fora = 0;
     const R = FG[dens] * 33 / 108;
@@ -143,15 +147,15 @@ for (const [dens, size] of Object.entries(DENS)) {
 
 console.log('== fundo adaptativo ==');
 const bgValues = fs.readFileSync(path.join(RES, 'values', 'ic_launcher_background.xml'), 'utf8');
-check('values/ic_launcher_background.xml e #013F1F', bgValues.includes('#013F1F') && !bgValues.includes('#FFFFFF'));
+check('values/ic_launcher_background.xml e #FFFFFF', bgValues.includes('#FFFFFF') && !bgValues.includes('#013F1F'));
 const bgDrawable = fs.readFileSync(path.join(RES, 'drawable', 'ic_launcher_background.xml'), 'utf8');
-check('drawable/ic_launcher_background.xml e #013F1F', bgDrawable.includes('#013F1F') && !bgDrawable.includes('#26A69A'));
+check('drawable/ic_launcher_background.xml e #FFFFFF', bgDrawable.includes('#FFFFFF') && !bgDrawable.includes('#013F1F') && !bgDrawable.includes('#26A69A'));
 for (const name of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
   const xml = fs.readFileSync(path.join(RES, 'mipmap-anydpi-v26', name), 'utf8');
   check('anydpi/' + name + ' aponta foreground/background', xml.includes('@mipmap/ic_launcher_foreground') && xml.includes('@color/ic_launcher_background'));
 }
 
-console.log('== logo do cabecalho e um carrinho ==');
+console.log('== logo do cabecalho e o carrinho com sacolas de papel ==');
 const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
 check('cabecalho sem as folhas (#86efac/#4ade80)', !html.includes('#86efac') && !html.includes('#4ade80'));
 check('cabecalho sem "sacolinha" no aria-label', !html.includes('sacolinha'));
@@ -159,6 +163,7 @@ check('cabecalho sem a sacola (corpo + alca)', !html.includes('M14 20h20l-2.5 20
 check('cabecalho tem o carrinho (cesta + alca)', html.includes('M5 9h5l4 8h26') && html.includes('M22 17v13M29 17v13'));
 check('cabecalho tem as rodinhas do carrinho', html.includes('cx="19" cy="38.5"') && html.includes('cx="31" cy="38.5"'));
 check('cabecalho aria-label fala carrinho', html.includes('carrinho de compras'));
+check('cabecalho tem as sacolas de papel pardo', html.includes('fill="#d9a86c"') && html.includes('fill="#c89b62"') && html.includes('sacolas de papel'));
 
 console.log('\n' + pass + ' checks passaram, ' + fail + ' falharam.');
 if (fail > 0) { console.log('Falhas: ' + failures.join(' | ')); process.exit(1); }

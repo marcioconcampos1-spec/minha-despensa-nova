@@ -59,7 +59,7 @@ function touch(el, type, x, y) {
     check('rodapé: dados salvos neste aparelho', doc.body.textContent.includes('Seus dados ficam salvos neste aparelho.'));
     check('rodapé: Criado por Márcio ConCampos • 2026', doc.body.textContent.includes('Criado por Márcio ConCampos • 2026'));
     check('logo SVG próprio (carrinho verde #14532d)', HTML.includes('#14532d') && doc.querySelector('.logo svg') !== null && HTML.includes('M5 9h5l4 8h26') && HTML.includes('carrinho de compras'));
-    check('marcador de versão 1.0.6', doc.body.textContent.includes('Versão 1.0.6'));
+    check('marcador de versão 1.0.7', doc.body.textContent.includes('Versão 1.0.7'));
     check('nunca referencia a chave do Minhas Finanças', !HTML.includes('meuFinanceiro_v1'));
     check('nunca referencia o pacote antigo', !HTML.includes('com.marcioconcampos.minhadespensa"') && !HTML.includes('minhadespensa"'));
     window.close();

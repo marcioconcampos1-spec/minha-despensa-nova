@@ -178,7 +178,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
 <body>
 <div class="app">
 <header>
- <div class="brand"><div class="logo" role="img" aria-label="Minha Despensa — carrinho de compras"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M5 9h5l4 8h26l-4.5 13h-17L14 17" fill="none" stroke="#f7f3ea" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 17v13M29 17v13" fill="none" stroke="#f7f3ea" stroke-width="2.8" stroke-linecap="round"/><path d="M12 35h22" fill="none" stroke="#f7f3ea" stroke-width="3.2" stroke-linecap="round"/><path d="M35.5 30l-2 5" fill="none" stroke="#f7f3ea" stroke-width="3.2" stroke-linecap="round"/><circle cx="19" cy="38.5" r="3.2" fill="#f7f3ea"/><circle cx="31" cy="38.5" r="3.2" fill="#f7f3ea"/></svg></div><div><h1 id="ownerName">Márcio Campos</h1><p>Minha Despensa</p></div></div>
+ <div class="brand"><div class="logo" role="img" aria-label="Minha Despensa — carrinho de compras com sacolas de papel"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M26 17l1-7 1.5-1.5h5L35 10l1 7z" fill="#c89b62"/><path d="M29 10V8.5a2 2 0 0 1 4 0V10" fill="none" stroke="#c89b62" stroke-width="1.6" stroke-linecap="round"/><path d="M17 17l1-9 1.5-1.5h6L27 8l1 9z" fill="#d9a86c"/><path d="M19.5 8V6.5a2.5 2.5 0 0 1 5 0V8" fill="none" stroke="#d9a86c" stroke-width="1.6" stroke-linecap="round"/><path d="M5 9h5l4 8h26l-4.5 13h-17L14 17" fill="none" stroke="#f7f3ea" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 17v13M29 17v13" fill="none" stroke="#f7f3ea" stroke-width="2.8" stroke-linecap="round"/><path d="M12 35h22" fill="none" stroke="#f7f3ea" stroke-width="3.2" stroke-linecap="round"/><path d="M35.5 30l-2 5" fill="none" stroke="#f7f3ea" stroke-width="3.2" stroke-linecap="round"/><circle cx="19" cy="38.5" r="3.2" fill="#f7f3ea"/><circle cx="31" cy="38.5" r="3.2" fill="#f7f3ea"/></svg></div><div><h1 id="ownerName">Márcio Campos</h1><p>Minha Despensa</p></div></div>
  <div class="header-actions"><input class="month" id="monthFilter" type="month" min="2020-01" value="" aria-label="Mês da compra"></div>
 </header>
 <div class="layout">
@@ -186,7 +186,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 1.0.6 (v13)</p>
+<p class="footer">Minha Despensa • Versão 1.0.7 (v14)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -214,7 +214,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='1.0.6';
+var APP_VERSION='1.0.7';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -4185,18 +4185,16 @@ async function shareBackupFile(dest){
      conexão o botão avisa e não finge que enviou. Exportar backup,
      Importar backup, Excel e a folha de compartilhamento continuam
      funcionando sem login, como antes.
-   CONFIGURAÇÃO — CLIENT ID DA WEB (v1.0.6, login funcionando):
-   - GOOGLE_CLIENT_ID abaixo é o Client ID da Web do projeto "Minhas
-     Financas" no Google Cloud (448045848545-fkrvh02o...): é o cliente Web
-     registrado como o Client ID Web do projeto. ATENÇÃO: existe um
-     segundo cliente Web duplicado com o mesmo nome (448045848545-6m44in6p...):
-     NÃO usar esse — ele não é o Client ID Web do projeto. Nada foi
-     apagado no Google Cloud; o duplicado pode ser apagado depois no
-     console, se o Marcio quiser.
-   - No mesmo projeto do Google Cloud existe um cliente OAuth ANDROID
-     com o pacote com.marcioconcampos.minhadespensa2 e o SHA-1 da
-     chave de assinatura do Despensa (ver ENTREGA.md). O SHA-1 do Despensa
-     é DIFERENTE do SHA-1 do Minhas Finanças (outro keystore).
+   CONFIGURAÇÃO — CLIENT ID DA WEB (v1.0.7, projeto próprio do Despensa):
+   - GOOGLE_CLIENT_ID abaixo é o Client ID da Web do projeto PRÓPRIO
+     "Minha Despensa" no Google Cloud (ID minha-despensa-517317): é ele
+     que faz a tela de permissão do Google mostrar "Minha Despensa" no
+     login, e não mais o nome do outro app. O projeto compartilhado com o
+     Minhas Finanças fica só para o Minhas Finanças.
+   - No projeto próprio existe um cliente OAuth ANDROID com o pacote
+     com.marcioconcampos.minhadespensa2 e o SHA-1 da chave de assinatura
+     do Despensa (ver ENTREGA.md). O SHA-1 do Despensa é DIFERENTE do
+     SHA-1 do Minhas Finanças (outro keystore).
    - Enquanto o projeto estiver em modo de teste, só entra quem estiver
      na lista de usuários de teste do projeto (até 100 e-mails, sem custo).
    TOKEN — ONDE FICA GUARDADO: o token de acesso fica na memória e numa
@@ -4206,7 +4204,7 @@ async function shareBackupFile(dest){
    memória e o login é pedido de novo na próxima sincronização. O token
    dura cerca de 1 hora; se expirar, o app pede o login de novo (basta
    escolher a mesma conta). */
-var GOOGLE_CLIENT_ID = '448045848545-fkrvh02oc2a92phrpp9c2nkqannd1n1v.apps.googleusercontent.com'; // Client ID da Web (Google Cloud, projeto "Minhas Financas"). Vazio = conexão ainda não configurada.
+var GOOGLE_CLIENT_ID = '390543938673-ob8lsehd8escef44926dai3k0mre2bqb.apps.googleusercontent.com'; // Client ID da Web (Google Cloud, projeto próprio "Minha Despensa"). Vazio = conexão ainda não configurada.
 var DRIVE_FOLDER_NAME = 'Minha Despensa';
 var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 var DRIVE_TOKEN_SERVER = 'minha-despensa-google-drive';
