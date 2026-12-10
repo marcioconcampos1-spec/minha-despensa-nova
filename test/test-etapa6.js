@@ -701,7 +701,7 @@ function resultModalText(window) {
     check('__capPlugins no HTML', HTML.indexOf('__capPlugins') >= 0);
     check('__isCapacitorApp no HTML', HTML.indexOf('__isCapacitorApp') >= 0);
     check('__blobToBase64 no HTML', HTML.indexOf('__blobToBase64') >= 0);
-    check('versão final v14 no rodapé', HTML.indexOf('Versão 1.0.7 (v14)') >= 0);
+    check('versão final v15 no rodapé', HTML.indexOf('Versão 1.0.8 (v15)') >= 0);
     const { window } = freshDom();
     check('ponte exposta em runtime', typeof window.__capSaveToDocuments === 'function' && typeof window.__capShareFile === 'function' && typeof window.__isCapacitorApp === 'function' && typeof window.__blobToBase64 === 'function');
     window.close();

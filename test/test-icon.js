@@ -1,4 +1,4 @@
-/* Testes do icone — Minha Despensa v1.0.7: carrinho com sacolas de papel.
+/* Testes do icone — Minha Despensa v1.0.8: carrinho com sacolas de papel.
    Decisao do Marcio (2026-12-10): icone = opcao 9 — carrinho de mercado
    azul-marinho com duas sacolas pardas de papel dentro, sobre fundo
    BRANCO (nada de verde: nem o fundo #013F1F da v1.0.4 nem o verde-claro
@@ -14,8 +14,10 @@
        da máscara);
    (d) o fundo adaptativo (drawable + values) é #FFFFFF e os XMLs anydpi
        apontam para foreground/background;
-   (e) o logo do cabeçalho (www/index.html) é o carrinho com as duas
-       sacolas de papel pardo, sem folhas e sem a sacola verde.
+   (e) o logo do cabeçalho (www/index.html) é a MESMA arte da opção 9
+       do launcher: um <img> para www/img/app-icon.png (cópia byte a
+       byte do ic_launcher xxxhdpi), sem SVG desenhado à mão e sem o
+       fundo verde em gradiente no .logo.
    Decodificador PNG mínimo (IHDR + IDAT + unfiltro), só com zlib do Node.
    Uso: node test/test-icon.js   (exit 0 = tudo passando) */
 'use strict';
@@ -110,7 +112,7 @@ function centerHasArt(img, size) {
 }
 function isBg(p) { return Math.abs(p.r - BG.r) < 12 && Math.abs(p.g - BG.g) < 12 && Math.abs(p.b - BG.b) < 12; }
 
-console.log('== icone v1.0.7: carrinho com sacolas de papel, fundo branco ==');
+console.log('== icone v1.0.8: carrinho com sacolas de papel, fundo branco ==');
 for (const [dens, size] of Object.entries(DENS)) {
   const dir = path.join(RES, 'mipmap-' + dens);
   for (const name of ['ic_launcher.png', 'ic_launcher_round.png']) {
@@ -155,15 +157,33 @@ for (const name of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
   check('anydpi/' + name + ' aponta foreground/background', xml.includes('@mipmap/ic_launcher_foreground') && xml.includes('@color/ic_launcher_background'));
 }
 
-console.log('== logo do cabecalho e o carrinho com sacolas de papel ==');
+console.log('== logo do cabecalho: mesma arte da opcao 9 do launcher ==');
 const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
+const headerImg = path.join(ROOT, 'www', 'img', 'app-icon.png');
+const launcherXxx = path.join(RES, 'mipmap-xxxhdpi', 'ic_launcher.png');
+check('www/img/app-icon.png existe', fs.existsSync(headerImg));
+check('cabecalho usa <img> para a arte da opcao 9', html.includes('<img src="img/app-icon.png"'));
+check('cabecalho: <img> dentro do .logo, aria-label mantido', /<div class="logo" role="img" aria-label="Minha Despensa — carrinho de compras com sacolas de papel"><img src="img\/app-icon\.png"/.test(html));
+check('cabecalho sem SVG desenhado a mao', !html.includes('<div class="logo"') || !/<div class="logo"[^>]*><svg/.test(html));
+check('cabecalho sem o gradiente verde do .logo', !html.includes('linear-gradient(145deg,#1d7a3d,#14532d)') && !html.includes('#14532d') && !html.includes('#1d7a3d'));
+check('cabecalho sem os caminhos do SVG antigo', !html.includes('M5 9h5l4 8h26') && !html.includes('cx="19" cy="38.5"') && !html.includes('fill="#d9a86c"'));
+check('.logo com tile branco e cantos arredondados (48px)', html.includes('.logo{width:48px;height:48px;border-radius:16px;background:#ffffff') && html.includes('.logo img{width:48px;height:48px;display:block;border-radius:16px}'));
 check('cabecalho sem as folhas (#86efac/#4ade80)', !html.includes('#86efac') && !html.includes('#4ade80'));
-check('cabecalho sem "sacolinha" no aria-label', !html.includes('sacolinha'));
-check('cabecalho sem a sacola (corpo + alca)', !html.includes('M14 20h20l-2.5 20') && !html.includes('M18 20v-3a6 6 0 0 1 12 0v3'));
-check('cabecalho tem o carrinho (cesta + alca)', html.includes('M5 9h5l4 8h26') && html.includes('M22 17v13M29 17v13'));
-check('cabecalho tem as rodinhas do carrinho', html.includes('cx="19" cy="38.5"') && html.includes('cx="31" cy="38.5"'));
-check('cabecalho aria-label fala carrinho', html.includes('carrinho de compras'));
-check('cabecalho tem as sacolas de papel pardo', html.includes('fill="#d9a86c"') && html.includes('fill="#c89b62"') && html.includes('sacolas de papel'));
+if (fs.existsSync(headerImg) && fs.existsSync(launcherXxx)) {
+  const a = decodePng(headerImg), b = decodePng(launcherXxx);
+  let same = a.width === b.width && a.height === b.height && a.width === 192;
+  if (same) {
+    outer: for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) {
+      const pa = a.pixel(x, y), pb = b.pixel(x, y);
+      if (pa.r !== pb.r || pa.g !== pb.g || pa.b !== pb.b || pa.a !== pb.a) { same = false; break outer; }
+    }
+  }
+  check('app-icon.png pixel-identico ao ic_launcher xxxhdpi (192px)', same);
+  check('app-icon.png canto branco e centro com a arte', isBg(a.pixel(0, 0)) && centerHasArt(a, 192));
+} else {
+  check('app-icon.png pixel-identico ao ic_launcher xxxhdpi (192px)', false, 'arquivo ausente');
+  check('app-icon.png canto branco e centro com a arte', false, 'arquivo ausente');
+}
 
 console.log('\n' + pass + ' checks passaram, ' + fail + ' falharam.');
 if (fail > 0) { console.log('Falhas: ' + failures.join(' | ')); process.exit(1); }

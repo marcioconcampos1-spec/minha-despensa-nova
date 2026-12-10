@@ -25,8 +25,8 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}
 .app{max-width:1180px;margin:auto;padding:22px 22px 28px;position:relative;z-index:1}
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
-.logo{width:48px;height:48px;border-radius:16px;background:linear-gradient(145deg,#1d7a3d,#14532d);display:grid;place-items:center;box-shadow:0 8px 22px rgba(20,83,45,.45);flex:none}
-.logo svg{width:34px;height:34px;display:block}
+.logo{width:48px;height:48px;border-radius:16px;background:#ffffff;display:grid;place-items:center;box-shadow:0 8px 22px rgba(0,0,0,.18);flex:none;overflow:hidden}
+.logo img{width:48px;height:48px;display:block;border-radius:16px}
 h1{font-size:21px;margin:0;overflow-wrap:anywhere}
 header p{margin:3px 0 0;color:var(--muted);font-size:13px}
 .header-actions{display:flex;gap:8px;align-items:center}
@@ -178,7 +178,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
 <body>
 <div class="app">
 <header>
- <div class="brand"><div class="logo" role="img" aria-label="Minha Despensa — carrinho de compras com sacolas de papel"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M26 17l1-7 1.5-1.5h5L35 10l1 7z" fill="#c89b62"/><path d="M29 10V8.5a2 2 0 0 1 4 0V10" fill="none" stroke="#c89b62" stroke-width="1.6" stroke-linecap="round"/><path d="M17 17l1-9 1.5-1.5h6L27 8l1 9z" fill="#d9a86c"/><path d="M19.5 8V6.5a2.5 2.5 0 0 1 5 0V8" fill="none" stroke="#d9a86c" stroke-width="1.6" stroke-linecap="round"/><path d="M5 9h5l4 8h26l-4.5 13h-17L14 17" fill="none" stroke="#f7f3ea" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 17v13M29 17v13" fill="none" stroke="#f7f3ea" stroke-width="2.8" stroke-linecap="round"/><path d="M12 35h22" fill="none" stroke="#f7f3ea" stroke-width="3.2" stroke-linecap="round"/><path d="M35.5 30l-2 5" fill="none" stroke="#f7f3ea" stroke-width="3.2" stroke-linecap="round"/><circle cx="19" cy="38.5" r="3.2" fill="#f7f3ea"/><circle cx="31" cy="38.5" r="3.2" fill="#f7f3ea"/></svg></div><div><h1 id="ownerName">Márcio Campos</h1><p>Minha Despensa</p></div></div>
+ <div class="brand"><div class="logo" role="img" aria-label="Minha Despensa — carrinho de compras com sacolas de papel"><img src="img/app-icon.png" width="48" height="48" alt=""></div><div><h1 id="ownerName">Márcio Campos</h1><p>Minha Despensa</p></div></div>
  <div class="header-actions"><input class="month" id="monthFilter" type="month" min="2020-01" value="" aria-label="Mês da compra"></div>
 </header>
 <div class="layout">
@@ -186,7 +186,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 1.0.7 (v14)</p>
+<p class="footer">Minha Despensa • Versão 1.0.8 (v15)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -214,7 +214,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='1.0.7';
+var APP_VERSION='1.0.8';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
