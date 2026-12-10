@@ -80,6 +80,6 @@ jobs:
       - name: Guardar APK gerado
         uses: actions/upload-artifact@v4
         with:
-          name: minha-despensa-nova-v1.0.5
+          name: minha-despensa-nova-v1.0.6
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

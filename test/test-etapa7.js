@@ -1,8 +1,9 @@
 /* Testes automatizados — Minha Despensa, Etapa 7: Google Drive.
    Roda o www/index.html real num DOM (jsdom) e exercita: plugin de login
    @capgo/capacitor-social-login (Capacitor 9) e MainActivity modificada
-   para o escopo drive.file; GOOGLE_CLIENT_ID vazio por padrão (nada
-   inventado); login com Google (perfil + accessToken, escopo drive.file,
+   para o escopo drive.file; GOOGLE_CLIENT_ID configurado (v1.0.6) com o
+   Client ID da Web do projeto (fkrvh02o...), nunca o duplicado
+   (6m44in6p...); login com Google (perfil + accessToken, escopo drive.file,
    cancelamento honesto, erro 28444 de configuração); busca da pasta
    "Minha Despensa" (cria se não existir, reusa o id guardado);
    upload multipart do JSON com confirmação do Drive; syncBackup completo
@@ -136,7 +137,10 @@ function setOffline(window, v) {
     const main = fs.readFileSync(path.join(ROOT, 'android', 'app', 'src', 'main', 'java', 'com', 'marcioconcampos', 'minhadespensa2', 'MainActivity.java'), 'utf8');
     check('MainActivity implementa ModifiedMainActivityForSocialLoginPlugin', main.indexOf('implements ModifiedMainActivityForSocialLoginPlugin') >= 0);
     check('MainActivity repassa onActivityResult ao plugin', main.indexOf('handleGoogleLoginIntent') >= 0 && main.indexOf('REQUEST_AUTHORIZE_GOOGLE_MIN') >= 0);
-    check('GOOGLE_CLIENT_ID vazio por padrão (nada inventado)', /var GOOGLE_CLIENT_ID = ''/.test(HTML));
+    check('GOOGLE_CLIENT_ID configurado com o Client ID da Web do projeto (fkrvh02o...)',
+      /var GOOGLE_CLIENT_ID = '448045848545-fkrvh02oc2a92phrpp9c2nkqannd1n1v\.apps\.googleusercontent\.com'/.test(HTML));
+    check('Client ID duplicado (6m44in6p...) NÃO está no app',
+      HTML.indexOf('448045848545-6m44in6ph3rbfknj7ltga6pvcn8qju6c.apps.googleusercontent.com') < 0);
     check('escopo drive.file no código', HTML.indexOf('https://www.googleapis.com/auth/drive.file') >= 0);
     check('pasta "Minha Despensa" no código', HTML.indexOf("DRIVE_FOLDER_NAME = 'Minha Despensa'") >= 0);
     check('Saiba mais explica conta própria / pasta própria', HTML.indexOf('PRÓPRIA conta') >= 0 && HTML.indexOf('PRÓPRIA pasta') >= 0);
@@ -219,6 +223,25 @@ function setOffline(window, v) {
     check('explica que falta o Client ID da Web', modalTitle(window).indexOf('ainda não configurado') >= 0 && modalText(window).indexOf('Client ID da Web') >= 0);
     check('não chamou login nem Drive', m.calls.login === 0 && m.calls.fetch.length === 0);
     check('não marcou backup feito', !md.db.settings.lastBackup);
+    window.close();
+  }
+
+  console.log('== syncBackup com o Client ID real configurado (v1.0.6) ==');
+  {
+    const { window } = freshDom();
+    const md = window.__md;
+    const realId = md.GOOGLE_CLIENT_ID; // vem do www/index.html, sem override
+    check('o ID que o app carrega é o da Web do projeto (fkrvh02o...)',
+      realId === '448045848545-fkrvh02oc2a92phrpp9c2nkqannd1n1v.apps.googleusercontent.com', String(realId));
+    check('o ID carregado não é o duplicado',
+      realId !== '448045848545-6m44in6ph3rbfknj7ltga6pvcn8qju6c.apps.googleusercontent.com');
+    const m = mockDrive(window, { folderExists: true, clientId: realId });
+    const r = await md.syncBackup();
+    check('sync com o ID real: ok, modo drive', r.ok === true && r.mode === 'drive', JSON.stringify(r));
+    check('initialize recebeu o Client ID real da Web', m.calls.initOpts.google.webClientId === realId);
+    check('login foi chamado (não bloqueado por falta de ID)', m.calls.login === 1);
+    check('não caiu no aviso de "ainda não configurado"', modalTitle(window) === 'Backup enviado ao Google Drive', modalTitle(window));
+    check('último envio ao Drive registrado', !!md.db.settings.lastDriveBackup);
     window.close();
   }
 

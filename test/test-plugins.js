@@ -1,4 +1,4 @@
-/* Testes de regressão — Minha Despensa v1.0.5: plugins Capacitor no APK.
+/* Testes de regressão — Minha Despensa v1.0.6: plugins Capacitor no APK.
    Causa raiz da v1.0.1: o android/.gitignore re-ignorava
    app/src/main/assets/capacitor.config.json e capacitor.plugins.json
    (linhas sem "!" depois das negações), então os dois arquivos nunca
@@ -96,18 +96,19 @@ console.log('== workflow: cap sync + verificação dentro do APK ==');
     /grep.*capacitor\.plugins\.json|fail|exit 1/.test(wf));
 }
 
-console.log('== versão 1.0.5 / v12 consistente ==');
+console.log('== versão 1.0.6 / v13 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
-  check('package.json versão 1.0.5', pkg.version === '1.0.5');
-  check('build.gradle versionCode 12', /versionCode 12\b/.test(gradle));
-  check('build.gradle versionName 1.0.5', /versionName "1\.0\.5"/.test(gradle));
-  check('rodapé "Versão 1.0.5 (v12)"', html.includes('Versão 1.0.5 (v12)'));
+  check('package.json versão 1.0.6', pkg.version === '1.0.6');
+  check('build.gradle versionCode 13', /versionCode 13\b/.test(gradle));
+  check('build.gradle versionName 1.0.6', /versionName "1\.0\.6"/.test(gradle));
+  check('rodapé "Versão 1.0.6 (v13)"', html.includes('Versão 1.0.6 (v13)'));
+  check('APP_VERSION 1.0.6', /var APP_VERSION='1\.0\.6'/.test(html));
 }
 
-console.log('== login Google (v1.0.5): MainActivity + config ==');
+console.log('== login Google (v1.0.6): MainActivity + config ==');
 {
   const main = fs.readFileSync(path.join(ROOT, 'android', 'app', 'src', 'main', 'java', 'com', 'marcioconcampos', 'minhadespensa2', 'MainActivity.java'), 'utf8');
   check('MainActivity implementa ModifiedMainActivityForSocialLoginPlugin', main.indexOf('implements ModifiedMainActivityForSocialLoginPlugin') >= 0);

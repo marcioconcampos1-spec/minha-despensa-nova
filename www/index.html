@@ -186,7 +186,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 1.0.5 (v12)</p>
+<p class="footer">Minha Despensa • Versão 1.0.6 (v13)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -214,7 +214,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='1.0.4';
+var APP_VERSION='1.0.6';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -4185,15 +4185,16 @@ async function shareBackupFile(dest){
      conexão o botão avisa e não finge que enviou. Exportar backup,
      Importar backup, Excel e a folha de compartilhamento continuam
      funcionando sem login, como antes.
-   CONFIGURAÇÃO — FALTA O CLIENT ID DA WEB (ver ENTREGA.md, v1.0.5):
-   - GOOGLE_CLIENT_ID abaixo está VAZIO de propósito: é o Client ID da
-     Web do projeto no Google Cloud (termina em .apps.googleusercontent.com).
-     O Marcio vai mandar esse ID (ele criou o projeto seguindo o guia) e
-     aí o ID é colocado aqui e sai uma versão com o login funcionando.
-     Sem ele, o botão explica que a conexão ainda não foi configurada —
-     o app NUNCA inventa um ID.
-   - No mesmo projeto do Google Cloud precisa existir um cliente OAuth
-     ANDROID com o pacote com.marcioconcampos.minhadespensa2 e o SHA-1 da
+   CONFIGURAÇÃO — CLIENT ID DA WEB (v1.0.6, login funcionando):
+   - GOOGLE_CLIENT_ID abaixo é o Client ID da Web do projeto "Minhas
+     Financas" no Google Cloud (448045848545-fkrvh02o...): é o cliente Web
+     registrado como o Client ID Web do projeto. ATENÇÃO: existe um
+     segundo cliente Web duplicado com o mesmo nome (448045848545-6m44in6p...):
+     NÃO usar esse — ele não é o Client ID Web do projeto. Nada foi
+     apagado no Google Cloud; o duplicado pode ser apagado depois no
+     console, se o Marcio quiser.
+   - No mesmo projeto do Google Cloud existe um cliente OAuth ANDROID
+     com o pacote com.marcioconcampos.minhadespensa2 e o SHA-1 da
      chave de assinatura do Despensa (ver ENTREGA.md). O SHA-1 do Despensa
      é DIFERENTE do SHA-1 do Minhas Finanças (outro keystore).
    - Enquanto o projeto estiver em modo de teste, só entra quem estiver
@@ -4205,7 +4206,7 @@ async function shareBackupFile(dest){
    memória e o login é pedido de novo na próxima sincronização. O token
    dura cerca de 1 hora; se expirar, o app pede o login de novo (basta
    escolher a mesma conta). */
-var GOOGLE_CLIENT_ID = ''; // <-- COLOCAR AQUI o Client ID da Web (Google Cloud). Vazio = conexão ainda não configurada.
+var GOOGLE_CLIENT_ID = '448045848545-fkrvh02oc2a92phrpp9c2nkqannd1n1v.apps.googleusercontent.com'; // Client ID da Web (Google Cloud, projeto "Minhas Financas"). Vazio = conexão ainda não configurada.
 var DRIVE_FOLDER_NAME = 'Minha Despensa';
 var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 var DRIVE_TOKEN_SERVER = 'minha-despensa-google-drive';
