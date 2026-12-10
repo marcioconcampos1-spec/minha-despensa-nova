@@ -470,7 +470,7 @@ function add(md, name, extra) {
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 1.0.0 (v4)', HTML.includes('Versão 1.0.0 (v4)'));
+    check('rodapé marca Versão 1.0.0 (v5)', HTML.includes('Versão 1.0.0 (v5)'));
     const { window } = freshDom();
     check('sem dados fictícios: app começa vazio', window.__md.db.lists.length === 0 && window.__md.db.purchases.length === 0 && window.__md.db.priceHistory.length === 0);
     window.close();
