@@ -1,3 +1,49 @@
+# Minha Despensa (novo) — Entrega v1.0.2 (backup sem plugin: causa raiz)
+
+Data: 10/12/2026. Corrige a causa raiz da falha de Exportar backup da v1.0.1, encontrada por Marcio no celular dele.
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/minha-despensa-nova-release-v9.apk`
+- **Tamanho:** 2.711.501 bytes (~2,6 MB) · **MD5:** `a672cff41409afb7ca92b6026beb0a0b`
+- **Versão:** 1.0.2 · **versionCode:** 9 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (CN=Marcio Campos, SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v8), instala por cima da v1.0.1 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1gCyCXTREk0l_xdMk_9OnxRJRwwo6pyWj/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 48581622543 (workflow `build-apk.yml`, verde)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+
+## Causa raiz (comprovada)
+
+- Marcio testou a v1.0.1 no celular: Exportar backup falhou com **"Falhou ao gravar: no-filesystem"** e o Compartilhar também falhou. Ou seja, `window.Capacitor.Plugins.Filesystem` não existia no app instalado.
+- **Mecanismo:** o `BridgeActivity.onCreate` chama `PluginManager.loadPluginClasses()`, que lê `assets/capacitor.plugins.json` do APK e registra cada plugin. Sem esse arquivo, **NENHUM** plugin nativo é registrado (Filesystem, Share, LocalNotifications, NativeBiometric).
+- **Prova:** `unzip -l` no APK v8 (v1.0.1) NÃO lista `assets/capacitor.plugins.json` nem `assets/capacitor.config.json`. No projeto local os dois existem e listam os 4 plugins.
+- **Culpa do `android/.gitignore`:** as linhas 100–102 tinham as negações `!app/src/main/assets/capacitor.config.json` e `!app/src/main/assets/capacitor.plugins.json`, mas as linhas 105–106, na seção "# Generated Config files", listavam os mesmos arquivos SEM `!` — e no gitignore a regra posterior vence. `git check-ignore -v` apontava as linhas 105 e 106; `git ls-files android/app/src/main/assets/` (fora de `public/`) retornava vazio.
+- **Consequência além do backup:** digital (biometria) e notificações locais (alertas de validade às 9h) também estavam sem plugin no app instalado.
+
+## O que foi corrigido (v1.0.2)
+
+1. **`android/.gitignore`:** removidas as linhas 105–106 que re-ignoravam os dois JSONs; as negações `!` das linhas 100–102 continuam válidas e `app/src/main/res/xml/config.xml` continua ignorado. Confirmado: `git check-ignore` não ignora mais nenhum dos dois e `git ls-files` mostra os dois rastreados.
+2. **Workflow `build-apk.yml` (defesa em profundidade):** passo novo `npx cap sync android` logo depois do `npm ci`, para o build da nuvem regenerar `capacitor.plugins.json`, `capacitor.config.json` e os assets mesmo se o gitignore falhar de novo; e passo novo que **falha o build** se o APK não contiver os dois JSONs com os 4 plugins (`unzip -l` + `grep`).
+3. **Node 24 no workflow:** o primeiro run da v1.0.2 (48581429016) falhou porque o Capacitor CLI exige Node ≥ 24 e o workflow fixava Node 22 (`[fatal] The Capacitor CLI requires NodeJS >=24.0.0`). Subido para Node 24; o run seguinte (48581622543) ficou verde.
+4. **Teste de regressão `test/test-plugins.js`:** garante que (a) o gitignore não ignora os dois JSONs, (b) os dois estão rastreados pelo git, (c) o `capacitor.plugins.json` lista exatamente os 4 plugins, (d) o `config.json` dos assets é igual ao da raiz, (e) o workflow roda `cap sync` e verifica os JSONs no APK, (f) a versão 1.0.2/v9 está consistente em `package.json`, `build.gradle` e no rodapé.
+5. **Versão:** 1.0.2 / versionCode 9 (rodapé "Versão 1.0.2 (v9)", `APP_VERSION='1.0.2'`). Nada mais mudou na tela — só a correção.
+
+## Testes (v1.0.2)
+
+- **`npm test` passando 100% (exit 0):** Etapa 1: 114 · Etapa 2: 129 · Etapa 3: 124 · Etapa 4: 69 · Etapa 5: 71 · Etapa 6: 186 · Plugins (novo): 24 — total **716 checks "ok", 0 falhas**.
+- **Verificação dentro do APK v9:** `unzip -l` lista `assets/capacitor.plugins.json` (448 bytes, com os 4 plugins — conferido o conteúdo com `unzip -p`) e `assets/capacitor.config.json`; `aapt2 dump badging` = pacote `com.marcioconcampos.minhadespensa2`, versionCode 9, versionName 1.0.2; `apksigner verify` OK (esquema v2, 1 assinante, CN=Marcio Campos, mesmo SHA-256 da v8); `assets/public/index.html` dentro do APK byte-idêntico ao `www/index.html` (md5 `927a87dbc35f6ab331269fee43b99424`) e com "Versão 1.0.2 (v9)".
+- **Commits:** `fe73320` (fix gitignore + cap sync no workflow + teste de regressão), `2d27d09` (release v1.0.2), `c9bdcc5` (workflow com Node 24).
+
+## O que Marcio deve testar no celular (v1.0.2)
+
+- **Exportar backup salvando em Documentos:** exportar e achar o arquivo `minha-despensa-backup-DD-MM-AAAA-HH-MM.json` na pasta Documentos, com o toast de sucesso (o mesmo do Minhas Finanças). Se falhar de novo, o modal dirá o passo exato e o erro — anotar a mensagem.
+- **"Sincronizar com Google Drive":** tocar no botão grande laranja e ver se abre a folha de compartilhamento (Drive ou Gmail).
+- **Digital e alertas de validade às 9h:** com os plugins de volta no APK, a digital de verdade e as notificações locais devem voltar a funcionar — testar os dois.
+- O resto da v1.0.0/v1.0.1 continua pendente de teste no celular (instalação ao lado do app antigo, barra de status, menu fixo, deslize, importar o backup de volta).
+- Minhas Finanças e o Despensa antigo não foram tocados.
+
+---
+
 # Minha Despensa (novo) — Entrega v1.0.1 (correção do backup)
 
 Data: 10/12/2026. Correção da falha de Exportar backup encontrada por Marcio no teste da v1.0.0 no celular dele.
