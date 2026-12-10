@@ -1,3 +1,44 @@
+# Minha Despensa (novo) — Entrega v1.0.8 (logo do cabeçalho = mesma arte do launcher)
+
+Data: 10/12/2026. Marcio notou que o ícone de DENTRO do app (cabeçalho) era outro, diferente do ícone da tela inicial: o cabeçalho usava um SVG desenhado à mão (carrinho em traço creme sobre losango verde). Agora o cabeçalho usa a MESMA arte da opção 9 do launcher — carrinho azul-marinho com duas sacolas pardas de papel sobre fundo branco.
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v15.apk`
+- **Tamanho:** 3.495.051 bytes (~3,3 MB) · **MD5:** `533f9f453c3eca9bf64791ca4c5380e4`
+- **Versão:** 1.0.8 · **versionCode:** 15 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v14; SHA-1 `75:DB:7D:4C:2F:90:E8:46:CF:04:B5:1E:CE:03:07:03:67:A6:DC:6A` = o do cliente Android do Despensa), instala por cima da v1.0.7 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/14Gd7KKe75FI4kNwcLWjk9PoVwN7bMAzI/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 48617756069 (workflow `build-apk.yml`, verde, incluindo a verificação dos plugins dentro do APK)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+
+## O que mudou (v1.0.8)
+
+1. **Logo do cabeçalho = arte da opção 9:** o SVG desenhado à mão sumiu de `www/index.html` (cesta, alça, rodinhas e sacolas em `#d9a86c`/`#c89b62` não existem mais no código). No lugar, um `<img src="img/app-icon.png">` dentro do `.logo`, com o `aria-label` mantido ("Minha Despensa — carrinho de compras com sacolas de papel"). O arquivo `www/img/app-icon.png` é uma cópia do `ic_launcher.png` xxxhdpi (192 px) do próprio launcher — ou seja, o logo de dentro do app é byte a byte o mesmo arquivo do ícone da tela inicial, carregado offline junto com o app.
+2. **Tile branco, sem verde:** o `.logo` perdeu o fundo em gradiente verde (`linear-gradient(145deg,#1d7a3d,#14532d)`) e a sombra verde; agora é tile branco (`background:#ffffff`), 48 px, cantos arredondados de 16 px, igual ao ícone do launcher. A imagem preenche o tile inteiro (48×48). Nada mais da interface foi tocado.
+3. **Client ID do Google NÃO mudou:** continua o do projeto próprio "Minha Despensa" (`390543938673-ob8lsehd...`); o antigo do projeto compartilhado e o duplicado continuam com 0 ocorrências.
+4. **Versão:** 1.0.8 / versionCode 15 (`package.json`, `android/app/build.gradle`, rodapé "Versão 1.0.8 (v15)" e `APP_VERSION`). O nome do artefato do workflow passou para `minha-despensa-nova-v1.0.8`.
+5. **O resto é igual à v1.0.7:** mesmo código do Drive, mesmos plugins, Exportar/Importar/Excel/Compartilhar, digital e notificações — nada foi tocado neles.
+
+## Testes (v1.0.8)
+
+- **`npm test` passando 100% (exit 0):** Etapa 1: 114 · Etapa 2: 129 · Etapa 3: 124 · Etapa 4: 69 · Etapa 5: 71 · Etapa 6: 186 · Etapa 7 (Drive): 77 · Plugins: 30 · Ícone: 84 — total **884 checks "ok", 0 falhas**.
+- **`test/test-icon.js` reescrito para o logo da opção 9 no cabeçalho (81 → 84 checks):** os checks do SVG antigo (cesta, alça, rodinhas, sacolas `#d9a86c`/`#c89b62`) foram substituídos por checks que exigem o `<img src="img/app-icon.png">` dentro do `.logo` com o aria-label mantido, o `.logo` com tile branco 48 px e raio 16 px, ausência do gradiente verde e dos caminhos do SVG antigo, e — o principal — que `www/img/app-icon.png` seja **pixel-idêntico** ao `ic_launcher.png` xxxhdpi (192 px), com canto branco e a arte no centro.
+- **`test/test-etapa1.js` atualizado:** o check do "logo SVG próprio" agora exige o `<img>` da opção 9 no `.logo`; marcador de versão 1.0.8. **`test/test-plugins.js` atualizado (30 checks):** agora exige versão 1.0.8/v15. Os testes das etapas 2 e 6 passaram a exigir o rodapé "Versão 1.0.8 (v15)".
+- **Verificação dentro do APK v15 (obrigatória, feita antes de entregar):** `aapt2 dump badging` = pacote `com.marcioconcampos.minhadespensa2`, versionCode 15, versionName 1.0.8, label "Minha Despensa"; `apksigner verify` OK (esquema v2, 1 assinante, CN=Marcio Campos, mesmo SHA-256 da v14; SHA-1 75:DB:7D:4C... = o do cliente Android do Despensa); `assets/capacitor.plugins.json` presente com os 5 plugins (Filesystem, LocalNotifications, Share, NativeBiometric, SocialLogin); `assets/public/index.html` dentro do APK byte-idêntico ao `www/index.html` (md5 `eb2e664e168c943e894772758f07c75d`), com o `<img src="img/app-icon.png">` (1 ocorrência) e 0 ocorrências do SVG antigo e do gradiente verde; `assets/public/img/app-icon.png` presente no APK (19.178 bytes, md5 `4bc0e34a0662ecb166f7631c951356c6`, igual ao `www/img/app-icon.png` e ao `ic_launcher.png` xxxhdpi); comparação pixel a pixel dentro do APK — o `ic_launcher` xxxhdpi extraído do APK (`res/o-.png`, 192 px) é pixel-idêntico ao do projeto (diferença máxima 0 em 36.864 pixels) e pixel-idêntico ao `app-icon.png` do APK (diferença máxima 0); o `ic_launcher_round` xxxhdpi (`res/Gc.png`) e o foreground xxxhdpi (`res/as.png`, 432 px) também são pixel-idênticos aos do projeto; o Client ID presente no app continua o `ob8lsehd...` (1 ocorrência) e o antigo do MF tem 0 ocorrências (o duplicado também 0). O `npx cap sync android` não apagou os ícones do `res/` nem o `www/img/app-icon.png` (conferido depois do sync).
+- **Conferência visual do logo:** o Chromium headless desta máquina não inicia (erro de política "Hatch WebGL domain policy is required for browser startup"), então não foi possível tirar screenshot da página renderizada. No lugar, a comparação é pixel a pixel (diferença máxima 0 entre o logo do cabeçalho e o launcher, dentro do APK) e uma composição fiel ao CSS (tile 48 px, fundo branco, raio 16 px, sobre o fundo escuro do tema Padrão) mostra o carrinho azul-marinho com as duas sacolas pardas legível em 48 px, idêntico ao launcher no mesmo tamanho. O teste visual no celular dele segue pendente.
+- **Commit:** `042487c` (release v1.0.8).
+
+## O que Marcio deve testar no celular (v1.0.8)
+
+- **⚠️ O teste real no celular segue pendente.** Tudo acima foi testado com mocks e conferido dentro do APK; o comportamento no aparelho real ainda não foi confirmado.
+- **Logo de dentro do app:** depois de instalar por cima da v1.0.7, abrir o app e conferir que o logo ao lado de "Minha Despensa" no cabeçalho é o MESMO da tela inicial — carrinho azul-marinho com as duas sacolas de papel pardo sobre fundo BRANCO, num quadradinho branco de cantos arredondados (nada de carrinho em traço creme sobre fundo verde).
+- **Ícone da tela inicial:** continua o mesmo da v1.0.7 (carrinho com sacolas pardas sobre fundo branco). Se o ícone antigo continuar aparecendo, limpar o cache do launcher ou reiniciar o celular.
+- **Login com o projeto próprio:** continua igual à v1.0.7 — Ajustes → "Sincronizar com Google Drive" → a tela do Google deve mostrar **"Minha Despensa"** ao pedir a permissão.
+- **O resto continua igual à v1.0.7:** Exportar backup em Documentos, Importar backup, Excel, Compartilhar backup, notificações às 9h e digital — se algo disso falhar, anotar a mensagem exata.
+
+---
+
 # Minha Despensa (novo) — Entrega v1.0.7 (ícone opção 9 + projeto próprio no Google Cloud)
 
 Data: 10/12/2026. Duas correções que o Marcio pediu depois de testar o login na v1.0.6: (1) o ícone do carrinho verde estava feio — agora é a opção 9, carrinho com sacolas pardas de papel sobre fundo branco; (2) a tela do Google mostrava "Minhas Finanças" no login do Despensa — agora o app usa o projeto próprio "Minha Despensa" no Google Cloud, então a tela de permissão mostra "Minha Despensa".
