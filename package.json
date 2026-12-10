@@ -1,10 +1,10 @@
 {
   "name": "minha-despensa-nova",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test/test-etapa1.js && node test/test-etapa2.js && node test/test-etapa3.js && node test/test-etapa4.js && node test/test-etapa5.js && node test/test-etapa6.js"
+    "test": "node test/test-etapa1.js && node test/test-etapa2.js && node test/test-etapa3.js && node test/test-etapa4.js && node test/test-etapa5.js && node test/test-etapa6.js && node test/test-plugins.js"
   },
   "keywords": [],
   "author": "",
