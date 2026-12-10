@@ -1,0 +1,108 @@
+# Minha Despensa (novo) — Entrega v1.0.1 (correção do backup)
+
+Data: 10/12/2026. Correção da falha de Exportar backup encontrada por Marcio no teste da v1.0.0 no celular dele.
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/minha-despensa-nova-release-v8.apk`
+- **Tamanho:** <!-- PREENCHER --> bytes · **MD5:** `<!-- PREENCHER -->`
+- **Versão:** 1.0.1 · **versionCode:** 8 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave da v1.0.0 (CN=Marcio Campos), instala por cima da v1.0.0 sem perder dados.
+- **Drive:** <!-- PREENCHER LINK --> (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run <!-- PREENCHER --> (workflow `build-apk.yml`, verde)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+
+## O que causou a falha (v1.0.0, evidência)
+
+- No teste no celular de Marcio (10/12/2026, 11:47), o **Exportar backup falhou**: apareceu o modal honesto "Não consegui salvar em Documentos" — o modal funcionou como projetado, mas a gravação não aconteceu. No mesmo celular, no mesmo dia, o Exportar do Minhas Finanças funcionou (toast "Backup salvo em Documentos: minhas-financas-backup-10-12-2026-11-48.json").
+- **Diferença encontrada no código:** o Despensa novo gravava com `FS.writeFile({..., recursive: true})` e depois fazia uma verificação estrita em 3 passos (stat / readFile / comparação do conteúdo). O Minhas Finanças grava com `writeFile` simples, **sem `recursive`**, e funciona no mesmo celular. Plugin do Filesystem e versão do Capacitor idênticos nos dois projetos — ou seja, a diferença está na chamada, não no ambiente.
+- **Diagnóstico honesto:** a verificação estrita não distingue "a gravação falhou" de "a verificação falhou" — qualquer erro no stat/readFile/comparação caía no mesmo modal de falha, sem dizer em qual passo nem com qual erro. Não dá para afirmar, só com o que se viu, se a gravação em si falhou ou se foi a conferência que falhou. A correção ataca os dois lados: gravação igual à do MF e erro que diz o passo exato.
+
+## O que foi corrigido (v1.0.1)
+
+1. **Gravação igual à do Minhas Finanças:** removido o `recursive: true` do `writeFile` do backup (e do Excel). A gravação agora é a mesma chamada simples que funciona no MF no mesmo celular.
+2. **Export com 3 desfechos, em vez de 2:** antes só havia "salvo e conferido" ou "falhou". Agora há um terceiro desfecho — **"salvo, mas não conferido"**: quando a gravação parece ter ido, mas a conferência (stat/readFile/comparação) não confirma, o app mostra o modal `showBackupSavedNotVerified` com o título "Backup salvo, mas não consegui conferir", dizendo **em qual passo falhou e com qual erro**, em vez de declarar falha total ou sucesso falso. O usuário pode então conferir o arquivo em Documentos por conta própria.
+3. **Toast no mesmo padrão do MF:** mensagem de sucesso no formato do Minhas Finanças, para Marcio reconhecer o comportamento que já funciona no outro app.
+4. **Layout da seção refeito no padrão do MF** (como Marcio pediu — ele disse que gosta do jeito do MF): botão grande **"☁️ Sincronizar com Google Drive"** em destaque no topo (abre a folha de compartilhamento — Drive ou Gmail; sem sincronização automática na v1), abaixo **Exportar backup** e **Importar backup lado a lado**, **Exportar para Excel** embaixo, linha **"📅 Último backup: …"** (ou "Nenhum backup feito ainda") e bloco **"Saiba mais"** dobrável explicando onde fica o arquivo, que o Excel é só consulta e que a importação só acrescenta sem duplicar.
+5. **Versão:** 1.0.1 / versionCode 8 (rodapé "Versão 1.0.1 (v8)", `APP_VERSION='1.0.1'`).
+
+## Testes (v1.0.1)
+
+- **`npm test` passando 100% (exit 0):** Etapa 1: 114 · Etapa 2: 129 · Etapa 3: 124 · Etapa 4: 69 · Etapa 5: 71 · Etapa 6: 186 — total 693 checks "ok", 0 falhas. (As expectativas de versão nos testes das Etapas 1, 2 e 6 foram atualizadas para 1.0.1/v8.)
+- **Verificação dentro do APK:** pacote `com.marcioconcampos.minhadespensa2`, versionCode 8, versionName 1.0.1 (`aapt2 dump badging`); `apksigner verify` OK; `assets/public/index.html` dentro do APK contém `syncBackup`, `showBackupSavedNotVerified` e "Versão 1.0.1 (v8)", com md5 igual ao do `www/index.html`.
+
+## O que ainda depende de teste no celular do Marcio
+
+- **Confirmar o Exportar salvando em Documentos:** exportar o backup e achar o arquivo `minha-despensa-backup-DD-MM-AAAA-HH-MM.json` na pasta Documentos do celular, e ver o toast de sucesso.
+- **Se falhar de novo, o modal agora dirá o passo exato** (ex.: falhou ao gravar, ao conferir se existe, ao reler ou ao comparar) e o erro — anotar essa mensagem e me passar, que é ela que aponta a causa real.
+- O resto da v1.0.0 continua pendente de teste no celular (instalação ao lado do app antigo, barra de status, menu fixo, deslize, digital de verdade, notificações às 9h, importar o backup de volta).
+- Minhas Finanças e o Despensa antigo não foram tocados.
+
+---
+
+# Minha Despensa (novo) — Entrega final v1.0.0
+
+Data: 10/12/2026. Projeto construído do zero com autorização total de Marcio para as 6 etapas.
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/minha-despensa-nova-release-v7.apk`
+- **Tamanho:** 2.709.203 bytes (~2,6 MB) · **MD5:** `9c0f91103d690fd0ffffc18fbee7ce90`
+- **Versão:** 1.0.0 · **versionCode:** 7 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** válida (esquema v2), certificado CN=Marcio Campos, SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04` — a mesma chave do Despensa antigo.
+- **Drive:** https://drive.google.com/file/d/1285nXTZ4nwuVJb7OHgOzafN2RuOStocs/view?usp=drivesdk (pasta "Minha Despensa")
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+- **Verificação independente:** `assets/public/index.html` dentro do APK é idêntico ao `www/index.html` (md5 `337b4e24b4f8c7645459871c0489e7c2`); ponte Capacitor presente.
+
+## O que foi construído (por etapa)
+
+**Etapa 0 — Setup:** projeto Capacitor 9 do zero, repo novo, 4 segredos de assinatura (mesma chave do app antigo), workflow GitHub Actions (JDK 21, Node 22, npm ci), pipeline provado (run 48552434933 verde de primeira). APK v1 (placeholder).
+
+**Etapa 1 — Base, identidade, navegação e temas (APK v2):** arquivo único offline; cabeçalho com logo SVG (sacolinha verde), "Despensa do Márcio" (proprietário editável), controle de mês; 6 abas (Início, Lista, Estoque, Receitas, Preços, Ajustes); menu lateral fixo no computador, menu horizontal fixo com sticky no celular, sem barra inferior; toque e deslize com trava; viewport sem cover + safe-area; Inter embutida de verdade (4 woff2 locais); 4 temas (Padrão, Horta, Feira, Fresco) com as paletas do MF; começo guiado; PIN de 4 dígitos (só hash) + digital (mesma do celular, PIN do app separado); camada de dados `minhaDespensa_v1` com proteções (cópia antes de gravar, verificação depois, recuperação de dado corrompido). App começa vazio.
+
+**Etapa 2 — Listas e compras (APK v3):** Lista do mês + "O resto deste mês"; listas Mercado/Feira/Farmácia; cadastro rápido; ícones por tipo (~130 regras, com guardas contra falsos positivos); modo mercado; "Não tinha"; preço por unidade; quantidade por pessoa; corredor; preço teto; troca saudável (14 regras); repetir mês passado; fechar compra (nota vs soma, produto extra, desconto, pagamento dividido que precisa fechar, Pix/Dinheiro/Cartão); gastos por tipo; orçamento mensal; voz; compartilhar lista como texto.
+
+**Etapa 3 — Estoque, lotes e validade (APK v4):** estoque por lotes (FIFO por validade); Usei 1 (1 unidade; kg/L abre campo com sugestão 100 g / 250 ml, nunca 1 kg num toque); Acabou (consumo) e Joguei fora (perda, separados); nunca baixar mais do que existe; baixa parcial entre lotes; desfazer; locais Geladeira/Congelador/Dispensa; validade sugerida; alertas 3/1/0 dias às 9h; "Usar primeiro"; estoque mínimo; "Está acabando" (⚠️ só no cabeçalho) com "Jogar na lista"; busca; histórico de movimentações; botões inteiros com quebra de linha.
+
+**Etapa 4 — Preços, histórico e orçamento (APK v5):** histórico completo por produto (menor/maior/médio, gráfico); comparação sempre por preço por unidade de referência (teste do café: 500 g R$ 15 = R$ 30/kg perde para 1 kg R$ 27); mercado mais barato para a lista atual; aviso de alta >10% por referência; preço teto; gasto por categoria e por tipo; média por ida; busca de compras antigas; orçamento mensal completo; últimas conferências no caixa.
+
+**Etapa 5 — Receitas (APK v6):** cadastro pelo usuário (ingredientes, porções, preparo, dieta, sem fritura, congelar); app começa sem receitas; sugestões "Dá para fazer" / "Quase lá" / "Falta muito" priorizando o que vence primeiro; "O que cozinhar com isto?"; o que falta vai para a lista; porções recalculam ingredientes; Fazer receita baixa do estoque (FIFO, motivo "receita"); favoritas; cardápio da semana; aba Dieta (só dieta, calorias, selo leve/sem fritura, marmitas); troca saudável na receita.
+
+**Etapa 6 — Backup, restauração e Excel (APK v7, final):** Ajustes → "Backup e sincronização" (Exportar, Importar, Excel, E-mail, Drive); exportar salva em Documentos via ponte com confirmação em 3 passos (existe, relê, valida conteúdo) antes de avisar sucesso; falha abre aviso honesto com Compartilhar/Copiar e dica de permissão — nunca aviso falso; nome `minha-despensa-backup-DD-MM-AAAA-HH-MM.json`; PIN fora do backup; importar valida, só acrescenta sem duplicar, conflito pelo `updatedAt` mais recente com aviso de quantos foram atualizados, duplicidade por nome pergunta antes de juntar; restauração integral testada; Excel .xlsx real com abas Compras/Estoque/Preços, números como números, datas como datas; lembrete mensal de backup (30 dias, 9h); sem sincronização automática com Drive na v1.
+
+## Testes realizados
+
+- **649 testes automatizados, todos passando** (`npm test`, exit 0): Etapa 1: 114 · Etapa 2: 129 · Etapa 3: 124 · Etapa 4: 69 · Etapa 5: 71 · Etapa 6: 142. Arquivos em `test/test-etapa1.js` a `test/test-etapa6.js`.
+- Cobertura inclui: volume (300 produtos, 1500 lotes, 500 movimentos), falha de gravação e dado corrompido, conversão de unidades (g→kg, ml→L), lotes/FIFO, comparação de preços (teste do café), fechamento (nota, extra, desconto, pagamento dividido), conflitos de backup e round-trip exportar→limpar→importar.
+- **Excel validado em programa real:** openpyxl (3 abas, datas como datetime, preços/quantidades como números) e LibreOffice headless (conversão para CSV conferida).
+- **Testado no código, NÃO testado no aparelho real (pendente):** instalação no celular de Marcio (instalar ao lado do app antigo, sem perder dados), barra de status visível, menu fixo ao rolar, deslize sem espaço branco, digital de verdade, notificações às 9h, e o teste que define o backup pronto (achar o arquivo em Documentos, importar de volta, repetir com a permissão negada). Nada disso foi declarado como testado — está pendente do teste dele no celular.
+
+## Decisões técnicas registradas
+
+1. **Pacote `com.marcioconcampos.minhadespensa2`:** o briefing pedia `com.marcioconcampos.minhadespensa`, mas esse é o id do app antigo; reutilizá-lo faria o novo SUBSTITUIR o antigo em vez de instalar AO LADO, como Marcio exigiu. A instalação inicial é ao lado dos dois apps atuais; "por cima" só vale para versões futuras do app novo.
+2. **PIN e digital incluídos:** o documento de arquitetura dizia que não entram sem pedido novo, mas a autorização de construção listava PIN/digital na Etapa 1 (como no irmão gêmeo antigo) — incluídos.
+3. **Inter embutida:** o MF só nomeia a fonte; no novo app ela é real (woff2 locais).
+4. **Backup à frente do MF:** confirmação em 3 passos e erro honesto (o MF 1.4.7 não confirma a gravação); Excel com botão funcionando (no MF a função existe sem botão).
+5. **Preservação:** Minhas Finanças e o Despensa antigo não foram tocados em nada (só leitura como referência); nenhum arquivo deles foi copiado como base.
+
+## Instruções de instalação
+
+1. Baixar o APK pelo Drive (link acima), abrir o arquivo e tocar em **Instalar**.
+2. O app instala AO LADO do Minhas Finanças e do Despensa antigo (pacote diferente, `...minhadespensa2`) — não substitui nenhum dos dois e não lê os dados deles.
+3. Na primeira abertura: começo guiado (3 telas) e opção de criar o PIN de 4 dígitos (opcional; a digital usa a mesma já cadastrada no celular).
+4. Atualizações futuras do app novo instalam por cima (mesmo pacote, mesma chave) sem perder dados.
+
+## Instruções de backup e restauração
+
+- **Exportar:** Ajustes → "Backup e sincronização" → Exportar backup. O arquivo `minha-despensa-backup-DD-MM-AAAA-HH-MM.json` é salvo na pasta **Documentos** do celular; o app só diz que salvou depois de conferir que o arquivo existe, foi relido e é válido. Se não conseguir salvar, aparece um aviso honesto com Compartilhar e Copiar backup.
+- **Restaurar:** Ajustes → "Backup e sincronização" → Importar backup → escolha o arquivo `.json` em Documentos. O app valida o arquivo, mostra o que será importado e só acrescenta o que não existe (sem duplicar). Se um registro existir com dados diferentes, prevalece o alterado mais recentemente e o app avisa quantos foram atualizados. Para restaurar tudo do zero (app vazio), confirme a restauração total.
+- **Excel:** Ajustes → "Backup e sincronização" → Exportar para Excel (abas Compras, Estoque e Preços). Serve só para consulta fora do app — quem restaura dados é o backup JSON.
+- **Lembrete:** se passar de 30 dias sem backup, o app avisa na tela e agenda notificação mensal às 9h.
+- **Sem sincronização automática com Drive na v1:** para guardar na nuvem, use Compartilhar (Drive ou Gmail) a partir do backup exportado.
+
+## Limitações conhecidas
+
+- Comportamento no aparelho real (tela, notificações, digital, backup com permissão negada) ainda não testado — depende do teste no celular de Marcio.
+- localStorage tem teto de poucos megabytes: para uso doméstico é folgado; se o histórico crescer perto do limite, o app avisa e sugere exportar e arquivar compras antigas.
+- Notificações locais podem atrasar em aparelhos que restringem apps em segundo plano; os avisos também aparecem na tela Início.
+- Avisos de depreciação no GitHub Actions (Node 20 / setup-java v4) — não afetam o build.

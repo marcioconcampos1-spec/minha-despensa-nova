@@ -3,7 +3,10 @@
    com data e hora; JSON completo com todos os dados e sem PIN/bloqueio;
    export com confirmação em 3 passos (ponte simulada: existe, relê,
    valida — e os 3 modos de falha); falha ao salvar NÃO mostra sucesso e
-   abre o aviso honesto com Compartilhar/Copiar; download por link dentro
+   abre o aviso honesto com passo+erro e Compartilhar/Copiar; gravação ok
+   com verificação falha abre o aviso distinto "salvo, mas não conferido"
+   (nunca sucesso falso, nunca "não consegui salvar"); sucesso no app
+   mostra SÓ o toast do MF, sem modal; download por link dentro
    do app nunca finge sucesso; importar válido (round-trip: exportar →
    limpar → importar → conferir item a item, sem duplicar); importar
    inválido (não-JSON, JSON quebrado, de outro app, versão mais nova)
@@ -105,7 +108,8 @@ function mockApp(window, opts) {
     saveCalls: 0,
     failSave: !!opts.failSave,
     failStat: !!opts.failStat,
-    failRead: opts.failRead || null, // 'garbage' | 'wrong-app' | null
+    failRead: opts.failRead || null, // 'garbage' | 'wrong-app' | 'error' | null
+    failReadUri: !!opts.failReadUri,
     permission: !!opts.permission,
   };
   window.__capSaveToDocuments = async (o) => {
@@ -120,6 +124,13 @@ function mockApp(window, opts) {
     return { ok: true, size: 10, uri: 'file:///Documents/' + o.name };
   };
   window.__capReadFromDocuments = async (o) => {
+    if (o && o.uri) {
+      if (bridge.failReadUri) return { ok: false, error: 'not found' };
+      const nm = String(o.uri).split('/').pop();
+      if (!files.has(nm)) return { ok: false, error: 'not found' };
+      return { ok: true, base64: files.get(nm) };
+    }
+    if (bridge.failRead === 'error') return { ok: false, error: 'read failed' };
     if (bridge.failRead === 'garbage') return { ok: true, base64: Buffer.from('isto não é json {{{').toString('base64') };
     if (bridge.failRead === 'wrong-app') {
       const wrong = JSON.stringify({ app: 'Outro App', schemaVersion: 1, categories: [], products: [], lists: [], stockLots: [], movements: [], purchases: [], priceHistory: [], recipes: [] });
@@ -200,9 +211,35 @@ function resultModalText(window) {
     check('export no app salva em Documentos', r.ok === true && r.mode === 'documents', JSON.stringify(r));
     check('arquivo existe no Documents simulado', bridge.files.size === 1 && [...bridge.files.keys()][0] === r.name);
     check('backup marcado como feito', !!md.db.settings.lastBackup);
-    check('modal diz Backup pronto', resultModalTitle(window) === 'Backup pronto');
-    check('modal mostra o nome do arquivo', resultModalText(window).indexOf(r.name) >= 0);
-    check('toast de sucesso', window.document.getElementById('toast').textContent.indexOf('Backup salvo em Documentos') >= 0);
+    check('sucesso NÃO abre modal (só toast)', window.document.getElementById('backupResultModal').classList.contains('open') === false);
+    check('toast exato do MF no sucesso', window.document.getElementById('toast').textContent === 'Backup salvo em Documentos: ' + r.name + '. Abra o app Arquivos para ver.', window.document.getElementById('toast').textContent);
+    bridge.restore();
+    window.close();
+  }
+  {
+    // stat falha (quirk do Android) mas a releitura por caminho confirma → sucesso.
+    const { window } = freshDom();
+    const md = window.__md;
+    seedData(md);
+    const bridge = mockApp(window, { failStat: true });
+    const r = await md.exportBackup();
+    check('stat falha mas releitura confirma: sucesso', r.ok === true && r.mode === 'documents', JSON.stringify(r));
+    check('stat falha mas releitura confirma: marcado como feito', !!md.db.settings.lastBackup);
+    check('stat falha mas releitura confirma: toast exato', window.document.getElementById('toast').textContent === 'Backup salvo em Documentos: ' + r.name + '. Abra o app Arquivos para ver.');
+    check('stat falha mas releitura confirma: sem modal', window.document.getElementById('backupResultModal').classList.contains('open') === false);
+    bridge.restore();
+    window.close();
+  }
+  {
+    // stat E releitura por caminho falham, mas a releitura pela URI confirma → sucesso.
+    const { window } = freshDom();
+    const md = window.__md;
+    seedData(md);
+    const bridge = mockApp(window, { failStat: true, failRead: 'error' });
+    const r = await md.exportBackup();
+    check('releitura pela URI confirma: sucesso', r.ok === true && r.mode === 'documents', JSON.stringify(r));
+    check('releitura pela URI confirma: marcado como feito', !!md.db.settings.lastBackup);
+    check('releitura pela URI confirma: toast exato', window.document.getElementById('toast').textContent === 'Backup salvo em Documentos: ' + r.name + '. Abra o app Arquivos para ver.');
     bridge.restore();
     window.close();
   }
@@ -216,8 +253,11 @@ function resultModalText(window) {
     const bridge = mockApp(window, { failSave: true });
     const r = await md.exportBackup();
     check('falha na gravação retorna erro', r.ok === false, JSON.stringify(r));
+    check('falha na gravação informa o passo', r.step === 'gravar', JSON.stringify(r));
     check('backup NÃO marcado como feito (gravação)', !md.db.settings.lastBackup);
     check('aviso honesto (gravação)', resultModalTitle(window) === 'Não consegui salvar em Documentos');
+    check('aviso mostra o passo (gravar)', resultModalText(window).indexOf('gravar') >= 0);
+    check('aviso mostra o erro da gravação', resultModalText(window).indexOf('write failed') >= 0);
     check('aviso oferece Compartilhar', resultModalText(window).indexOf('Compartilhar') >= 0);
     check('aviso oferece Copiar', resultModalText(window).indexOf('Copiar backup') >= 0);
     check('botão Compartilhar visível', window.document.getElementById('backupShareBtn').style.display !== 'none');
@@ -226,40 +266,55 @@ function resultModalText(window) {
     window.close();
   }
   {
-    // (b) gravação ok, mas o arquivo não existe na conferência (passo 1)
+    // (b) gravação ok, mas nem stat, nem leitura por caminho, nem leitura pela URI confirmam
     const { window } = freshDom();
     const md = window.__md;
     seedData(md);
-    const bridge = mockApp(window, { failStat: true });
+    const bridge = mockApp(window, { failStat: true, failRead: 'error', failReadUri: true });
     const r = await md.exportBackup();
-    check('falha no passo 1 (existe) retorna erro', r.ok === false && r.error === 'not-found', JSON.stringify(r));
-    check('backup NÃO marcado como feito (passo 1)', !md.db.settings.lastBackup);
-    check('aviso honesto (passo 1)', resultModalTitle(window) === 'Não consegui salvar em Documentos');
+    check('verificação toda falha retorna erro (não sucesso)', r.ok === false, JSON.stringify(r));
+    check('verificação toda falha: arquivo foi salvo', r.saved === true, JSON.stringify(r));
+    check('verificação toda falha informa o passo', r.step === 'conferir-existe', JSON.stringify(r));
+    check('backup NÃO marcado como feito (nada confirmado)', !md.db.settings.lastBackup);
+    check('aviso distinto: salvo, mas não conferido', resultModalTitle(window) === 'Backup salvo, mas não consegui conferir');
+    check('aviso distinto NÃO diz "não consegui salvar"', resultModalText(window).indexOf('Não consegui salvar') < 0 && resultModalTitle(window).indexOf('Não consegui salvar') < 0);
+    check('aviso distinto mostra o passo', resultModalText(window).indexOf('conferir-existe') >= 0);
+    check('aviso distinto oferece Compartilhar', resultModalText(window).indexOf('Compartilhar') >= 0);
+    check('aviso distinto oferece Copiar', resultModalText(window).indexOf('Copiar backup') >= 0);
+    check('botão Compartilhar visível (não conferido)', window.document.getElementById('backupShareBtn').style.display !== 'none');
+    check('botão Copiar visível (não conferido)', window.document.getElementById('backupCopyBtn').style.display !== 'none');
     bridge.restore();
     window.close();
   }
   {
-    // (c) relê lixo (passo 2/3: JSON inválido)
+    // (c) relê lixo (passo 2/3: JSON inválido) — stat confirmou, então marca como feito
     const { window } = freshDom();
     const md = window.__md;
     seedData(md);
     const bridge = mockApp(window, { failRead: 'garbage' });
     const r = await md.exportBackup();
-    check('falha na releitura/validação retorna erro', r.ok === false, JSON.stringify(r));
-    check('backup NÃO marcado como feito (releitura)', !md.db.settings.lastBackup);
-    check('aviso honesto (releitura)', resultModalTitle(window) === 'Não consegui salvar em Documentos');
+    check('falha na releitura/validação retorna erro (não sucesso)', r.ok === false, JSON.stringify(r));
+    check('releitura inválida: arquivo foi salvo', r.saved === true, JSON.stringify(r));
+    check('releitura inválida informa o passo', r.step === 'conferir-conteudo', JSON.stringify(r));
+    check('releitura inválida: marcado (stat confirmou size>0)', !!md.db.settings.lastBackup);
+    check('aviso distinto (releitura)', resultModalTitle(window) === 'Backup salvo, mas não consegui conferir');
+    check('aviso distinto (releitura) NÃO diz "não consegui salvar"', resultModalText(window).indexOf('Não consegui salvar') < 0);
+    check('aviso distinto (releitura) mostra o erro', resultModalText(window).indexOf('invalid-json') >= 0);
     bridge.restore();
     window.close();
   }
   {
-    // (d) relê conteúdo de outro app (passo 3: validação)
+    // (d) relê conteúdo de outro app (passo 3: validação) — stat confirmou, então marca como feito
     const { window } = freshDom();
     const md = window.__md;
     seedData(md);
     const bridge = mockApp(window, { failRead: 'wrong-app' });
     const r = await md.exportBackup();
-    check('conteúdo inválido na validação retorna erro', r.ok === false, JSON.stringify(r));
-    check('backup NÃO marcado como feito (validação)', !md.db.settings.lastBackup);
+    check('conteúdo inválido na validação retorna erro (não sucesso)', r.ok === false, JSON.stringify(r));
+    check('conteúdo inválido: arquivo foi salvo', r.saved === true, JSON.stringify(r));
+    check('conteúdo inválido informa o passo', r.step === 'conferir-conteudo', JSON.stringify(r));
+    check('conteúdo inválido: marcado (stat confirmou size>0)', !!md.db.settings.lastBackup);
+    check('aviso distinto (validação)', resultModalTitle(window) === 'Backup salvo, mas não consegui conferir');
     bridge.restore();
     window.close();
   }
@@ -271,7 +326,9 @@ function resultModalText(window) {
     const bridge = mockApp(window, { failSave: true, permission: true });
     const r = await md.exportBackup();
     check('falha por permissão retorna erro', r.ok === false && r.permission === true, JSON.stringify(r));
+    check('falha por permissão informa o passo', r.step === 'gravar', JSON.stringify(r));
     check('aviso explica o caminho das permissões', resultModalText(window).indexOf('Configurações do celular > Apps > Minha Despensa > Permissões') >= 0);
+    check('aviso de permissão mostra o erro', resultModalText(window).indexOf('Permission denied') >= 0);
     bridge.restore();
     window.close();
   }
@@ -515,6 +572,48 @@ function resultModalText(window) {
     window.close();
   }
 
+  console.log('== Excel no app: salvo, não conferido e falha de gravação ==');
+  {
+    const { window } = freshDom();
+    const md = window.__md;
+    seedData(md);
+    const bridge = mockApp(window);
+    const xr = await md.exportExcel();
+    check('exportar Excel no app salva em Documentos', xr.ok === true && xr.mode === 'documents', JSON.stringify(xr));
+    check('Excel no app: toast exato', window.document.getElementById('toast').textContent === 'Excel salvo em Documentos: ' + xr.name + '. Abra o app Arquivos para ver.', window.document.getElementById('toast').textContent);
+    check('Excel no app: sucesso NÃO abre modal', window.document.getElementById('backupResultModal').classList.contains('open') === false);
+    check('Excel no app não marca lastBackup', md.db.settings.lastBackup === null || md.db.settings.lastBackup === undefined);
+    bridge.restore();
+    window.close();
+  }
+  {
+    const { window } = freshDom();
+    const md = window.__md;
+    seedData(md);
+    const bridge = mockApp(window, { failStat: true });
+    const xr = await md.exportExcel();
+    check('Excel salvo mas não conferido retorna erro (não sucesso)', xr.ok === false, JSON.stringify(xr));
+    check('Excel não conferido: arquivo foi salvo', xr.saved === true, JSON.stringify(xr));
+    check('Excel não conferido: passo informado', xr.step === 'conferir-existe', JSON.stringify(xr));
+    check('Excel não conferido: aviso distinto', resultModalTitle(window) === 'Backup salvo, mas não consegui conferir');
+    check('Excel não conferido: aviso NÃO diz "não consegui salvar"', resultModalText(window).indexOf('Não consegui salvar') < 0);
+    bridge.restore();
+    window.close();
+  }
+  {
+    const { window } = freshDom();
+    const md = window.__md;
+    seedData(md);
+    const bridge = mockApp(window, { failSave: true });
+    const xr = await md.exportExcel();
+    check('Excel com gravação falha retorna erro', xr.ok === false, JSON.stringify(xr));
+    check('Excel com gravação falha informa o passo', xr.step === 'gravar', JSON.stringify(xr));
+    check('Excel com gravação falha: aviso de falha', resultModalTitle(window) === 'Não consegui salvar em Documentos');
+    check('Excel com gravação falha: aviso mostra o erro', resultModalText(window).indexOf('write failed') >= 0);
+    bridge.restore();
+    window.close();
+  }
+
   console.log('== Compartilhar marca backup feito; cancelar não marca ==');
   {
     const { window } = freshDom();
@@ -522,8 +621,8 @@ function resultModalText(window) {
     seedData(md);
     const bridge = mockApp(window);
     window.__capShareFile = async () => ({ ok: true, shared: true });
-    const r = await md.sendBackupByEmail();
-    check('enviar por e-mail com sucesso', r.ok === true && r.shared === true, JSON.stringify(r));
+    const r = await md.syncBackup();
+    check('sincronizar com sucesso', r.ok === true && r.shared === true, JSON.stringify(r));
     check('compartilhar marca backup feito', !!md.db.settings.lastBackup);
     bridge.restore();
     window.close();
@@ -534,7 +633,7 @@ function resultModalText(window) {
     seedData(md);
     const bridge = mockApp(window);
     window.__capShareFile = async () => ({ ok: false, cancelled: true });
-    const r = await md.saveBackupToDrive();
+    const r = await md.syncBackup();
     check('cancelar retorna cancelado', r.ok === false && r.cancelled === true, JSON.stringify(r));
     check('cancelar NÃO marca backup feito', !md.db.settings.lastBackup);
     check('aviso de cancelamento', window.document.getElementById('toast').textContent.indexOf('Compartilhamento cancelado. Nenhuma cópia foi enviada.') >= 0);
@@ -566,7 +665,19 @@ function resultModalText(window) {
     md.page = 'ajustes';
     const htmlAjustes = md.renderAjustes();
     check('seção Backup e sincronização em Ajustes', htmlAjustes.indexOf('Backup e sincronização') >= 0);
-    check('5 botões funcionais na seção', ['Exportar backup', 'Importar backup', 'Exportar para Excel', 'Enviar por e-mail', 'Salvar no Google Drive'].every((t) => htmlAjustes.indexOf(t) >= 0));
+    check('botão grande laranja Sincronizar com Google Drive (primário)', htmlAjustes.indexOf('<button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button>') >= 0);
+    check('Exportar e Importar na mesma linha flex', (() => {
+      const flexIdx = htmlAjustes.indexOf('<div style="display:flex;gap:8px;flex-wrap:wrap');
+      if (flexIdx < 0) return false;
+      const expIdx = htmlAjustes.indexOf('Exportar backup', flexIdx);
+      const impIdx = htmlAjustes.indexOf('Importar backup', flexIdx);
+      const closeIdx = htmlAjustes.indexOf('</div>', flexIdx);
+      return expIdx > flexIdx && impIdx > expIdx && closeIdx > impIdx;
+    })());
+    check('botão Exportar para Excel (secundário)', htmlAjustes.indexOf('onclick="exportExcel()">📊 Exportar para Excel</button>') >= 0);
+    check('Saiba mais (details) na seção', htmlAjustes.indexOf('<details><summary>Saiba mais</summary>') >= 0);
+    check('sem botão separado Enviar por e-mail', htmlAjustes.indexOf('Enviar por e-mail') < 0);
+    check('sem botão separado Salvar no Google Drive', htmlAjustes.indexOf('Salvar no Google Drive') < 0);
     check('nota do destino em Documentos', htmlAjustes.indexOf('minha-despensa-backup-DD-MM-AAAA-HH-MM.json') >= 0);
     check('linha do último backup', htmlAjustes.indexOf('Último backup:') >= 0);
     check('aviso de backup vencido em Ajustes', htmlAjustes.indexOf('dias desde o seu último backup') >= 0);
@@ -587,7 +698,7 @@ function resultModalText(window) {
     check('__capPlugins no HTML', HTML.indexOf('__capPlugins') >= 0);
     check('__isCapacitorApp no HTML', HTML.indexOf('__isCapacitorApp') >= 0);
     check('__blobToBase64 no HTML', HTML.indexOf('__blobToBase64') >= 0);
-    check('versão final v7 no rodapé', HTML.indexOf('Versão 1.0.0 (v7)') >= 0);
+    check('versão final v8 no rodapé', HTML.indexOf('Versão 1.0.1 (v8)') >= 0);
     const { window } = freshDom();
     check('ponte exposta em runtime', typeof window.__capSaveToDocuments === 'function' && typeof window.__capShareFile === 'function' && typeof window.__isCapacitorApp === 'function' && typeof window.__blobToBase64 === 'function');
     window.close();

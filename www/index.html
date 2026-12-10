@@ -186,7 +186,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 1.0.0 (v7)</p>
+<p class="footer">Minha Despensa • Versão 1.0.1 (v8)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -214,7 +214,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='1.0.0';
+var APP_VERSION='1.0.1';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -3557,7 +3557,7 @@ function renderAjustes(){
       ?'<button class="btn secondary" type="button" onclick="openPinModal(\'change\')">Trocar PIN</button><button class="btn secondary" type="button" onclick="toggleLockBiometric()">'+(lock.lockBiometric?'Desligar digital':'Ligar digital')+'</button><button class="btn secondary" type="button" onclick="openPinModal(\'disable\')">Desligar bloqueio</button>'
       :'<button class="btn" type="button" onclick="openPinModal(\'setup\')">Ligar bloqueio com PIN</button>')
     +'</div></section>'
-  +'<section class="panel"><h3>💾 Backup e sincronização</h3><p class="sub">Guarde uma cópia dos seus dados para recuperar tudo neste ou em outro celular.</p><p class="sub" style="margin-top:8px">📅 '+esc(lastBackupText())+'</p>'+backupReminderHtml()+'<div class="actions" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" type="button" onclick="exportBackup()">⬇️ Exportar backup</button><label for="backupFileInput" class="btn secondary" style="cursor:pointer">⬆️ Importar backup</label><button class="btn secondary" type="button" onclick="exportExcel()">📊 Exportar para Excel</button><button class="btn secondary" type="button" onclick="sendBackupByEmail()">✉️ Enviar por e-mail</button><button class="btn secondary" type="button" onclick="saveBackupToDrive()">☁️ Salvar no Google Drive</button></div><input type="file" id="backupFileInput" class="file-input-hidden" accept=".json,application/json" onchange="handleBackupFile(event)"><p class="sub" style="margin-top:12px">Fica em Documentos &gt; minha-despensa-backup-DD-MM-AAAA-HH-MM.json. Para recuperar, toque em Importar backup e escolha esse arquivo.</p><p class="sub">O Excel é só para consulta fora do app — quem restaura dados é o JSON. Sem sincronização automática com o Google Drive na v1: o backup manual em Documentos, com lembrete, é a base.</p></section>'
+  +'<section class="panel"><h3>💾 Backup e sincronização</h3><p class="sub">Guarde uma cópia dos seus dados para recuperar tudo neste ou em outro celular.</p><p class="sub" style="margin-top:8px">📅 '+esc(lastBackupText())+'</p>'+backupReminderHtml()+'<div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" type="button" onclick="exportBackup()">⬇️ Exportar backup</button><label for="backupFileInput" class="btn secondary" style="cursor:pointer">⬆️ Importar backup</label></div><input type="file" id="backupFileInput" class="file-input-hidden" accept=".json,application/json" onchange="handleBackupFile(event)"><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn secondary" type="button" onclick="exportExcel()">📊 Exportar para Excel</button></div><p class="sub" style="margin-top:12px">Fica em Documentos &gt; minha-despensa-backup-DD-MM-AAAA-HH-MM.json. Para recuperar, toque em Importar backup e escolha esse arquivo.</p><details><summary>Saiba mais</summary><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p><p class="sub">Sem sincronização automática com o Google Drive na v1: o backup manual em Documentos, com lembrete, é a base. O botão “Sincronizar com Google Drive” abre a folha de compartilhamento do celular — lá você escolhe Google Drive ou Gmail.</p><p class="sub">A importação só acrescenta sem duplicar: registros com o mesmo identificador não entram duas vezes. Em caso de conflito, prevalece o mais recente, com aviso de quantos foram atualizados.</p></details></section>'
   +'<section class="panel" style="border-color:var(--red)"><h3 style="color:var(--red)">⚠️ Zona de perigo</h3><p class="sub">Apagar todos os dados deste aparelho: listas, estoque, preços, receitas e ajustes. Não dá para desfazer.</p><div class="actions" style="justify-content:flex-start"><button class="btn danger" type="button" onclick="askClearAllData()">Apagar todos os dados</button></div></section>';
 }
 function saveOwnerName(){
@@ -3730,7 +3730,7 @@ window.__capSaveToDocuments=async function(opts){
   var FS=capFilesystem();
   if(!FS||!FS.writeFile)return {ok:false,error:'no-filesystem'};
   try{
-    var res=await FS.writeFile({path:opts.name,data:opts.base64,directory:'DOCUMENTS',recursive:true});
+    var res=await FS.writeFile({path:opts.name,data:opts.base64,directory:'DOCUMENTS'});
     return {ok:true,uri:res&&res.uri?res.uri:null};
   }catch(e){return {ok:false,error:String(e&&e.message||e),permission:isPermissionError(e)};}
 };
@@ -3748,7 +3748,9 @@ window.__capReadFromDocuments=async function(opts){
   var FS=capFilesystem();
   if(!FS||!FS.readFile)return {ok:false,error:'no-filesystem'};
   try{
-    var rd=await FS.readFile({path:opts.name,directory:'DOCUMENTS'});
+    var rd;
+    if(opts.uri)rd=await FS.readFile({path:opts.uri});
+    else rd=await FS.readFile({path:opts.name,directory:'DOCUMENTS'});
     return {ok:true,base64:rd&&rd.data?rd.data:''};
   }catch(e){return {ok:false,error:String(e&&e.message||e),permission:isPermissionError(e)};}
 };
@@ -3911,40 +3913,68 @@ async function saveFileToDocuments(name,base64,mimeType){
     }
     var FS=capFilesystem();
     if(!FS||!FS.writeFile)return {ok:false,error:'no-bridge'};
-    var res=await FS.writeFile({path:name,data:base64,directory:'DOCUMENTS',recursive:true});
+    var res=await FS.writeFile({path:name,data:base64,directory:'DOCUMENTS'});
     return {ok:true,uri:res&&res.uri};
   }catch(e){return {ok:false,error:String(e&&e.message||e),permission:isPermissionError(e)};}
 }
-async function verifyBackupInDocuments(name,json){
-  var exists=false,readText=null;
+/* --- Conferência do backup em Documentos, com diagnóstico do passo exato.
+   Ordem: (a) stat por caminho; (b) se stat falhar, readFile por caminho;
+   (c) se ambos falharem, readFile pela URI devolvida na gravação.
+   Nunca declara a causa sem evidência: cada falha devolve o passo
+   ('conferir-existe' | 'conferir-ler' | 'conferir-conteudo') e o erro
+   original, para o modal de falha mostrar onde travou no aparelho.
+   statConfirmed só é true quando o stat confirmou existência com size>0. */
+async function verifyBackupInDocuments(name,json,uri){
+  var steps={exists:false,readable:false,valid:false};
+  var statErr=null,statSize=null,statConfirmed=false,readText=null,readErr=null;
+  function readViaBridge(opts){
+    if(window.__capReadFromDocuments)return window.__capReadFromDocuments(opts);
+    var FS=capFilesystem();
+    if(!FS||!FS.readFile)return Promise.resolve({ok:false,error:'no-filesystem'});
+    if(opts&&opts.uri)return FS.readFile({path:opts.uri}).then(function(rd){return {ok:true,base64:rd&&rd.data?rd.data:''};});
+    return FS.readFile({path:name,directory:'DOCUMENTS'}).then(function(rd){return {ok:true,base64:rd&&rd.data?rd.data:''};});
+  }
+  function statViaBridge(){
+    if(window.__capStatDocuments)return window.__capStatDocuments({name:name});
+    var FS=capFilesystem();
+    if(!FS||!FS.stat)return Promise.resolve({ok:false,error:'no-filesystem'});
+    return FS.stat({path:name,directory:'DOCUMENTS'}).then(function(st){return {ok:true,size:st&&st.size!=null?st.size:null,uri:st&&st.uri?st.uri:null};});
+  }
   try{
-    if(window.__capStatDocuments){
-      var s=await window.__capStatDocuments({name:name});
-      exists=!!(s&&s.ok);
-    }else{
-      var FS=capFilesystem();
-      if(FS&&FS.stat){var st=await FS.stat({path:name,directory:'DOCUMENTS'});exists=!!st;}
-    }
-  }catch(e){exists=false;}
-  if(!exists)return {ok:false,error:'not-found',steps:{exists:false,readable:false,valid:false}};
+    var s=await statViaBridge();
+    if(s&&s.ok){steps.exists=true;statSize=(s.size!=null?s.size:null);statConfirmed=(statSize==null?true:statSize>0);}
+    else statErr=(s&&s.error)||'not-found';
+  }catch(e){statErr=String(e&&e.message||e);}
   try{
-    if(window.__capReadFromDocuments){
-      var r=await window.__capReadFromDocuments({name:name});
-      if(r&&r.ok)readText=base64ToText(r.base64!=null?r.base64:r.data);
-    }else{
-      var FS2=capFilesystem();
-      if(FS2&&FS2.readFile){var rd=await FS2.readFile({path:name,directory:'DOCUMENTS'});readText=base64ToText(rd.data||'');}
-    }
-  }catch(e){readText=null;}
-  if(readText==null)return {ok:false,error:'read-failed',steps:{exists:true,readable:false,valid:false}};
+    var r=await readViaBridge({name:name});
+    if(r&&r.ok){
+      var t=base64ToText(r.base64!=null?r.base64:(r.data||''));
+      if(t!=null){readText=t;steps.exists=true;steps.readable=true;}
+      else readErr='read-failed';
+    }else readErr=(r&&r.error)||'read-failed';
+  }catch(e){readErr=String(e&&e.message||e);}
+  if(readText==null&&uri){
+    try{
+      var ru=await readViaBridge({name:name,uri:uri});
+      if(ru&&ru.ok){
+        var tu=base64ToText(ru.base64!=null?ru.base64:(ru.data||''));
+        if(tu!=null){readText=tu;steps.exists=true;steps.readable=true;}
+        else if(!readErr)readErr='read-failed';
+      }else if(!readErr)readErr=(ru&&ru.error)||'read-failed';
+    }catch(e){if(!readErr)readErr=String(e&&e.message||e);}
+  }
+  if(readText==null){
+    if(!steps.exists)return {ok:false,error:statErr||readErr||'not-found',step:'conferir-existe',steps:steps,size:statSize,statConfirmed:statConfirmed};
+    return {ok:false,error:readErr||'read-failed',step:'conferir-ler',steps:steps,size:statSize,statConfirmed:statConfirmed};
+  }
   var parsed=null;
-  try{parsed=JSON.parse(readText);}catch(e){return {ok:false,error:'invalid-json',steps:{exists:true,readable:true,valid:false}};}
+  try{parsed=JSON.parse(readText);}catch(e){return {ok:false,error:'invalid-json',step:'conferir-conteudo',steps:{exists:true,readable:true,valid:false},size:statSize,statConfirmed:statConfirmed};}
   var v=validateBackupData(parsed);
-  if(!v.ok)return {ok:false,error:v.error,steps:{exists:true,readable:true,valid:false}};
+  if(!v.ok)return {ok:false,error:v.error,step:'conferir-conteudo',steps:{exists:true,readable:true,valid:false},size:statSize,statConfirmed:statConfirmed};
   var expected=null;
   try{expected=JSON.parse(json);}catch(e){}
-  if(!expected||JSON.stringify(parsed)!==JSON.stringify(expected))return {ok:false,error:'content-mismatch',steps:{exists:true,readable:true,valid:false}};
-  return {ok:true,steps:{exists:true,readable:true,valid:true}};
+  if(!expected||JSON.stringify(parsed)!==JSON.stringify(expected))return {ok:false,error:'content-mismatch',step:'conferir-conteudo',steps:{exists:true,readable:true,valid:false},size:statSize,statConfirmed:statConfirmed};
+  return {ok:true,error:null,step:null,steps:{exists:true,readable:true,valid:true},size:statSize,statConfirmed:statConfirmed};
 }
 
 /* --- Modal de resultado (Copiar / Compartilhar / Baixar novamente) --- */
@@ -3976,14 +4006,36 @@ function closeBackupResult(){
 function showBackupSaveFailed(info,kind){
   var perm=!!(info&&info.permission);
   var what=kind==='excel'?'o Excel':'o backup';
+  var errMsg=(info&&info.error)?String(info.error):'';
   var html='<p>Não consegui salvar '+what+' em Documentos.</p>'
+    +(errMsg?'<p class="sub" style="margin-top:8px">Falhou ao gravar: '+esc(errMsg)+'</p>':'')
     +(perm?'<p class="sub" style="margin-top:8px">Parece falta de permissão de arquivos. Libere em: <b>'+esc(BACKUP_PERMISSION_PATH)+'</b> e tente de novo.</p>':'<p class="sub" style="margin-top:8px">Nada foi marcado como feito — seus dados continuam no app.</p>')
     +'<p class="sub" style="margin-top:8px">Você ainda pode guardar '+what+' por Compartilhar'+(kind==='excel'?'':' ou Copiar backup')+' abaixo.</p>';
   showBackupResult('Não consegui salvar em Documentos',html,kind==='excel'?'':(lastResultFile&&lastResultFile.json?lastResultFile.json:''),{hideDownload:true,hideCopy:kind==='excel'});
 }
+/* --- Salvo, mas não conferido: a gravação devolveu URI, mas a
+   releitura/comparação falhou (ou nem o stat confirmou o arquivo).
+   Modal distinto do "não consegui salvar": não é sucesso nem falha
+   de gravação — pede para conferir no app Arquivos. O backup só é
+   marcado como feito quando o stat confirmou existência com size>0. */
+function showBackupSavedNotVerified(info,kind){
+  var what=kind==='excel'?'o Excel':'o backup';
+  var step=(info&&info.step)||'conferir';
+  var errMsg=(info&&info.error)?String(info.error):'';
+  var marked=!!(info&&info.marked);
+  var fileName=lastResultFile&&lastResultFile.name?lastResultFile.name:'';
+  var html='<p>O '+what+' foi salvo em Documentos, mas não consegui conferir o conteúdo de volta.</p>'
+    +'<p class="sub" style="margin-top:8px">Confira no app Arquivos se o arquivo está lá'+(fileName?': <b>'+esc(fileName)+'</b>':'')+'.</p>'
+    +'<p class="sub" style="margin-top:8px">Falhou ao conferir ('+esc(step)+')'+(errMsg?': '+esc(errMsg):'')+'.</p>'
+    +(marked?'<p class="sub" style="margin-top:8px">Como o arquivo existe, marquei este backup como feito.</p>':'<p class="sub" style="margin-top:8px">Como não consegui confirmar que o arquivo existe, nada foi marcado como feito.</p>')
+    +'<p class="sub" style="margin-top:8px">Você ainda pode guardar '+what+' por Compartilhar'+(kind==='excel'?'':' ou Copiar backup')+' abaixo.</p>';
+  showBackupResult('Backup salvo, mas não consegui conferir',html,kind==='excel'?'':(lastResultFile&&lastResultFile.json?lastResultFile.json:''),{hideDownload:true,hideCopy:kind==='excel'});
+}
 function showExcelSaveFailed(info){
   var perm=!!(info&&info.permission);
+  var errMsg=(info&&info.error)?String(info.error):'';
   var html='<p>Não consegui salvar o Excel em Documentos.</p>'
+    +(errMsg?'<p class="sub" style="margin-top:8px">Falhou ao gravar: '+esc(errMsg)+'</p>':'')
     +(perm?'<p class="sub" style="margin-top:8px">Parece falta de permissão de arquivos. Libere em: <b>'+esc(BACKUP_PERMISSION_PATH)+'</b> e tente de novo.</p>':'<p class="sub" style="margin-top:8px">O arquivo não foi salvo — nada foi marcado como feito.</p>')
     +'<p class="sub" style="margin-top:8px">Você ainda pode guardar o Excel por Compartilhar ou Baixar novamente abaixo.</p>';
   showBackupResult('Não consegui salvar em Documentos',html,'',{hideCopy:true});
@@ -4076,14 +4128,19 @@ async function exportBackup(){
   try{file=buildBackupFile();}catch(e){showToast('Não consegui gerar o backup. Tente de novo.');return {ok:false,error:'build-failed'};}
   if(isCapacitorApp()){
     var saved=await saveFileToDocuments(file.name,textToBase64(file.json),'application/json');
-    if(!saved.ok){showBackupSaveFailed(saved,'backup');return {ok:false,error:saved.error||'save-failed',permission:!!saved.permission};}
-    var ver=await verifyBackupInDocuments(file.name,file.json);
-    if(!ver.ok){showBackupSaveFailed(ver,'backup');return {ok:false,error:ver.error||'verify-failed',steps:ver.steps};}
-    markBackupDone();
-    showBackupResult('Backup pronto','<p class="sub">Backup salvo em Documentos: <b>'+esc(file.name)+'</b></p><p class="sub" style="margin-top:8px">Para recuperar, toque em Importar backup e escolha esse arquivo.</p>',file.json);
-    showToast('Backup salvo em Documentos.');
+    if(!saved.ok){showBackupSaveFailed({error:saved.error||'save-failed',permission:!!saved.permission,step:'gravar'},'backup');return {ok:false,error:saved.error||'save-failed',step:'gravar',permission:!!saved.permission};}
+    var ver=await verifyBackupInDocuments(file.name,file.json,saved.uri);
+    if(ver.ok){
+      markBackupDone();
+      showToast('Backup salvo em Documentos: '+file.name+'. Abra o app Arquivos para ver.');
+      if(page==='ajustes'){try{render();}catch(e){}}
+      return {ok:true,mode:'documents',name:file.name};
+    }
+    var marked=!!ver.statConfirmed;
+    if(marked)markBackupDone();
+    showBackupSavedNotVerified({error:ver.error,step:ver.step,marked:marked},'backup');
     if(page==='ajustes'){try{render();}catch(e){}}
-    return {ok:true,mode:'documents',name:file.name};
+    return {ok:false,error:ver.error||'verify-failed',step:ver.step,steps:ver.steps,saved:true,verified:false,marked:marked,mode:'documents',name:file.name};
   }
   var ok=downloadBlob(file.blob,file.name);
   if(ok){
@@ -4113,8 +4170,10 @@ async function shareBackupFile(dest){
   showToast('Não foi possível compartilhar. Tente Exportar backup e envie o arquivo pela pasta Documentos.');
   return {ok:false,error:r.error||'share-failed'};
 }
-function sendBackupByEmail(){return shareBackupFile('email');}
-function saveBackupToDrive(){return shareBackupFile('drive');}
+/* --- Sincronizar: um só botão abre a folha de compartilhamento do
+   Android com o mesmo JSON do backup; o usuário escolhe Google Drive
+   ou Gmail. Cancelar não marca backup feito. */
+function syncBackup(){return shareBackupFile('drive');}
 
 /* --- Importar backup --- */
 var COUNT_LABELS={products:'Produtos',lists:'Listas',stockLots:'Lotes de estoque',movements:'Movimentações',purchases:'Compras',priceHistory:'Preços',recipes:'Receitas',categories:'Categorias'};
@@ -4527,12 +4586,17 @@ async function exportExcel(){
   lastExcelBlob=blob;lastExcelName=name;
   if(isCapacitorApp()){
     var saved=await saveFileToDocuments(name,bytesToBase64(bytes),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    if(!saved.ok){showExcelSaveFailed(saved);return {ok:false,error:saved.error||'save-failed',permission:!!saved.permission};}
-    var st=null;
-    try{st=window.__capStatDocuments?await window.__capStatDocuments({name:name}):null;}catch(e){st=null;}
-    if(!st||!st.ok){showExcelSaveFailed({error:'not-found'});return {ok:false,error:'verify-failed'};}
-    showBackupResult('Excel pronto','<p class="sub">Arquivo: <b>'+esc(name)+'</b></p><p class="sub" style="margin-top:8px">O Excel foi salvo em Documentos, com as abas Compras, Estoque e Preços.</p><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p>',null,{hideCopy:true});
-    showToast('Excel salvo em Documentos.');
+    if(!saved.ok){showExcelSaveFailed({error:saved.error||'save-failed',permission:!!saved.permission,step:'gravar'});return {ok:false,error:saved.error||'save-failed',step:'gravar',permission:!!saved.permission};}
+    var confirmed=false,statErr=null;
+    try{
+      var st=null;
+      if(window.__capStatDocuments)st=await window.__capStatDocuments({name:name});
+      else{var FSx=capFilesystem();if(FSx&&FSx.stat){var sx=await FSx.stat({path:name,directory:'DOCUMENTS'});st={ok:true,size:sx&&sx.size!=null?sx.size:null};}else{st={ok:false,error:'no-filesystem'};}}
+      confirmed=!!(st&&st.ok&&((st.size==null)||st.size>0));
+      if(!confirmed)statErr=(st&&st.error)||'not-found';
+    }catch(e){statErr=String(e&&e.message||e);}
+    if(!confirmed){showBackupSavedNotVerified({error:statErr||'not-found',step:'conferir-existe',marked:false},'excel');return {ok:false,error:statErr||'verify-failed',step:'conferir-existe',saved:true,verified:false,marked:false,mode:'documents',name:name};}
+    showToast('Excel salvo em Documentos: '+name+'. Abra o app Arquivos para ver.');
     return {ok:true,mode:'documents',name:name};
   }
   var ok=downloadBlob(blob,name);
@@ -4665,11 +4729,10 @@ window.__md={
   validateBackupData:validateBackupData,importErrorText:importErrorText,
   saveFileToDocuments:saveFileToDocuments,verifyBackupInDocuments:verifyBackupInDocuments,
   showBackupResult:showBackupResult,closeBackupResult:closeBackupResult,
-  showBackupSaveFailed:showBackupSaveFailed,downloadBlob:downloadBlob,
+  showBackupSaveFailed:showBackupSaveFailed,showBackupSavedNotVerified:showBackupSavedNotVerified,downloadBlob:downloadBlob,
   copyBackupText:copyBackupText,shareFileGeneric:shareFileGeneric,
   shareLastFile:shareLastFile,downloadLastFile:downloadLastFile,
-  exportBackup:exportBackup,shareBackupFile:shareBackupFile,
-  sendBackupByEmail:sendBackupByEmail,saveBackupToDrive:saveBackupToDrive,
+  exportBackup:exportBackup,shareBackupFile:shareBackupFile,syncBackup:syncBackup,
   countBackupItems:countBackupItems,findNameDuplicates:findNameDuplicates,
   previewImport:previewImport,showBackupConfirm:showBackupConfirm,
   closeBackupModal:closeBackupModal,importBackupText:importBackupText,
