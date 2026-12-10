@@ -81,6 +81,8 @@ console.log('== workflow: cap sync + verificação dentro do APK ==');
   const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
   check('workflow roda "npx cap sync android" depois do npm ci',
     wf.indexOf('npx cap sync android') > wf.indexOf('npm ci'));
+  check('workflow usa Node 24 (o CLI do Capacitor 9 exige >= 24)',
+    /node-version:\s*'24'/.test(wf));
   check('workflow verifica capacitor.plugins.json dentro do APK',
     wf.includes('assets/capacitor.plugins.json'));
   check('workflow verifica capacitor.config.json dentro do APK',
