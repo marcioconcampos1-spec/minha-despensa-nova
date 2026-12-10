@@ -1,3 +1,43 @@
+# Minha Despensa (novo) — Entrega v1.0.6 (login com Google funcionando)
+
+Data: 10/12/2026. O Client ID da Web do projeto no Google Cloud foi colocado no app: o botão "Sincronizar com Google Drive" agora entra com a conta Google de verdade, procura/cria a pasta "Minha Despensa" no Drive da pessoa e envia o backup JSON para dentro dela. Nada mais muda no app — é a v1.0.5 com o login ligado.
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v13.apk`
+- **Tamanho:** 3.383.919 bytes (~3,2 MB) · **MD5:** `7def1fd12885b7af49e8ee3879151694`
+- **Versão:** 1.0.6 · **versionCode:** 13 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v12), instala por cima da v1.0.5 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1ZkDPU5wZUhoYICjQn_5I8iz_rj5KaChE/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 48600766102 (workflow `build-apk.yml`, todos os passos verdes, incluindo a verificação dos plugins dentro do APK)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+
+## O que mudou (v1.0.6)
+
+1. **Client ID da Web configurado:** a constante `GOOGLE_CLIENT_ID` em `www/index.html` agora é `448045848545-fkrvh02oc2a92phrpp9c2nkqannd1n1v.apps.googleusercontent.com` — o cliente Web registrado como o Client ID Web do projeto "Minhas Financas" (ID charming-sky-517316-f1, número 448045848545, Drive API ativada). O botão "Sincronizar com Google Drive" não mostra mais "Google Drive ainda não configurado"; ele chama o login do Google com esse ID (`initialize({google:{webClientId, mode:'online'}})`) e segue o fluxo da v1.0.5 (login → busca/cria a pasta "Minha Despensa" → upload → confirmação).
+2. **O cliente Web duplicado NÃO foi usado:** existe um segundo cliente Web com o mesmo nome "Minhas Finanças Web" (448045848545-6m44in6p...). Ele não está no app (testado: 0 ocorrências no código e no APK) e nada foi apagado no Google Cloud — o duplicado pode ser apagado depois no console, se o Marcio quiser.
+3. **Cliente Android do Despensa já existia** (448045848545-8d2hg5iidrrkg9vce4v6cune77gq058d.apps.googleusercontent.com, pacote com.marcioconcampos.minhadespensa2, SHA-1 75:DB:7D:4C:2F:90:E8:46:CF:04:B5:1E:CE:03:07:03:67:A6:DC:6A — o mesmo SHA-1 da chave que assinou este APK, conferido com `apksigner verify`). Nada mudou nele.
+4. **Versão:** 1.0.6 / versionCode 13 (`package.json`, `android/app/build.gradle`, rodapé "Versão 1.0.6 (v13)" e `APP_VERSION`, que estava desatualizada em 1.0.4). O nome do artefato do workflow passou para `minha-despensa-nova-v1.0.6`.
+5. **O resto é igual à v1.0.5:** mesmo código do Drive, mesmos plugins, mesmo ícone do carrinho, Exportar/Importar/Excel/Compartilhar, digital e notificações — nada foi tocado neles.
+
+## Testes (v1.0.6)
+
+- **`npm test` passando 100% (exit 0):** Etapa 1: 114 · Etapa 2: 129 · Etapa 3: 124 · Etapa 4: 69 · Etapa 5: 71 · Etapa 6: 186 · Etapa 7 (Drive): 76 · Plugins: 30 · Ícone: 80 — total **879 checks "ok", 0 falhas**.
+- **Novo em `test/test-etapa7.js` (68 → 76 checks):** o Client ID configurado no código é exatamente o `fkrvh02o...` (o da Web do projeto); o duplicado `6m44in6p...` não aparece em lugar nenhum do app; e um sync completo com mock usando o ID real carregado do HTML (sem override) — o `initialize` recebe o ID real, o login é chamado, o sync termina em modo drive com o modal "Backup enviado ao Google Drive" e não cai no aviso de "ainda não configurado". O teste de "sem Client ID" continua existindo (com o ID forçado para vazio, o app explica o que falta sem tentar logar).
+- **`test/test-plugins.js` atualizado (29 → 30 checks):** agora exige versão 1.0.6/v13 e `APP_VERSION` 1.0.6, além dos 5 plugins. Os testes das etapas 1, 2 e 6 passaram a exigir o rodapé "Versão 1.0.6 (v13)".
+- **Verificação dentro do APK v13 (obrigatória, feita antes de entregar):** `aapt2 dump badging` = pacote `com.marcioconcampos.minhadespensa2`, versionCode 13, versionName 1.0.6, label "Minha Despensa"; `apksigner verify` OK (mesmo SHA-256 da v12; SHA-1 75:DB:7D:4C... = o do cliente Android do Despensa); `assets/capacitor.plugins.json` presente com os 5 plugins (Filesystem, LocalNotifications, Share, NativeBiometric, SocialLogin); `assets/capacitor.config.json` com SocialLogin só-Google; `assets/public/index.html` dentro do APK byte-idêntico ao `www/index.html`; o Client ID presente no app é o `fkrvh02o...` (1 ocorrência, na constante) e o duplicado tem 0 ocorrências; ícone do carrinho intacto — o foreground xxxhdpi (432x432) dentro do APK é pixel-idêntico ao do projeto (cor mais comum (181,221,157), o verde-claro do carrinho, cantos transparentes).
+- **Commit:** `daf88e4` (release v1.0.6).
+
+## O que Marcio deve testar no celular (v1.0.6)
+
+- **⚠️ O teste real no celular segue pendente.** Tudo acima foi testado com mocks e conferido dentro do APK; o login de verdade com a conta Google dele ainda não foi testado em nenhum aparelho.
+- **Como testar o login:** instalar a v1.0.6 por cima da v1.0.5 (não precisa desinstalar) → Ajustes → "Sincronizar com Google Drive" → entrar com a conta Google → conferir o modal "Backup enviado ao Google Drive" com o nome do arquivo e a pasta "Minha Despensa" → abrir o Drive no celular e conferir que a pasta "Minha Despensa" foi criada (se não existia) e que o arquivo está dentro dela → voltar ao app e conferir que Ajustes mostra "Conectado como <e-mail>" e a data do último envio → testar "Sair da conta Google" (pede confirmação e desconecta).
+- **O Gmail dele precisa estar na lista de usuários de teste do projeto** (marcioconcampos1@gmail.com já está nela, segundo a configuração do Google Cloud). Se entrar com outra conta que não esteja na lista, o Google recusa o login — isso é esperado enquanto o projeto estiver em modo de teste.
+- **Se o login falhar:** anotar a mensagem exata que aparece. As mais prováveis: "O Google recusou o login: a configuração do projeto (Client ID ou SHA-1) não confere" (Client ID da Web errado, ou o cliente Android com o pacote/SHA-1 do Despensa não confere) e "Não encontrei uma conta Google neste celular" (sem conta Google no aparelho).
+- **O resto continua igual à v1.0.5:** Exportar backup em Documentos, Importar backup, Excel, Compartilhar backup, notificações às 9h e digital — se algo disso falhar, anotar a mensagem exata.
+
+---
+
 # Minha Despensa (novo) — Entrega v1.0.5 (login com Google + envio ao Drive)
 
 Data: 10/12/2026. Conexão com o Google Drive autorizada pelo Marcio ("Sim, conecta o Drive"): o botão "Sincronizar com Google Drive" agora entra com a conta Google, procura/cria a pasta "Minha Despensa" no Drive da pessoa e envia o backup JSON para dentro dela.
