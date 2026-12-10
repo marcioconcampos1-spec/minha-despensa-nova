@@ -3,17 +3,652 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a0a0a">
 <title>Minha Despensa</title>
+<script>try{var _ls=null;try{_ls=JSON.parse(localStorage.getItem('minhaDespensa_v1')||'{}');}catch(_e){}var _th=(_ls&&_ls.settings&&_ls.settings.theme)||'padrao';if(['padrao','horta','feira','fresco'].indexOf(_th)<0)_th='padrao';var _h=document.documentElement;if(_h){if(_h.setAttribute)_h.setAttribute('data-theme',_th);else if(_h.dataset)_h.dataset.theme=_th;}}catch(_e2){}</script>
 <style>
-  body { font-family: sans-serif; background: #111; color: #f5f5f5; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
-  h1 { color: #ff7a1a; }
-  p { color: #ccc; }
-  .versao { margin-top: 24px; font-size: 0.85em; color: #888; }
+/* Fonte Inter EMBUTIDA (arquivos locais em fonts/ — funciona offline). */
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/inter-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url('fonts/inter-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/inter-latin-700-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:800;font-display:swap;src:url('fonts/inter-latin-800-normal.woff2') format('woff2')}
+/* TEMAS — as 4 paletas do Minhas Finanças, com os nomes da Despensa. */
+:root{--bg:#080808;--panel:#141414;--panel2:#1f1f1f;--text:#f7f2ea;--muted:#a39e96;--line:#2b2b2b;--accent:#ff7a1a;--accent2:#ffa14d;--accent-soft:#2a1a0d;--secondary:#f7f2ea;--green:#ff8c2e;--red:#ff6b5e;--shadow:0 14px 34px rgba(0,0,0,.55);--on-accent:#1a0e00;--accent-grad1:#ffa14d;--accent-grad2:#ff6a00;--glow:rgba(255,122,26,.14);--accent-border:rgba(255,122,26,.45);--accent-border-soft:rgba(255,122,26,.25);--btn-shadow:0 8px 20px rgba(255,122,26,.28);--card1:#171717;--card2:#121212;--hero1:#221407;--input-bg:#0f0f0f;--track-bg:#2a2a2a;--danger-bg:#3d1a1a;--danger-text:#ffdede;--notice-border:#5a3a1a;--notice-bg:#241708;--notice-text:#ffd9a8;--ok-bg:#1a2410;--ok-border:#3a5a1a;--ok-text:#c8f0a0;--toast-bg:rgba(20,16,12,.93);--toast-text:#f7f2ea;--toast-border:rgba(255,122,26,.55);--sidebar-mobile-bg:#161616;--invalid-bg:#2b0f0f;color-scheme:dark}
+html[data-theme="horta"]{--bg:#2E2E2E;--panel:#3A3A3A;--panel2:#454545;--text:#DADAD6;--muted:#A9A9A4;--line:#555550;--accent:#FE5B02;--accent2:#FF8A3D;--accent-soft:rgba(254,91,2,.18);--secondary:#DADAD6;--green:#7BC47F;--red:#FF7A6E;--shadow:0 14px 34px rgba(0,0,0,.45);--on-accent:#1A0E00;--accent-grad1:#FF7A33;--accent-grad2:#FE5B02;--glow:rgba(254,91,2,.16);--accent-border:rgba(254,91,2,.5);--accent-border-soft:rgba(254,91,2,.3);--btn-shadow:0 8px 20px rgba(254,91,2,.30);--card1:#383838;--card2:#2E2E2E;--hero1:#4A2A10;--input-bg:#262626;--track-bg:#4A4A44;--danger-bg:#4A1F1A;--danger-text:#FFD9D4;--notice-border:#7A4A1A;--notice-bg:#3D2A12;--notice-text:#FFD9A8;--ok-bg:#22301C;--ok-border:#4A7A3A;--ok-text:#C8F0A0;--toast-bg:rgba(30,24,18,.95);--toast-text:#F2EEE6;--toast-border:rgba(254,91,2,.55);--sidebar-mobile-bg:#333333;--invalid-bg:#3D1512;color-scheme:dark}
+html[data-theme="feira"]{--bg:#E3EFF4;--panel:#FFFFFF;--panel2:#F2F7F9;--text:#173F45;--muted:#52777D;--line:#C4D6DC;--accent:#F7B538;--accent2:#8A6100;--accent-soft:#FDF3D7;--secondary:#1D5C63;--green:#2E7D32;--red:#C62828;--shadow:0 14px 34px rgba(29,92,99,.14);--on-accent:#241A05;--accent-grad1:#FCCB5C;--accent-grad2:#F7B538;--glow:rgba(247,181,56,.20);--accent-border:rgba(247,181,56,.65);--accent-border-soft:rgba(247,181,56,.55);--btn-shadow:0 8px 20px rgba(247,181,56,.35);--card1:#FFFFFF;--card2:#F4F8FA;--hero1:#FDF3D7;--input-bg:#FFFFFF;--track-bg:#D5E3E8;--danger-bg:#FDECEA;--danger-text:#B3261E;--notice-border:#E8C87A;--notice-bg:#FDF6E0;--notice-text:#6B4E00;--ok-bg:#E6F2E6;--ok-border:#7FB069;--ok-text:#2E5B2E;--toast-bg:rgba(255,255,255,.97);--toast-text:#173F45;--toast-border:rgba(247,181,56,.7);--sidebar-mobile-bg:#FFFFFF;--invalid-bg:#FDECEA;color-scheme:light}
+html[data-theme="fresco"]{--bg:#F7F3EA;--panel:#FFFFFF;--panel2:#F5EFE2;--text:#26241F;--muted:#6E6A5E;--line:#DDD3BE;--accent:#FF7058;--accent2:#C93A26;--accent-soft:#FFE7E2;--secondary:#3049D8;--green:#2E7D32;--red:#C62828;--shadow:0 14px 34px rgba(48,73,216,.10);--on-accent:#2A0E08;--accent-grad1:#FF8A76;--accent-grad2:#FF7058;--glow:rgba(255,112,88,.16);--accent-border:rgba(255,112,88,.6);--accent-border-soft:rgba(255,112,88,.35);--btn-shadow:0 8px 20px rgba(255,112,88,.30);--card1:#FFFFFF;--card2:#FAF6EC;--hero1:#FFE7E2;--input-bg:#FFFFFF;--track-bg:#E7DFCC;--danger-bg:#FDECEA;--danger-text:#B3261E;--notice-border:#E8AFA4;--notice-bg:#FDEEEA;--notice-text:#7A2A1D;--ok-bg:#E6F2E6;--ok-border:#7FB069;--ok-text:#2E5B2E;--toast-bg:rgba(255,255,255,.97);--toast-text:#26241F;--toast-border:rgba(255,112,88,.6);--sidebar-mobile-bg:#FFFFFF;--invalid-bg:#FDECEA;color-scheme:light}
+*{box-sizing:border-box}
+html{background:var(--bg);overflow-x:clip;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--text);font:15px Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.45;padding-top:env(safe-area-inset-top,0px);overflow-x:clip;overscroll-behavior:none}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:420px;background:radial-gradient(900px 420px at 80% 0,var(--glow),transparent 60%);pointer-events:none;z-index:0}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.app{max-width:1180px;margin:auto;padding:22px 22px 28px;position:relative;z-index:1}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:48px;height:48px;border-radius:16px;background:linear-gradient(145deg,#1d7a3d,#14532d);display:grid;place-items:center;box-shadow:0 8px 22px rgba(20,83,45,.45);flex:none}
+.logo svg{width:34px;height:34px;display:block}
+h1{font-size:21px;margin:0;overflow-wrap:anywhere}
+header p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.header-actions{display:flex;gap:8px;align-items:center}
+.month{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:10px;border-radius:10px}
+.layout{display:grid;grid-template-columns:220px 1fr;gap:20px}
+.sidebar{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:12px;height:max-content;position:sticky;top:16px;z-index:10}
+.nav{width:100%;border:0;background:transparent;color:var(--muted);padding:12px 14px;border-radius:13px;text-align:left;margin:3px 0;display:flex;gap:11px;align-items:center;font-weight:600}
+.nav .ic{font-size:19px;line-height:1;width:26px;text-align:center;flex:none}
+.nav.active,.nav:hover{background:var(--accent-soft);color:var(--text)}
+.nav.active{box-shadow:inset 3px 0 var(--accent);color:var(--accent2)}
+main{min-width:0}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:3px 0 17px}
+.page-head h2{margin:0;font-size:23px;color:var(--secondary)}
+.page-head p{margin:5px 0 0;color:var(--muted);font-size:13px}
+.btn{border:0;background:linear-gradient(145deg,var(--accent-grad1),var(--accent-grad2));color:var(--on-accent);font-weight:800;padding:13px 17px;border-radius:14px;box-shadow:var(--btn-shadow);min-height:44px}
+.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line);box-shadow:none}
+.btn.danger{background:var(--danger-bg);color:var(--danger-text);box-shadow:none}
+.btn-big{display:block;width:100%;font-size:18px;padding:18px 20px;border-radius:16px;margin:0 0 15px}
+.card,.panel{background:linear-gradient(180deg,var(--card1),var(--card2));border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
+.card{min-width:0;overflow:hidden}
+.card.hero{border-color:var(--accent-border);background:linear-gradient(160deg,var(--hero1),var(--panel))}
+.panel{margin-bottom:14px}
+.panel h3{font-size:16px;margin:0 0 14px;color:var(--secondary)}
+.panel p{margin:0 0 10px}
+.panel p:last-child{margin-bottom:0}
+.sub{color:var(--muted);font-size:12px}
+.empty{color:var(--muted);text-align:center;padding:30px 12px}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.full{grid-column:1/-1}
+.field label{font-size:12px;color:var(--muted)}
+.field input,.field select,.field textarea{width:100%;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;outline:none}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.checkline{display:flex;gap:9px;align-items:flex-start;margin:12px 0;font-size:13px}
+.checkline input{width:18px;height:18px;margin-top:2px;flex:none}
+.modal{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;z-index:1000}
+.modal.open{display:flex}
+.dialog{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;max-height:90vh;overflow:auto}
+.dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.dialog-head h3{margin:0}
+.iconbtn{border:0;background:transparent;color:var(--muted);padding:8px;min-width:36px;min-height:36px}
+body.modal-open .sidebar{display:none!important}
+body.modal-open{overflow:hidden}
+.toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.94);background:var(--toast-bg);color:var(--toast-text);border:1px solid var(--toast-border);font-weight:700;padding:16px 20px;border-radius:18px;box-shadow:0 18px 44px rgba(0,0,0,.65);opacity:0;pointer-events:none;transition:opacity .4s ease,transform .4s ease;z-index:2000;max-width:min(420px,calc(100vw - 48px));text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast.hide{opacity:0;transform:translate(-50%,-50%) scale(.97)}
+.signature{text-align:center;color:var(--muted);font-size:13px;padding:20px 12px 28px;margin-top:26px;border-top:1px solid var(--line)}
+.signature strong{color:var(--accent2)}
+.footer{color:var(--muted);font-size:11px;text-align:center;margin:22px 0 5px}
+.lock-screen{position:fixed;inset:0;z-index:3000;background:var(--bg);display:flex;align-items:flex-start;justify-content:center;padding:48px 18px;overflow:auto}
+.lock-box{width:min(380px,100%);text-align:center}
+.lock-box input{width:100%;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;font-size:22px;letter-spacing:10px;margin:14px 0}
+.lock-box input:focus{border-color:var(--accent);outline:none}
+.lock-error{color:var(--red);font-weight:700;font-size:13px;min-height:18px;margin:6px 0}
+.onb-dots{text-align:center;letter-spacing:6px;color:var(--accent2);font-size:15px;margin:4px 0 12px}
+.onb-step{text-align:center;padding:6px 4px}
+.onb-step .onb-ic{font-size:44px;line-height:1}
+.onb-step h4{font-size:19px;margin:12px 0 8px}
+.onb-step p{color:var(--muted);font-size:14px;line-height:1.6;margin:0}
+.theme-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.theme-opt{display:block;width:100%;text-align:center;background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:9px 6px;cursor:pointer;color:var(--text)}
+.theme-opt.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.theme-swatches{display:flex;height:20px;border-radius:7px;overflow:hidden;border:1px solid var(--line);margin-bottom:6px}
+.theme-swatches span{display:block;height:100%}
+.theme-name{display:block;font-weight:800;font-size:12px}
+.notice{border:1px solid var(--notice-border);background:var(--notice-bg);color:var(--notice-text);padding:12px 14px;border-radius:12px;font-size:12px;margin-top:14px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.app{padding:18px 14px 28px}.sidebar{position:sticky;top:8px;z-index:10;display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;padding:8px;background:var(--sidebar-mobile-bg);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.55);overflow-x:auto;scrollbar-width:none;margin-bottom:16px}.sidebar::-webkit-scrollbar{display:none}.nav{white-space:nowrap;width:auto;flex:0 0 auto;padding:9px 12px;flex-direction:row;gap:7px;justify-content:center;font-size:12px;margin:0}.nav .ic{font-size:16px;width:auto}.nav span:last-child{display:block}.nav.active{box-shadow:none;border:1px solid var(--accent-border)}}
+@media(max-width:520px){.app{padding:14px 12px 24px}.brand h1{font-size:18px}.header-actions{flex-direction:column;align-items:stretch}.month{max-width:170px}.page-head{align-items:flex-start;flex-direction:column}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.sidebar{top:6px;padding:6px;gap:4px}.nav{font-size:11px;padding:8px 10px}}
 </style>
 </head>
 <body>
-  <h1>Minha Despensa</h1>
-  <p>Despensa do Márcio</p>
-  <p class="versao">Versão 1.0.0</p>
+<div class="app">
+<header>
+ <div class="brand"><div class="logo" role="img" aria-label="Minha Despensa — sacolinha de compras com folhinha"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M24 4c-1 4-3 6-6 7 3 1 6 0 8-2-1 3-3 5-6 6 4 1 8-1 10-5 1-2 1-4 0-6-2 0-4 0-6 0z" fill="#86efac"/><path d="M24 4c1 4 3 6 6 7-3 1-6 0-8-2 1 3 3 5 6 6-4 1-8-1-10-5-1-2-1-4 0-6 2 0 4 0 6 0z" fill="#4ade80"/><path d="M14 20h20l-2.5 20a4 4 0 0 1-4 3.5h-7a4 4 0 0 1-4-3.5L14 20z" fill="#f7f3ea"/><path d="M18 20v-3a6 6 0 0 1 12 0v3" fill="none" stroke="#f7f3ea" stroke-width="3.4" stroke-linecap="round"/><path d="M24 26c-2 2-2 5 0 7 2-2 2-5 0-7z" fill="#14532d"/></svg></div><div><h1 id="ownerName">Márcio Campos</h1><p>Minha Despensa</p></div></div>
+ <div class="header-actions"><input class="month" id="monthFilter" type="month" min="2020-01" value="" aria-label="Mês da compra"></div>
+</header>
+<div class="layout">
+ <aside class="sidebar" id="sidebar"></aside>
+ <main id="main"></main>
+</div>
+<footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
+<p class="footer">Minha Despensa • Versão 1.0.0 (v2)</p>
+</div>
+
+<div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
+
+<div class="modal" id="onboardingModal"><div class="dialog"><div class="dialog-head"><h3 id="onbTitle">Bem-vindo ao Minha Despensa</h3><button class="iconbtn" onclick="onboardingSkip()">✕</button></div><div class="onb-dots" id="onbDots">● ○ ○</div><div id="onbBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="onboardingSkip()">Pular</button><button type="button" class="btn" id="onbNextBtn" onclick="onboardingNext()">Próximo</button></div></div></div>
+
+<div class="modal" id="pinModal"><div class="dialog"><div class="dialog-head"><h3 id="pinModalTitle">Criar PIN</h3><button class="iconbtn" onclick="closePinModal()">✕</button></div><p class="sub" id="pinModalText"></p><div class="formgrid"><div class="field"><label id="pinSetupLabel">PIN (4 dígitos) *</label><input id="pinSetupInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></div><div class="field" id="pinConfirmField"><label>Confirmar PIN *</label><input id="pinSetupConfirm" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></div></div><label class="checkline" id="pinBioLine"><input type="checkbox" id="pinBiometricCheck"><span>Usar a digital já cadastrada no celular para desbloquear</span></label><div class="actions"><button type="button" class="btn secondary" onclick="closePinModal()">Cancelar</button><button type="button" class="btn" id="pinSaveBtn" onclick="savePinSetup()">Salvar PIN</button></div></div></div>
+
+<div class="modal" id="confirmModal"><div class="dialog"><div class="dialog-head"><h3 id="confirmTitle">Confirmar</h3><button class="iconbtn" onclick="closeConfirm()">✕</button></div><div id="confirmBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeConfirm()">Cancelar</button><button type="button" class="btn danger" id="confirmYesBtn">Confirmar</button></div></div></div>
+
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+/* Minha Despensa — Etapa 1: base, identidade, navegação e temas.
+   Arquivo único, sem bibliotecas externas, funciona offline.
+   Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
+
+var APP_VERSION='1.0.0';
+var KEY='minhaDespensa_v1';
+var BACKUP_KEY='minhaDespensa_v1_backup';
+var RAW_KEY='minhaDespensa_v1_corrupt';
+var SCHEMA_VERSION=1;
+
+var THEMES={
+  padrao:{name:'Padrão',meta:'#0a0a0a',sw:['#080808','#141414','#FF7A1A','#F7F2EA']},
+  horta:{name:'Horta',meta:'#2E2E2E',sw:['#2E2E2E','#3A3A3A','#FE5B02','#DADAD6']},
+  feira:{name:'Feira',meta:'#E3EFF4',sw:['#E3EFF4','#FFFFFF','#F7B538','#173F45']},
+  fresco:{name:'Fresco',meta:'#F7F3EA',sw:['#F7F3EA','#FFFFFF','#FF7058','#3049D8']}
+};
+var PAGES=[
+  {id:'inicio',label:'Início',icon:'🏠'},
+  {id:'lista',label:'Lista',icon:'🛒'},
+  {id:'estoque',label:'Estoque',icon:'📦'},
+  {id:'receitas',label:'Receitas',icon:'🍲'},
+  {id:'precos',label:'Preços',icon:'💰'},
+  {id:'ajustes',label:'Ajustes',icon:'⚙️'}
+];
+
+function defaults(){
+  return {
+    schemaVersion:SCHEMA_VERSION,
+    settings:{
+      ownerName:'Márcio Campos',theme:'padrao',monthlyBudget:0,
+      reminderDay:6,reminderHour:9,expiryWarningDays:3,defaultMinStock:1,
+      dietMode:false,lastBackup:null,onboardingDone:false,
+      lockEnabled:false,pinHash:'',lockBiometric:false
+    },
+    categories:[],products:[],lists:[],stockLots:[],movements:[],
+    purchases:[],priceHistory:[],recipes:[]
+  };
+}
+var COLLECTIONS=['categories','products','lists','stockLots','movements','purchases','priceHistory','recipes'];
+
+function normalize(d){
+  var base=defaults();
+  if(!d||typeof d!=='object')d={};
+  d.settings=Object.assign({},base.settings,(d.settings&&typeof d.settings==='object')?d.settings:{});
+  COLLECTIONS.forEach(function(c){ if(!Array.isArray(d[c]))d[c]=[]; });
+  if(typeof d.schemaVersion!=='number')d.schemaVersion=SCHEMA_VERSION;
+  return d;
+}
+
+/* MIGRAÇÕES numeradas por schemaVersion. Hoje só existe a v1 — o mecanismo
+   fica pronto: cada migração roda sobre uma cópia e só substitui a versão
+   antiga depois de validar a convertida. */
+function migrate(d){
+  d=normalize(d);
+  var guard=0;
+  while(d.schemaVersion<SCHEMA_VERSION&&guard<10){
+    guard++;
+    var copy=JSON.parse(JSON.stringify(d));
+    if(copy.schemaVersion===1){ copy.schemaVersion=SCHEMA_VERSION; }
+    else { copy.schemaVersion=SCHEMA_VERSION; }
+    copy=normalize(copy);
+    d=copy;
+  }
+  if(d.schemaVersion!==SCHEMA_VERSION)d.schemaVersion=SCHEMA_VERSION;
+  return d;
+}
+
+/* CAMADA DE DADOS — Complemento 7: cópia de segurança antes de gravar,
+   verificação após gravar, recuperação de dado corrompido.
+   O acesso ao armazenamento passa por `store` (padrão: localStorage) para
+   que os testes possam simular falhas sem tocar no navegador real. */
+var loadInfo={fromBackup:false,corrupt:false};
+var saveQuotaError=false;
+var store={
+  get:function(k){try{return localStorage.getItem(k);}catch(e){return null;}},
+  set:function(k,v){localStorage.setItem(k,v);},
+  remove:function(k){try{localStorage.removeItem(k);}catch(e){}}
+};
+
+function loadData(){
+  loadInfo={fromBackup:false,corrupt:false};
+  var raw=store.get(KEY);
+  var parsed=null;
+  if(raw){
+    try{ parsed=JSON.parse(raw); }catch(e){ parsed=null; }
+  }
+  if(!parsed){
+    var braw=store.get(BACKUP_KEY);
+    if(braw){
+      try{ parsed=JSON.parse(braw); loadInfo.fromBackup=true; }catch(e){ parsed=null; }
+    }
+    if(!parsed&&raw){
+      loadInfo.corrupt=true;
+      try{ store.set(RAW_KEY,raw); }catch(e){}
+    }
+  }
+  var d=(parsed&&typeof parsed==='object')?parsed:defaults();
+  return migrate(d);
+}
+
+function saveData(){
+  var json;
+  try{ json=JSON.stringify(db); }
+  catch(e){ showToast('Não consegui preparar os dados para salvar.'); return false; }
+  var prev=store.get(KEY);
+  try{
+    if(prev!==null)store.set(BACKUP_KEY,prev);
+    store.set(KEY,json);
+  }catch(e){
+    if(e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22)){
+      saveQuotaError=true;
+      showToast('Armazenamento cheio — não consegui salvar. Exporte um backup e libere espaço. Sua alteração continua na tela, mas pode se perder ao fechar o app.');
+      return false;
+    }
+    showToast('Não consegui salvar os dados. Tente de novo.');
+    return false;
+  }
+  try{
+    var back=store.get(KEY);
+    if(back!==json)throw new Error('verify-mismatch');
+    JSON.parse(back);
+  }catch(e){
+    try{ if(prev!==null)store.set(KEY,prev); }catch(e2){}
+    showToast('A gravação não conferiu — restaurei a versão anterior. Tente de novo.');
+    return false;
+  }
+  saveQuotaError=false;
+  return true;
+}
+
+var db=loadData();
+var month=currentMonth();
+var page='inicio';
+
+function pad2(n){return String(n).padStart(2,'0');}
+function currentMonth(){var d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function $(id){return document.getElementById(id);}
+function hasAnyData(){
+  return COLLECTIONS.some(function(c){return (db[c]||[]).length>0;})
+    ||Number(db.settings.monthlyBudget||0)>0||!!db.settings.lastBackup;
+}
+
+/* TEMAS */
+function applyTheme(id){
+  if(!THEMES[id])id='padrao';
+  var h=document.documentElement;
+  if(h){ if(h.setAttribute)h.setAttribute('data-theme',id); else if(h.dataset)h.dataset.theme=id; }
+  var m=document.querySelector('meta[name="theme-color"]');
+  if(m&&m.setAttribute)m.setAttribute('content',THEMES[id].meta);
+  return id;
+}
+function setTheme(id){
+  if(!THEMES[id])return false;
+  db.settings.theme=id;
+  applyTheme(id);
+  saveData();
+  render();
+  return true;
+}
+
+/* PIN — só o hash é guardado, nunca em texto puro. */
+function hashPin(pin){
+  var s='md-pin:'+String(pin||'');
+  var h1=0x811c9dc5,h2=0x01000193;
+  for(var i=0;i<s.length;i++){
+    h1=Math.imul(h1^s.charCodeAt(i),16777619)>>>0;
+    h2=Math.imul(h2+s.charCodeAt(i),31)>>>0;
+  }
+  return h1.toString(16)+'-'+h2.toString(16);
+}
+function lockIsEnabled(){return !!(db.settings&&db.settings.lockEnabled&&db.settings.pinHash);}
+
+/* DIGITAL — a mesma já cadastrada no celular, via @capgo/capacitor-native-biometric.
+   useFallback:false: o PIN do celular NUNCA é usado como alternativa; cancelar
+   a digital volta ao PIN do app. Sem digital cadastrada, só o PIN. */
+function bioPlugin(){
+  try{ return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.NativeBiometric; }
+  catch(e){ return null; }
+}
+async function bioAvailable(){
+  try{
+    var P=bioPlugin();
+    if(!P||!P.isAvailable)return {ok:false,supported:false};
+    var r=await P.isAvailable({useFallback:false});
+    return {ok:!!(r&&r.isAvailable),supported:!!(r&&r.isAvailable)};
+  }catch(e){ return {ok:false,supported:false}; }
+}
+async function bioVerify(){
+  try{
+    var P=bioPlugin();
+    if(!P||!P.verifyIdentity)return {ok:false,supported:false};
+    var av=await bioAvailable();
+    if(!av.ok)return {ok:false,supported:false};
+    await P.verifyIdentity({reason:'Confirme sua digital para abrir o Minha Despensa',title:'Minha Despensa',subtitle:'Use a digital já cadastrada no celular',negativeButtonText:'Usar PIN',useFallback:false});
+    return {ok:true};
+  }catch(e){ return {ok:false}; }
+}
+window.__capBiometricVerify=bioVerify;
+
+function lockMsg(msg){var e=$('lockError');if(e)e.textContent=msg||'';}
+function showLockScreen(){
+  var m=$('lockScreen');if(m)m.style.display='flex';
+  var b=$('lockBioBtn');if(b)b.style.display=(db.settings&&db.settings.lockBiometric)?'':'none';
+  lockMsg('');
+  var inp=$('lockPinInput');
+  if(inp){inp.value='';try{inp.focus();}catch(e){}}
+  if(db.settings&&db.settings.lockBiometric){
+    setTimeout(function(){tryBiometricUnlock(true);},700);
+  }
+}
+function hideLockScreen(){var m=$('lockScreen');if(m)m.style.display='none';}
+function afterUnlock(){hideLockScreen();render();maybeShowOnboarding();}
+function unlockWithPin(){
+  var inp=$('lockPinInput');
+  var pin=inp?String(inp.value||'').trim():'';
+  if(!/^\d{4}$/.test(pin)){lockMsg('Digite os 4 dígitos do PIN.');return;}
+  if(hashPin(pin)!==(db.settings&&db.settings.pinHash)){
+    lockMsg('PIN errado. Tente de novo.');
+    if(inp){inp.value='';inp.focus();}
+    return;
+  }
+  lockMsg('');afterUnlock();
+}
+async function tryBiometricUnlock(silent){
+  try{
+    var r=await bioVerify();
+    if(r&&r.ok){afterUnlock();return true;}
+    if(!silent)lockMsg(r&&r.supported===false?'Digital não disponível neste aparelho — use o PIN.':'Digital não reconhecida — tente de novo ou use o PIN.');
+    return false;
+  }catch(e){
+    if(!silent)lockMsg('Digital não disponível neste aparelho — use o PIN.');
+    return false;
+  }
+}
+function forgotPinReset(){
+  openConfirm('Apagar dados e recomeçar?','<p>Isso apaga <b>todos os dados</b> deste aparelho: listas, estoque, preços e receitas. Depois dá para recuperar tudo importando um backup em Ajustes.</p>',function(){
+    store.remove(KEY);
+    store.remove(BACKUP_KEY);
+    db=defaults();hideLockScreen();
+    try{if(typeof location!=='undefined'&&location.reload)location.reload();}catch(e){}
+    render();maybeShowOnboarding();
+  });
+}
+
+var pinModalMode='setup';
+function openPinModal(mode){
+  pinModalMode=mode||'setup';
+  var t=$('pinModalTitle'),txt=$('pinModalText'),lbl=$('pinSetupLabel'),
+      cf=$('pinConfirmField'),bio=$('pinBioLine'),btn=$('pinSaveBtn');
+  var inp=$('pinSetupInput'),conf=$('pinSetupConfirm');
+  if(inp)inp.value='';if(conf)conf.value='';
+  if(pinModalMode==='disable'){
+    if(t)t.textContent='Desligar bloqueio';
+    if(txt)txt.textContent='Digite seu PIN atual para confirmar que é você. Depois disso o app abre sem pedir PIN.';
+    if(lbl)lbl.textContent='PIN atual (4 dígitos) *';
+    if(cf)cf.style.display='none';
+    if(bio)bio.style.display='none';
+    if(btn)btn.textContent='Desligar bloqueio';
+  }else{
+    if(t)t.textContent=pinModalMode==='change'?'Trocar PIN':'Ligar bloqueio com PIN';
+    if(txt)txt.textContent=pinModalMode==='change'?'Digite o PIN novo (4 dígitos). O PIN antigo deixa de valer.':'O app vai pedir o PIN toda vez que abrir. Guarde o PIN com você — ele não vai no backup.';
+    if(lbl)lbl.textContent='PIN novo (4 dígitos) *';
+    if(cf)cf.style.display='';
+    if(bio)bio.style.display='';
+    if(btn)btn.textContent='Salvar PIN';
+    var chk=$('pinBiometricCheck');
+    if(chk)chk.checked=!!(db.settings&&db.settings.lockBiometric);
+  }
+  var m=$('pinModal');if(m)m.classList.add('open');
+  document.body.classList.add('modal-open');
+}
+function closePinModal(){var m=$('pinModal');if(m)m.classList.remove('open');document.body.classList.remove('modal-open');}
+function savePinSetup(){
+  var inp=$('pinSetupInput'),conf=$('pinSetupConfirm');
+  var pin=inp?String(inp.value||'').trim():'';
+  if(!db.settings)db.settings={};
+  if(pinModalMode==='disable'){
+    if(hashPin(pin)!==db.settings.pinHash){showToast('PIN errado — o bloqueio continua ligado.');return;}
+    db.settings.lockEnabled=false;db.settings.pinHash='';db.settings.lockBiometric=false;
+    saveData();closePinModal();render();
+    showToast('Bloqueio desligado. O app abre sem pedir PIN.');
+    return;
+  }
+  if(!/^\d{4}$/.test(pin)){showToast('O PIN precisa ter 4 dígitos (só números).');return;}
+  var c2=conf?String(conf.value||'').trim():'';
+  if(c2!==pin){showToast('Os dois PINs não são iguais. Digite de novo.');return;}
+  var chk=$('pinBiometricCheck');
+  db.settings.pinHash=hashPin(pin);
+  db.settings.lockEnabled=true;
+  db.settings.lockBiometric=!!(chk&&chk.checked);
+  saveData();closePinModal();render();
+  showToast('Bloqueio ligado. O app vai pedir o PIN ao abrir. Lembre-se: o PIN não vai no backup.');
+}
+async function toggleLockBiometric(){
+  if(!lockIsEnabled()){showToast('Ligue o bloqueio com PIN primeiro.');return;}
+  if(!db.settings)db.settings={};
+  if(!db.settings.lockBiometric){
+    var av=await bioAvailable();
+    if(!av.ok){showToast('Digital não disponível neste aparelho — o bloqueio continua só com o PIN.');return;}
+  }
+  db.settings.lockBiometric=!db.settings.lockBiometric;
+  saveData();render();
+  showToast(db.settings.lockBiometric?'Digital ligada: o app vai pedir a digital do celular ao abrir.':'Digital desligada: o app pede só o PIN.');
+}
+
+/* COMEÇO GUIADO — 3 telas, só na primeira abertura sem dados. */
+var ONB_STEPS=[
+  {icon:'🛒',title:'1 de 3 — Bem-vindo ao Minha Despensa',text:'Sua lista de compras, seu estoque e seus preços num só lugar — tudo salvo neste aparelho, sem internet.'},
+  {icon:'🔄',title:'2 de 3 — O ciclo é simples',text:'Monte a <b>lista</b> → faça a <b>compra</b> → guarde no <b>estoque</b>. O app lembra o que está acabando e o que vence logo.'},
+  {icon:'📝',title:'3 de 3 — Monte sua primeira lista',text:'Toque em <b>Lista</b> e cadastre os primeiros produtos. O app começa vazio: tudo aqui é seu, do seu jeito.'}
+];
+var onbStep=0;
+function shouldShowOnboarding(){return !(db.settings&&db.settings.onboardingDone)&&!hasAnyData();}
+function showOnboarding(){onbStep=0;renderOnbStep();var m=$('onboardingModal');if(m)m.classList.add('open');document.body.classList.add('modal-open');}
+function renderOnbStep(){
+  var s=ONB_STEPS[onbStep];
+  var t=$('onbTitle');if(t)t.textContent='Bem-vindo ao Minha Despensa';
+  var d=$('onbDots');if(d)d.textContent=ONB_STEPS.map(function(_,i){return i===onbStep?'●':'○';}).join(' ');
+  var b=$('onbBody');if(b)b.innerHTML='<div class="onb-step"><div class="onb-ic">'+s.icon+'</div><h4>'+s.title+'</h4><p>'+s.text+'</p></div>';
+  var n=$('onbNextBtn');if(n)n.textContent=onbStep<ONB_STEPS.length-1?'Próximo':'Começar';
+}
+function onboardingNext(){if(onbStep<ONB_STEPS.length-1){onbStep++;renderOnbStep();return;}onboardingFinish();}
+function onboardingFinish(){
+  if(!db.settings)db.settings={};
+  db.settings.onboardingDone=true;saveData();closeOnboarding();
+  page='lista';render();
+  showToast('Vamos começar: monte sua primeira lista.');
+}
+function onboardingSkip(){
+  if(!db.settings)db.settings={};
+  db.settings.onboardingDone=true;saveData();closeOnboarding();
+}
+function closeOnboarding(){var m=$('onboardingModal');if(m)m.classList.remove('open');document.body.classList.remove('modal-open');}
+function replayOnboarding(){onbStep=0;if(!db.settings)db.settings={};db.settings.onboardingDone=false;saveData();showOnboarding();}
+function maybeShowOnboarding(){
+  try{
+    if(hasAnyData()){if(db.settings&&!db.settings.onboardingDone){db.settings.onboardingDone=true;saveData();}return;}
+    if(shouldShowOnboarding())setTimeout(showOnboarding,600);
+  }catch(e){}
+}
+
+/* CONFIRMAÇÃO genérica (zona de perigo). */
+var confirmAction=null;
+function openConfirm(title,bodyHtml,onYes){
+  var t=$('confirmTitle');if(t)t.textContent=title;
+  var b=$('confirmBody');if(b)b.innerHTML=bodyHtml;
+  confirmAction=onYes||null;
+  var m=$('confirmModal');if(m)m.classList.add('open');
+  document.body.classList.add('modal-open');
+}
+function closeConfirm(){var m=$('confirmModal');if(m)m.classList.remove('open');document.body.classList.remove('modal-open');confirmAction=null;}
+(function(){var b=$('confirmYesBtn');if(b)b.addEventListener('click',function(){var a=confirmAction;closeConfirm();if(a)a();});})();
+
+/* TOAST */
+var toastTimer=null;
+function showToast(msg){
+  var t=$('toast');if(!t)return;
+  t.textContent=msg;
+  t.classList.add('show');t.classList.remove('hide');
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.classList.add('hide');t.classList.remove('show');},3200);
+}
+
+/* NAVEGAÇÃO */
+function goPage(id){
+  if(!PAGES.some(function(p){return p.id===id;}))return false;
+  page=id;render();
+  try{window.scrollTo(0,0);}catch(e){}
+  return true;
+}
+function goPageDelta(d){
+  var idx=PAGES.findIndex(function(p){return p.id===page;});
+  var next=idx+d;
+  if(next<0||next>=PAGES.length)return false; /* trava na primeira e na última */
+  page=PAGES[next].id;render();
+  return true;
+}
+function initSwipeNav(){
+  var main=$('main');
+  if(!main||main._swipeInit)return;
+  main._swipeInit=true;
+  var sx=0,sy=0,tracking=false;
+  main.addEventListener('touchstart',function(e){
+    if(document.body.classList.contains('modal-open'))return;
+    var t=e.changedTouches&&e.changedTouches[0];if(!t)return;
+    if(e.target&&e.target.closest&&e.target.closest('input,select,textarea'))return;
+    sx=t.clientX;sy=t.clientY;tracking=true;
+  },{passive:true});
+  main.addEventListener('touchend',function(e){
+    if(!tracking)return;tracking=false;
+    var t=e.changedTouches&&e.changedTouches[0];if(!t)return;
+    var dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    goPageDelta(dx<0?1:-1);
+  },{passive:true});
+}
+
+/* RENDER */
+function pageHead(title,sub){
+  return '<div class="page-head"><div><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p></div></div>';
+}
+function emptyPanel(icon,title,text){
+  return '<section class="panel"><div class="empty"><div style="font-size:44px;line-height:1">'+icon+'</div><p style="font-size:15px;color:var(--text);font-weight:700;margin:14px 0 6px">'+esc(title)+'</p><p class="sub" style="font-size:13px">'+esc(text)+'</p></div></section>';
+}
+function renderInicio(){
+  return pageHead('Início','O resumo da sua casa.')
+    +'<section class="card hero" style="margin-bottom:14px"><h3 style="margin:0 0 8px;font-size:17px">👋 Olá, '+esc(db.settings.ownerName||'Márcio Campos')+'</h3><p class="sub" style="font-size:13px">Seu app começa vazio — monte a primeira lista e o resumo da casa aparece aqui: o que está acabando, o que vence logo e quanto gastou no mês.</p></section>'
+    +emptyPanel('🏠','Nada por aqui ainda','Cadastre sua primeira lista para ver o resumo da casa.');
+}
+function renderLista(){
+  return pageHead('Lista','Sua lista de compras do mês.')
+    +emptyPanel('🛒','Nada por aqui ainda — cadastre sua primeira lista','Aqui ficam as listas de Mercado, Feira e Farmácia: a lista do mês no topo e o resto deste mês embaixo.');
+}
+function renderEstoque(){
+  return pageHead('Estoque','O que tem em casa, por local.')
+    +emptyPanel('📦','Seu estoque está vazio','Quando fizer a primeira compra, o que for para casa aparece aqui, com validade e local — geladeira, congelador ou despensa.');
+}
+function renderReceitas(){
+  return pageHead('Receitas','Sugestões a partir do seu estoque.')
+    +emptyPanel('🍲','Nenhuma receita cadastrada','Cadastre suas receitas para receber sugestões a partir do estoque, priorizando o que vence primeiro. O que faltar vai para a lista com um toque.');
+}
+function renderPrecos(){
+  return pageHead('Preços','Histórico e comparação de preços.')
+    +emptyPanel('💰','Ainda não há preços registrados','Os preços das suas compras aparecem aqui: histórico por produto, preço médio, mercado mais barato e aviso quando algo subir mais de 10%.');
+}
+function renderAjustes(){
+  var themeCards=PAGES.length?Object.keys(THEMES).map(function(id){
+    var th=THEMES[id];
+    var sw=th.sw.map(function(c){return '<span style="flex:1;background:'+c+'"></span>';}).join('');
+    return '<button type="button" class="theme-opt'+(db.settings.theme===id?' active':'')+'" data-theme="'+id+'" onclick="setTheme(\''+id+'\')"><span class="theme-swatches">'+sw+'</span><span class="theme-name">'+esc(th.name)+'</span></button>';
+  }).join(''):'';
+  var lock=db.settings;
+  var lockStatus=lock.lockEnabled
+    ?'Bloqueio ligado'+(lock.lockBiometric?' — com digital do celular.':' — só com PIN.')
+    :'Bloqueio desligado — o app abre sem pedir PIN.';
+  return pageHead('Ajustes','Temas, nome, bloqueio e dados.')
+  +'<section class="panel"><h3>🎨 Tema</h3><p class="sub">Escolha a cara do app. O tema fica salvo e é aplicado ao abrir.</p><div class="theme-list">'+themeCards+'</div></section>'
+  +'<section class="panel"><h3>👤 Nome do proprietário</h3><p class="sub">É o nome que aparece no topo do app.</p><div class="formgrid"><div class="field full"><label>Seu nome</label><input id="ownerNameInput" type="text" maxlength="60" value="'+esc(db.settings.ownerName||'')+'"></div></div><div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="saveOwnerName()">Salvar nome</button></div></section>'
+  +'<section class="panel"><h3>👋 Começo guiado</h3><p class="sub">Veja de novo as 3 telas de apresentação do app.</p><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="replayOnboarding()">Ver o começo guiado de novo</button></div></section>'
+  +'<section class="panel"><h3>🔒 Bloqueio do app</h3><p class="sub">'+esc(lockStatus)+'</p><p class="sub">O PIN tem 4 dígitos e fica guardado só como resumo — nunca em texto. A digital é a mesma já cadastrada no celular; o PIN do app é separado do PIN do celular. Sem digital, o app usa só o PIN. Cancelar a digital volta ao PIN do app.</p><div class="actions" style="justify-content:flex-start;flex-wrap:wrap">'
+    +(lock.lockEnabled
+      ?'<button class="btn secondary" type="button" onclick="openPinModal(\'change\')">Trocar PIN</button><button class="btn secondary" type="button" onclick="toggleLockBiometric()">'+(lock.lockBiometric?'Desligar digital':'Ligar digital')+'</button><button class="btn secondary" type="button" onclick="openPinModal(\'disable\')">Desligar bloqueio</button>'
+      :'<button class="btn" type="button" onclick="openPinModal(\'setup\')">Ligar bloqueio com PIN</button>')
+    +'</div></section>'
+  +'<section class="panel" style="border-color:var(--red)"><h3 style="color:var(--red)">⚠️ Zona de perigo</h3><p class="sub">Apagar todos os dados deste aparelho: listas, estoque, preços, receitas e ajustes. Não dá para desfazer.</p><div class="actions" style="justify-content:flex-start"><button class="btn danger" type="button" onclick="askClearAllData()">Apagar todos os dados</button></div></section>';
+}
+function saveOwnerName(){
+  var inp=$('ownerNameInput');
+  var v=inp?String(inp.value||'').trim():'';
+  if(!v){showToast('Digite um nome para salvar.');return;}
+  db.settings.ownerName=v;
+  if(saveData()){render();showToast('Nome salvo.');}
+}
+function askClearAllData(){
+  openConfirm('Apagar todos os dados?','<p>Isso apaga <b>tudo</b> que está neste aparelho: listas, estoque, preços, receitas e ajustes. <b>Não dá para desfazer.</b></p><p class="sub">O backup entra na Etapa 6 — por enquanto, não há como recuperar depois de apagar.</p>',function(){
+    store.remove(KEY);
+    store.remove(BACKUP_KEY);
+    db=defaults();
+    page='inicio';
+    render();
+    showToast('Todos os dados foram apagados.');
+    maybeShowOnboarding();
+  });
+}
+function render(){
+  applyTheme(db.settings.theme||'padrao');
+  var sb=$('sidebar');
+  if(sb){
+    sb.innerHTML=PAGES.map(function(p){
+      return '<button class="nav'+(page===p.id?' active':'')+'" data-page="'+p.id+'" onclick="goPage(\''+p.id+'\')"><span class="ic">'+p.icon+'</span> <span>'+esc(p.label)+'</span></button>';
+    }).join('');
+  }
+  var on=$('ownerName');if(on)on.textContent=db.settings.ownerName||'Márcio Campos';
+  var mf=$('monthFilter');if(mf&&!mf.value)mf.value=month;
+  var main=$('main');
+  if(!main)return;
+  var html='';
+  if(page==='inicio')html=renderInicio();
+  else if(page==='lista')html=renderLista();
+  else if(page==='estoque')html=renderEstoque();
+  else if(page==='receitas')html=renderReceitas();
+  else if(page==='precos')html=renderPrecos();
+  else if(page==='ajustes')html=renderAjustes();
+  main.innerHTML=html;
+  var activeNav=sb?sb.querySelector('.nav.active'):null;
+  if(activeNav&&activeNav.scrollIntoView){try{activeNav.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}
+  if(loadInfo.fromBackup)showToast('Os dados estavam com problema e foram recuperados da cópia de segurança.');
+  else if(loadInfo.corrupt)showToast('Os dados salvos estavam corrompidos — o app abriu vazio. Importe seu backup em Ajustes.');
+  loadInfo={fromBackup:false,corrupt:false};
+}
+
+function initApp(){
+  var mf=$('monthFilter');
+  if(mf){
+    mf.value=month;
+    mf.addEventListener('change',function(){month=mf.value||currentMonth();render();});
+  }
+  initSwipeNav();
+  if(lockIsEnabled()){showLockScreen();return;}
+  render();
+  maybeShowOnboarding();
+}
+
+/* Ganchos para os testes automatizados (test/test-etapa1.js). */
+window.__md={
+  KEY:KEY,BACKUP_KEY:BACKUP_KEY,RAW_KEY:RAW_KEY,SCHEMA_VERSION:SCHEMA_VERSION,
+  THEMES:THEMES,PAGES:PAGES,
+  get db(){return db;},set db(v){db=v;},
+  get page(){return page;},set page(v){page=v;},
+  get loadInfo(){return loadInfo;},
+  get saveQuotaError(){return saveQuotaError;},
+  defaults:defaults,normalize:normalize,migrate:migrate,
+  loadData:loadData,saveData:saveData,hashPin:hashPin,
+  lockIsEnabled:lockIsEnabled,applyTheme:applyTheme,setTheme:setTheme,
+  goPage:goPage,goPageDelta:goPageDelta,render:render,hasAnyData:hasAnyData,
+  bioAvailable:bioAvailable,bioVerify:bioVerify,toggleLockBiometric:toggleLockBiometric,
+  store:store,
+  shouldShowOnboarding:shouldShowOnboarding,showOnboarding:showOnboarding,
+  onboardingNext:onboardingNext,onboardingSkip:onboardingSkip,replayOnboarding:replayOnboarding,
+  openPinModal:openPinModal,savePinSetup:savePinSetup,askClearAllData:askClearAllData,saveOwnerName:saveOwnerName,
+  unlockWithPin:unlockWithPin,showLockScreen:showLockScreen,
+  initApp:initApp
+};
+
+initApp();
+</script>
 </body>
 </html>

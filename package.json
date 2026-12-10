@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node test/test-etapa1.js"
   },
   "keywords": [],
   "author": "",
@@ -17,5 +17,8 @@
     "@capacitor/local-notifications": "^9.0.0",
     "@capacitor/share": "^9.0.2",
     "@capgo/capacitor-native-biometric": "^9.0.0"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
   }
 }
