@@ -1,3 +1,41 @@
+# Minha Despensa (novo) — Entrega v1.0.3 (ícone: sacola verde sem folhas)
+
+Data: 10/12/2026. Troca do ícone do aplicativo conforme decisão do Marcio: sacolinha verde da opção 1, SEM as folhas.
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/minha-despensa-nova-release-v10.apk`
+- **Tamanho:** 2.753.113 bytes (~2,6 MB) · **MD5:** `4a9cc57fcf5460086b4d9e0224b33c92`
+- **Versão:** 1.0.3 · **versionCode:** 10 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (CN=Marcio Campos, SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v9), instala por cima da v1.0.2 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1SpKtNrQVx64XV6_7cbJGtq4MOMkEDZo2/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 48586578603 (workflow `build-apk.yml`, verde)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+
+## O que mudou (v1.0.3)
+
+1. **Ícone do aplicativo — sacola verde SEM folhas:** gerado a partir da imagem final `icon-options/media-generation-icone-final-sacola-sem-folhas-0-9e379fcf-b490-45de-829f-d5c77713d7e7.webp` (conferida visualmente: mesma sacolinha verde da opção 1, alça em arco, fundo verde-escuro, sem folhas, sem texto). A imagem original tem os cantos brancos fora do quadrado arredondado — os cantos foram preenchidos com o verde-escuro do fundo (#013F1F, amostrado do pixel do fundo) para o ícone não sair com cantos brancos.
+2. **Ícones Android (15 PNGs):** `ic_launcher.png` e `ic_launcher_round.png` em 48/72/96/144/192px e `ic_launcher_foreground.png` (adaptativo) em 108/162/216/324/432px. O foreground é a sacola recortada com fundo transparente, centralizada e com largura de 44% do canvas — a diagonal da sacola cabe dentro do círculo seguro de 66dp, então nenhuma máscara de launcher (círculo, quadrado arredondado) corta a sacola. Na primeira tentativa a sacola estava com 60% de largura e os cantos dela saíam do círculo seguro — o teste apontou e foi corrigido para 44%.
+3. **Fundo adaptativo:** `res/values/ic_launcher_background.xml` e `res/drawable/ic_launcher_background.xml` agora na cor #013F1F (antes #FFFFFF e o vetor verde-água #26A69A do padrão Capacitor). Os XMLs `mipmap-anydpi-v26/ic_launcher.xml` e `ic_launcher_round.xml` já apontavam para foreground/background e foram mantidos.
+4. **Logo do cabeçalho sem folhas:** removidos do SVG do cabeçalho (`www/index.html`) os dois caminhos das folhas (fills #86efac e #4ade80); ficaram o corpo da sacola, a alça e o detalhe central. O `aria-label` passou de "sacolinha de compras com folhinha" para "sacolinha de compras". Nada mais da interface foi tocado.
+5. **Versão:** 1.0.3 / versionCode 10 (`package.json`, `android/app/build.gradle`, rodapé "Versão 1.0.3 (v10)", `APP_VERSION='1.0.3'`). O `npx cap sync android` copiou o `www` novo para os assets e NÃO apagou os ícones do `res/` (conferido depois do sync).
+
+## Testes (v1.0.3)
+
+- **`npm test` passando 100% (exit 0):** Etapa 1: 114 · Etapa 2: 129 · Etapa 3: 124 · Etapa 4: 69 · Etapa 5: 71 · Etapa 6: 186 · Plugins: 24 · Ícone (novo): 77 — total **794 checks "ok", 0 falhas**.
+- **Novo `test/test-icon.js` (77 checks):** decodificador PNG próprio (só zlib do Node) que confere as dimensões dos 15 PNGs, canto do legacy sem branco (= #013F1F), centro verde da sacola, foreground RGBA com canto transparente e sacola opaca no centro, arte dentro do círculo seguro de 66dp, fundo adaptativo #013F1F, XMLs anydpi e cabeçalho sem folhas.
+- **Verificação dentro do APK v10 (obrigatória, feita antes de entregar):** `ic_launcher.png` (192px) extraído do APK e conferido VISUALMENTE — sacola verde SEM folhas, cantos verde-escuros; foreground (432px) extraído e composto sobre #013F1F — sacola SEM folhas, centralizada; `aapt2 dump badging` = pacote `com.marcioconcampos.minhadespensa2`, versionCode 10, versionName 1.0.3, label "Minha Despensa"; `apksigner verify` OK (esquema v2, 1 assinante, CN=Marcio Campos, mesmo SHA-256 da v9); `assets/capacitor.plugins.json` presente com os 4 plugins (Filesystem, LocalNotifications, Share, NativeBiometric) — sem regressão da v1.0.2; `assets/public/index.html` dentro do APK byte-idêntico ao `www/index.html` (md5 `18deb6bd5e453de1b925fb0fb3397cba`).
+- **Commit:** `1b3835d` (release v1.0.3).
+- **Observação:** o artefato do workflow ainda se chama `minha-despensa-nova-v1.0.2` (nome fixo no `build-apk.yml`, herdado da v1.0.2) — só o nome do artefato, o APK dentro é a v10. Vale renomear o `name:` do artefato no workflow na próxima release.
+
+## O que Marcio deve testar no celular (v1.0.3)
+
+- **Ícone novo na tela inicial:** depois de instalar por cima da v1.0.2, o ícone tem que ser a sacolinha verde SEM folhas sobre fundo verde-escuro (nada de ícone padrão do Capacitor nem folhas). Se o ícone antigo continuar aparecendo, limpar o cache do launcher ou reiniciar o celular.
+- **Cabeçalho do app:** a sacolinha ao lado de "Minha Despensa" está sem as folhinhas, igual ao ícone.
+- **O resto continua igual à v1.0.2:** Exportar backup em Documentos, "Sincronizar com Google Drive", notificações às 9h e digital — se algo disso falhar, anotar a mensagem exata.
+
+---
+
 # Minha Despensa (novo) — Entrega v1.0.2 (backup sem plugin: causa raiz)
 
 Data: 10/12/2026. Corrige a causa raiz da falha de Exportar backup da v1.0.1, encontrada por Marcio no celular dele.
