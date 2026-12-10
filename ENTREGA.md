@@ -5,11 +5,11 @@ Data: 10/12/2026. Correção da falha de Exportar backup encontrada por Marcio n
 ## APK final instalável
 
 - **Arquivo local:** `~/workspace/minha-despensa-nova/minha-despensa-nova-release-v8.apk`
-- **Tamanho:** <!-- PREENCHER --> bytes · **MD5:** `<!-- PREENCHER -->`
+- **Tamanho:** 2.710.603 bytes (~2,6 MB) · **MD5:** `b8a8bb639b6f3775f22d2a95eb5e479e`
 - **Versão:** 1.0.1 · **versionCode:** 8 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
 - **Assinatura:** mesma chave da v1.0.0 (CN=Marcio Campos), instala por cima da v1.0.0 sem perder dados.
-- **Drive:** <!-- PREENCHER LINK --> (pasta "Minha Despensa")
-- **Build:** GitHub Actions, run <!-- PREENCHER --> (workflow `build-apk.yml`, verde)
+- **Drive:** https://drive.google.com/file/d/1QzlLNx7gvwmHjTwQTGf-_vDdRDEvHmoo/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 48575126656 (workflow `build-apk.yml`, verde)
 - **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
 
 ## O que causou a falha (v1.0.0, evidência)
