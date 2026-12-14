@@ -116,7 +116,9 @@ function freshDom(storageSeed) {
     // Pop-up mostra os ícones corrigidos (e nenhum cachorro-quente).
     md.openPreList();
     const body = window.document.getElementById('preListBody').innerHTML;
-    check('pop-up sem 🌭 e com 🫚 do aipim', !body.includes('🌭') && body.includes('🫚'));
+    // v1.2.0: aipim ganhou desenho próprio da biblioteca (aipim.svg).
+    check('pop-up sem 🌭 e com o aipim da biblioteca',
+      !body.includes('🌭') && body.includes('src="icons/aipim.svg"'));
     md.closePreList();
     window.close();
   }
@@ -307,8 +309,8 @@ function freshDom(storageSeed) {
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 1.1.1 (v18)', HTML.includes('Versão 1.1.1 (v18)'));
-    check('APP_VERSION 1.1.1', /var APP_VERSION='1\.1\.1'/.test(HTML));
+    check('rodapé marca Versão 1.2.0 (v19)', HTML.includes('Versão 1.2.0 (v19)'));
+    check('APP_VERSION 1.2.0', /var APP_VERSION='1\.2\.0'/.test(HTML));
   }
 
   console.log('');

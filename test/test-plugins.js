@@ -96,16 +96,16 @@ console.log('== workflow: cap sync + verificação dentro do APK ==');
     /grep.*capacitor\.plugins\.json|fail|exit 1/.test(wf));
 }
 
-console.log('== versão 1.1.1 / v18 consistente ==');
+console.log('== versão 1.2.0 / v19 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
-  check('package.json versão 1.1.1', pkg.version === '1.1.1');
-  check('build.gradle versionCode 18', /versionCode 18\b/.test(gradle));
-  check('build.gradle versionName 1.1.1', /versionName "1\.1\.1"/.test(gradle));
-  check('rodapé "Versão 1.1.1 (v18)"', html.includes('Versão 1.1.1 (v18)'));
-  check('APP_VERSION 1.1.1', /var APP_VERSION='1\.1\.1'/.test(html));
+  check('package.json versão 1.2.0', pkg.version === '1.2.0');
+  check('build.gradle versionCode 19', /versionCode 19\b/.test(gradle));
+  check('build.gradle versionName 1.2.0', /versionName "1\.2\.0"/.test(gradle));
+  check('rodapé "Versão 1.2.0 (v19)"', html.includes('Versão 1.2.0 (v19)'));
+  check('APP_VERSION 1.2.0', /var APP_VERSION='1\.2\.0'/.test(html));
 }
 
 console.log('== login Google (v1.0.9): MainActivity + config ==');
