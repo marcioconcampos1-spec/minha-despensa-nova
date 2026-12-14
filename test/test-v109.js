@@ -197,8 +197,8 @@ function curMonth() {
   {
     const { window } = freshDom();
     const md = window.__md;
-    check('tipos são mercado, feira, farmacia, acougue, frios',
-      md.LIST_TYPE_IDS.join(',') === 'mercado,feira,farmacia,acougue,frios', md.LIST_TYPE_IDS.join(','));
+    check('tipos são mercado, feira, farmacia, acougue, frios, limpeza (v1.1.0)',
+      md.LIST_TYPE_IDS.join(',') === 'mercado,feira,farmacia,acougue,frios,limpeza', md.LIST_TYPE_IDS.join(','));
     check('Açougue tem rótulo e ícone', md.LIST_TYPES.acougue.label === 'Açougue' && md.LIST_TYPES.acougue.icon === '🥩');
     check('Frios tem rótulo e ícone', md.LIST_TYPES.frios.label === 'Frios' && md.LIST_TYPES.frios.icon === '🧀');
     add(md, 'Arroz', { listType: 'mercado' });
@@ -215,7 +215,7 @@ function curMonth() {
     // Sub-abas e formulário na tela.
     md.goPage('lista');
     let txt = window.document.getElementById('main').textContent;
-    check('Lista mostra as 5 sub-abas com ícones',
+    check('Lista mostra as sub-abas com ícones (5 da v1.0.9 + Limpeza)',
       ['🛒 Mercado', '🥬 Feira', '💊 Farmácia', '🥩 Açougue', '🧀 Frios'].every((t) => txt.includes(t)), txt.slice(0, 200));
     check('formulário da aba Frios', txt.includes('Adicionar item — Frios'));
     md.setListTab('acougue');
@@ -252,8 +252,8 @@ function curMonth() {
     md.db.settings.monthlyBudget = 100;
     md.goPage('inicio');
     const txt = window.document.getElementById('main').textContent;
-    check('Início mostra Mercado · Feira · Farmácia · Açougue · Frios',
-      txt.includes('Mercado · Feira · Farmácia · Açougue · Frios'), txt.slice(0, 300));
+    check('Início mostra Mercado · Feira · Farmácia · Açougue · Frios · Limpeza',
+      txt.includes('Mercado · Feira · Farmácia · Açougue · Frios · Limpeza'), txt.slice(0, 300));
     check('Início mostra os valores por tipo', txt.includes('R$ 60,00') && txt.includes('R$ 20,00'));
     const spend = md.spendingHtml();
     check('relatório por tipo inclui Açougue e Frios', spend.includes('🥩') && spend.includes('Açougue')
@@ -290,8 +290,8 @@ function curMonth() {
       r.added === 2 && names(md.listItems('acougue')) === 'Alcatra,Costela', JSON.stringify(r) + ' ' + names(md.listItems('acougue')));
     const { window: w2 } = freshDom();
     w2.__md.goPage('lista');
-    check('lista vazia cita Mercado, Feira, Farmácia, Açougue e Frios',
-      w2.document.getElementById('main').textContent.includes('listas de Mercado, Feira, Farmácia, Açougue e Frios'));
+    check('lista vazia cita Mercado, Feira, Farmácia, Açougue, Frios e Limpeza',
+      w2.document.getElementById('main').textContent.includes('listas de Mercado, Feira, Farmácia, Açougue, Frios e Limpeza'));
     w2.close();
     window.close();
   }
@@ -464,8 +464,8 @@ function curMonth() {
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 1.0.9 (v16)', HTML.includes('Versão 1.0.9 (v16)'));
-    check('APP_VERSION 1.0.9', /var APP_VERSION='1\.0\.9'/.test(HTML));
+    check('rodapé marca Versão 1.1.0 (v17)', HTML.includes('Versão 1.1.0 (v17)'));
+    check('APP_VERSION 1.1.0', /var APP_VERSION='1\.1\.0'/.test(HTML));
   }
 
   console.log('');

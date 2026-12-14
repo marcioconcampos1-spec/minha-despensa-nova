@@ -96,7 +96,7 @@ body.modal-open{overflow:hidden}
 .notice{border:1px solid var(--notice-border);background:var(--notice-bg);color:var(--notice-text);padding:12px 14px;border-radius:12px;font-size:12px;margin-top:14px}
 .backup-text{width:100%;min-height:140px;max-height:220px;resize:vertical;background:var(--input-bg);color:var(--text);border:1px solid var(--accent);border-radius:10px;padding:10px;font-size:12px;font-family:monospace;margin-top:10px}
 .file-input-hidden{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-/* Sub-abas Mercado/Feira/Farmácia/Açougue/Frios */
+/* Sub-abas Mercado/Feira/Farmácia/Açougue/Frios/Limpeza */
 .subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .subtab{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 14px;font-weight:700;min-height:44px}
 .subtab.active{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent2)}
@@ -119,6 +119,13 @@ body.modal-open{overflow:hidden}
 .list-row .rowbtn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;padding:8px 10px;min-height:40px;font-size:13px;font-weight:700}
 .list-row .rowbtn.warn{color:var(--red);border-color:var(--red)}
 .list-sec{margin-bottom:18px}
+/* v1.1.0 — subdivisão da Limpeza e pop-up da pré-lista */
+.subgroup-title{font-size:14px;margin:14px 0 8px;color:var(--accent2)}
+.prelist-group{margin-bottom:18px}
+.prelist-group h4{font-size:15px;margin:0 0 8px;color:var(--secondary)}
+.prelist-group .subgroup-title{margin-top:10px}
+.list-row.already{opacity:.65}
+.list-row .mini.subgroup{width:auto;max-width:150px}
 .list-sec h3{font-size:16px;margin:0 0 10px;color:var(--secondary)}
 .totals{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0;font-weight:700}
 .totals .over{color:var(--red)}
@@ -186,7 +193,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 1.0.9 (v16)</p>
+<p class="footer">Minha Despensa • Versão 1.1.0 (v17)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -207,6 +214,8 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
 
 <div class="modal" id="backupResultModal"><div class="dialog"><div class="dialog-head"><h3 id="backupResultTitle">Backup pronto</h3><button class="iconbtn" onclick="closeBackupResult()">✕</button></div><div id="backupResultBody"></div><textarea class="backup-text" id="backupTextArea" readonly style="display:none"></textarea><div class="actions"><button type="button" class="btn secondary" id="backupCopyBtn" onclick="copyBackupText()">📋 Copiar backup</button><button type="button" class="btn secondary" id="backupShareBtn" onclick="shareLastFile()">📤 Compartilhar</button><button type="button" class="btn" id="backupDownloadBtn" onclick="downloadLastFile()">⬇️ Baixar novamente</button><button type="button" class="btn secondary" onclick="closeBackupResult()">Fechar</button></div></div></div>
 
+<div class="modal" id="preListModal"><div class="dialog" style="width:min(640px,100%)"><div class="dialog-head"><h3>📋 Pré-lista</h3><button class="iconbtn" onclick="closePreList()">✕</button></div><div id="preListBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closePreList()">Fechar</button><button type="button" class="btn" id="preListAddBtn" onclick="addPreListSelectedUi()">Adicionar escolhidos à lista do mês</button></div></div></div>
+
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
@@ -214,7 +223,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='1.0.9';
+var APP_VERSION='1.1.0';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -235,8 +244,71 @@ var PAGES=[
   {id:'ajustes',label:'Ajustes',icon:'⚙️'}
 ];
 
-var LIST_TYPE_IDS=['mercado','feira','farmacia','acougue','frios'];
-var UNITS=['un','kg','g','L','ml','pacote','cx','dúzia','porção','fatia','colher'];
+var LIST_TYPE_IDS=['mercado','feira','farmacia','acougue','frios','limpeza'];
+var UNITS=['un','kg','g','L','ml','pacote','pct','cx','lata','pote','maço','dúzia','porção','fatia','colher'];
+/* v1.1.0 — Limpeza é UM tipo só no gasto (fechamento, orçamento,
+   relatórios); por dentro, os itens se dividem em Limpeza da casa e
+   Higiene pessoal, só para organizar a lista. */
+var LIMPEZA_SUBGROUPS=[
+  {id:'casa',label:'Limpeza da casa',icon:'🧴'},
+  {id:'higiene',label:'Higiene pessoal',icon:'🪥'}
+];
+function limpezaSubgroupLabel(id){
+  for(var i=0;i<LIMPEZA_SUBGROUPS.length;i++)if(LIMPEZA_SUBGROUPS[i].id===id)return LIMPEZA_SUBGROUPS[i].label;
+  return 'Limpeza da casa';
+}
+function validSubgroup(listType,subgroup){
+  if(listType!=='limpeza')return '';
+  return subgroup==='higiene'?'higiene':'casa';
+}
+/* v1.1.0 — PRÉ-LISTA: catálogo de itens que o usuário só marca para
+   montar a lista do mês, sem digitar um por um. Já vem carregado com a
+   lista do Marcio (quantidade + unidade + nome, por tipo; Limpeza nos
+   dois subgrupos) e é editável: adicionar, remover e ajustar
+   quantidade/unidade. Fica em db.preList (fora de COLLECTIONS de
+   propósito: catálogo semeado não conta como "dados do usuário" para
+   onboarding/restauração total). Quem atualiza da v1.0.9 recebe o
+   catálogo semeado sem perder nada; quem apagar todos os itens fica
+   com a pré-lista vazia (não semeia de novo). */
+var PRELIST_SEED={
+  feira:[['Aipim',1,'kg'],['Alface',1,'maço'],['Alho',1,'un'],['Banana',1,'kg'],['Batata-doce',1,'kg'],['Batata inglesa',1,'kg'],['Cenoura',1,'kg'],['Cebola',1,'kg'],['Cheiro-verde',1,'maço'],['Couve',1,'kg'],['Laranja',1,'kg'],['Limão',1,'kg'],['Mandarina',1,'kg'],['Mamão',1,'kg'],['Manga',1,'kg'],['Morango congelado',1,'pct'],['Pimentão',1,'un'],['Tomate',1,'kg'],['Uva',1,'kg']],
+  acougue:[['Asinha de frango',1,'kg'],['Bisteca suína',1,'kg'],['Camarão',1,'kg'],['Costela bovina',1,'kg'],['Coxa e sobrecoxa de frango',1,'kg'],['Cupim',1,'kg'],['Linguiça calabresa',1,'kg'],['Linguiça toscana',1,'kg'],['Peixe',1,'kg'],['Peito de frango',1,'kg'],['Pernil suíno',1,'kg'],['Picanha',1,'kg'],['Ponta de agulha',1,'kg']],
+  frios:[['Margarina',1,'un'],['Queijo',1,'kg'],['Queijo ralado',1,'pct'],['Requeijão',1,'un'],['Salsicha',1,'kg']],
+  mercado:[['Achocolatado',1,'pct'],['Açúcar',1,'kg'],['Água com gás',1,'un'],['Azeite',1,'un'],['Azeitona',1,'un'],['Arroz',1,'kg'],['Aveia',1,'pct'],['Café',1,'pct'],['Carvão',1,'pct'],['Creme de leite',1,'un'],['Ervilha',1,'lata'],['Extrato de tomate',1,'un'],['Farinha de mandioca',1,'kg'],['Farinha de trigo',1,'kg'],['Feijão',1,'kg'],['Flocão de milho (cuscuz)',1,'pct'],['Ketchup',1,'un'],['Leite condensado',1,'un'],['Macarrão para lasanha',1,'pct'],['Macarrão para sopa',1,'pct'],['Macarrão tradicional',1,'pct'],['Maionese',1,'un'],['Milho verde',1,'lata'],['Mostarda',1,'un'],['Óleo de soja',1,'un'],['Ovos',30,'un'],['Pão',1,'pct'],['Proteína de soja',1,'kg'],['Sal',1,'kg'],['Whey protein',1,'pote']],
+  limpeza_casa:[['Álcool',1,'un'],['Amaciante',1,'un'],['Água sanitária',1,'un'],['Desinfetante',1,'un'],['Detergente',1,'un'],['Esponja',1,'un'],['Pano de chão',1,'un'],['Sabão em barra',1,'pct'],['Sabão em pó',1,'pct'],['Vassoura',1,'un']],
+  limpeza_higiene:[['Creme dental',1,'un'],['Papel higiênico',1,'pct'],['Sabonete',1,'un'],['Shampoo',1,'un']]
+};
+function defaultPreList(){
+  var out=[];
+  function push(listType,subgroup,rows){
+    (rows||[]).forEach(function(r){
+      out.push({
+        id:'pre-'+listType+(subgroup?'-'+subgroup:'')+'-'+normText(r[0]).replace(/\s+/g,'-'),
+        name:r[0],qty:r[1],unit:r[2],listType:listType,subgroup:subgroup||'',
+        updatedAt:todayISO()
+      });
+    });
+  }
+  push('feira','',PRELIST_SEED.feira);
+  push('acougue','',PRELIST_SEED.acougue);
+  push('frios','',PRELIST_SEED.frios);
+  push('mercado','',PRELIST_SEED.mercado);
+  push('limpeza','casa',PRELIST_SEED.limpeza_casa);
+  push('limpeza','higiene',PRELIST_SEED.limpeza_higiene);
+  return out;
+}
+function normalizePreListItem(it){
+  if(!it||typeof it!=='object')return null;
+  if(!it.id)it.id=uid();
+  it.name=String(it.name||'').trim();
+  if(!it.name)return null;
+  if(LIST_TYPE_IDS.indexOf(it.listType)<0)it.listType='mercado';
+  it.subgroup=validSubgroup(it.listType,it.subgroup);
+  it.qty=num(it.qty)>0?num(it.qty):1;
+  if(UNITS.indexOf(it.unit)<0)it.unit='un';
+  if(!it.updatedAt)it.updatedAt=todayISO();
+  return it;
+}
 
 function defaults(){
   return {
@@ -248,7 +320,7 @@ function defaults(){
       lockEnabled:false,pinHash:'',lockBiometric:false
     },
     categories:[],products:[],lists:[],stockLots:[],movements:[],
-    purchases:[],priceHistory:[],recipes:[],
+    purchases:[],priceHistory:[],recipes:[],preList:defaultPreList(),
     weeklyMenu:{seg:null,ter:null,qua:null,qui:null,sex:null,sab:null,dom:null}
   };
 }
@@ -259,6 +331,11 @@ function normalize(d){
   if(!d||typeof d!=='object')d={};
   d.settings=Object.assign({},base.settings,(d.settings&&typeof d.settings==='object')?d.settings:{});
   COLLECTIONS.forEach(function(c){ if(!Array.isArray(d[c]))d[c]=[]; });
+  /* v1.1.0: dados da v1.0.9 (sem pré-lista) ganham o catálogo semeado;
+     pré-lista existente — inclusive vazia, se o usuário apagou tudo —
+     é respeitada como está. */
+  if(!Array.isArray(d.preList))d.preList=defaultPreList();
+  else d.preList=d.preList.map(normalizePreListItem).filter(function(x){return !!x;});
   if(Array.isArray(d.lists))d.lists=d.lists.map(normalizeListItem).filter(function(x){return !!x;});
   if(Array.isArray(d.stockLots))d.stockLots=d.stockLots.map(normalizeStockLot).filter(function(x){return !!x;});
   if(Array.isArray(d.movements))d.movements=d.movements.map(normalizeMovement).filter(function(x){return !!x;});
@@ -290,6 +367,7 @@ function normalize(d){
     if(p.qtyPerPerson==null)p.qtyPerPerson='';
     if(!p.corridor)p.corridor='';
     if(!p.category)p.category='';
+    if(p.subgroup!=='casa'&&p.subgroup!=='higiene')p.subgroup='';
     if(p.minStock==null)p.minStock='';
     if(typeof p.reorder!=='boolean')p.reorder=false;
   });
@@ -359,6 +437,7 @@ function saveData(){
     COLLECTIONS.forEach(function(c){
       (db[c]||[]).forEach(function(rec){ if(rec&&typeof rec==='object')ensureUpdatedAt(rec); });
     });
+    (db.preList||[]).forEach(function(rec){ if(rec&&typeof rec==='object')ensureUpdatedAt(rec); });
   }catch(e){}
   var json;
   try{ json=JSON.stringify(db); }
@@ -663,7 +742,8 @@ var LIST_TYPES={
   feira:{label:'Feira',icon:'🥬'},
   farmacia:{label:'Farmácia',icon:'💊'},
   acougue:{label:'Açougue',icon:'🥩'},
-  frios:{label:'Frios',icon:'🧀'}
+  frios:{label:'Frios',icon:'🧀'},
+  limpeza:{label:'Limpeza',icon:'🧴'}
 };
 var PAYMENT_METHODS=[{id:'pix',label:'Pix'},{id:'dinheiro',label:'Dinheiro'},{id:'cartao',label:'Cartão'},{id:'vale-alimentacao',label:'Vale alimentação'},{id:'vale-refeicao',label:'Vale refeição'}];
 var listTab='mercado';
@@ -918,12 +998,13 @@ function upsertProduct(fields){
   if(!fields||!normText(fields.name))return null;
   var p=productByName(fields.name);
   if(!p){
-    p={id:uid(),name:String(fields.name).trim(),unit:fields.unit||'un',category:fields.category||'',corridor:fields.corridor||'',ceiling:(fields.ceiling==null?'':num(fields.ceiling)),qtyPerPerson:(fields.qtyPerPerson==null?'':num(fields.qtyPerPerson)),minStock:(fields.minStock==null||fields.minStock===''?'':num(fields.minStock)),reorder:false,updatedAt:todayISO()};
+    p={id:uid(),name:String(fields.name).trim(),unit:fields.unit||'un',category:fields.category||'',corridor:fields.corridor||'',subgroup:(fields.subgroup==='casa'||fields.subgroup==='higiene')?fields.subgroup:'',ceiling:(fields.ceiling==null?'':num(fields.ceiling)),qtyPerPerson:(fields.qtyPerPerson==null?'':num(fields.qtyPerPerson)),minStock:(fields.minStock==null||fields.minStock===''?'':num(fields.minStock)),reorder:false,updatedAt:todayISO()};
     db.products.push(p);
   }else{
     if(fields.unit)p.unit=fields.unit;
     if(fields.category!==undefined&&fields.category!=='')p.category=fields.category;
     if(fields.corridor!==undefined&&fields.corridor!=='')p.corridor=fields.corridor;
+    if(fields.subgroup==='casa'||fields.subgroup==='higiene')p.subgroup=fields.subgroup;
     if(fields.ceiling!==undefined&&fields.ceiling!==''&&fields.ceiling!==null)p.ceiling=num(fields.ceiling);
     if(fields.qtyPerPerson!==undefined&&fields.qtyPerPerson!==''&&fields.qtyPerPerson!==null)p.qtyPerPerson=num(fields.qtyPerPerson);
     if(fields.minStock!==undefined&&fields.minStock!==''&&fields.minStock!==null)p.minStock=num(fields.minStock);
@@ -1145,8 +1226,8 @@ function cheapestMarketForList(listType){
       }else if(refUnit==='un'){
         /* 1 pacote/caixa/porção vale 1 unidade; 1 dúzia vale 12. */
         if(it.unit==='dúzia')qtyInRef=num(it.qty)*12;
-        else if(['pacote','cx','porção','fatia','colher'].indexOf(it.unit)>=0)qtyInRef=num(it.qty);
-      }else if((refUnit==='kg'||refUnit==='L')&&['pacote','cx','dúzia','porção','fatia','colher'].indexOf(it.unit)>=0&&num(last.packQty)>0&&last.packUnit){
+        else if(['pacote','pct','cx','lata','pote','maço','porção','fatia','colher'].indexOf(it.unit)>=0)qtyInRef=num(it.qty);
+      }else if((refUnit==='kg'||refUnit==='L')&&['pacote','pct','cx','lata','pote','maço','dúzia','porção','fatia','colher'].indexOf(it.unit)>=0&&num(last.packQty)>0&&last.packUnit){
         /* 1 pacote = o conteúdo da embalagem registrada naquele mercado. */
         var packInRef=(last.packUnit==='g'||last.packUnit==='ml')?num(last.packQty)/1000:num(last.packQty);
         qtyInRef=round2(num(it.qty)*packInRef);
@@ -1185,6 +1266,7 @@ function normalizeListItem(it){
   it.name=String(it.name||'').trim();
   if(!it.name)return null;
   if(LIST_TYPE_IDS.indexOf(it.listType)<0)it.listType='mercado';
+  it.subgroup=validSubgroup(it.listType,it.subgroup);
   if(it.part!=='resto')it.part='mes';
   it.qty=num(it.qty)>0?num(it.qty):1;
   if(UNITS.indexOf(it.unit)<0)it.unit='un';
@@ -1205,9 +1287,19 @@ function addListItem(data){
   var name=String(data.name||'').trim();
   if(!name)return {ok:false,error:'Digite o nome do item.'};
   var p=productByName(name);
+  var lt=LIST_TYPE_IDS.indexOf(data.listType)>=0?data.listType:listTab;
+  var subgroup='';
+  if(lt==='limpeza'){
+    if(data.subgroup==='casa'||data.subgroup==='higiene')subgroup=data.subgroup;
+    else if(p&&(p.subgroup==='casa'||p.subgroup==='higiene'))subgroup=p.subgroup;
+    else{
+      var catItem=(db.preList||[]).filter(function(x){return x.listType==='limpeza'&&normText(x.name)===normText(name);})[0];
+      subgroup=catItem?validSubgroup('limpeza',catItem.subgroup):'casa';
+    }
+  }
   var it={
     id:uid(),name:name,
-    listType:LIST_TYPE_IDS.indexOf(data.listType)>=0?data.listType:listTab,
+    listType:lt,subgroup:subgroup,
     part:data.part==='resto'?'resto':'mes',
     qty:num(data.qty)>0?num(data.qty):1,
     unit:UNITS.indexOf(data.unit)>=0?data.unit:(p&&p.unit?p.unit:'un'),
@@ -1217,7 +1309,7 @@ function addListItem(data){
     corridor:data.corridor||(p&&p.corridor?p.corridor:''),
     qtyPerPerson:num(data.qtyPerPerson)>0?num(data.qtyPerPerson):(p&&p.qtyPerPerson?num(p.qtyPerPerson):0)
   };
-  upsertProduct({name:name,unit:it.unit,category:it.category,corridor:it.corridor,ceiling:data.ceiling,qtyPerPerson:it.qtyPerPerson||undefined});
+  upsertProduct({name:name,unit:it.unit,category:it.category,corridor:it.corridor,subgroup:subgroup||undefined,ceiling:data.ceiling,qtyPerPerson:it.qtyPerPerson||undefined});
   db.lists.push(it);
   if(!saveData()){db.lists.pop();return {ok:false,error:'Não consegui salvar o item.'};}
   var warnings=[];
@@ -1245,6 +1337,8 @@ function updateListItem(id,patch){
   if(patch.state!==undefined&&['pendente','pego','nao-tinha'].indexOf(patch.state)>=0)setListItemState(it,patch.state);
   if(patch.part!==undefined&&(patch.part==='mes'||patch.part==='resto'))it.part=patch.part;
   if(patch.listType!==undefined&&LIST_TYPE_IDS.indexOf(patch.listType)>=0)it.listType=patch.listType;
+  if(patch.subgroup!==undefined)it.subgroup=validSubgroup(it.listType,patch.subgroup);
+  else it.subgroup=validSubgroup(it.listType,it.subgroup);
   it.updatedAt=new Date().toISOString();
   if(!saveData())return {ok:false,error:'Não consegui salvar a alteração.'};
   var warnings=[];
@@ -1371,11 +1465,11 @@ function restoreNotFound(){
 function parseQuickLine(line){
   var s=String(line||'').trim();
   if(!s)return null;
-  var m=s.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|un|pacote|pacotes|cx|dz|duzia|litro|litros)?\s+(.+)$/i);
+  var m=s.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|un|pacote|pacotes|pct|cx|dz|duzia|litro|litros|maço|maco|lata|latas|pote|potes)?\s+(.+)$/i);
   if(m){
     return {name:m[3].trim(),qty:num(m[1]),unit:quickUnit(m[2])};
   }
-  var m2=s.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|un|pacote|pacotes|cx|dz|duzia|litro|litros)?$/i);
+  var m2=s.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|un|pacote|pacotes|pct|cx|dz|duzia|litro|litros|maço|maco|lata|latas|pote|potes)?$/i);
   if(m2&&m2[1].trim()){
     return {name:m2[1].trim(),qty:num(m2[2]),unit:quickUnit(m2[3])};
   }
@@ -1385,6 +1479,9 @@ function quickUnit(u){
   if(!u)return 'un';
   u=String(u).toLowerCase();
   if(u==='pacotes')return 'pacote';
+  if(u==='maco')return 'maço';
+  if(u==='latas')return 'lata';
+  if(u==='potes')return 'pote';
   if(u==='litro'||u==='litros')return 'L';
   if(u==='duzia')return 'dúzia';
   if(u==='l')return 'L';
@@ -1408,7 +1505,7 @@ function repeatLastMonth(){
   var names=[];
   db.purchases.forEach(function(pu){
     if(pu.month!==prev)return;
-    (pu.items||[]).forEach(function(it){names.push({name:it.name,qty:it.qty,unit:it.unit,listType:pu.listType||'mercado'});});
+    (pu.items||[]).forEach(function(it){names.push({name:it.name,qty:it.qty,unit:it.unit,listType:pu.listType||'mercado',subgroup:it.subgroup||''});});
     (pu.notFound||[]).forEach(function(nm){names.push({name:nm,qty:1,unit:'un',listType:pu.listType||'mercado'});});
   });
   if(!names.length)return {ok:true,added:0,skipped:0,none:true,month:prev};
@@ -1417,7 +1514,7 @@ function repeatLastMonth(){
   var added=0,skipped=0;
   names.forEach(function(n){
     if(existing[normText(n.name)]){skipped++;return;}
-    var r=addListItem({name:n.name,qty:n.qty||1,unit:n.unit||'un',listType:n.listType,part:'mes'});
+    var r=addListItem({name:n.name,qty:n.qty||1,unit:n.unit||'un',listType:n.listType,subgroup:n.subgroup||'',part:'mes'});
     if(r.ok){added++;existing[normText(n.name)]=true;}
   });
   return {ok:true,added:added,skipped:skipped,none:false,month:prev};
@@ -1453,12 +1550,19 @@ function shareListText(listType){
     var items=listItems(listType,part);
     if(!items.length)return;
     lines.push(part==='mes'?'Lista do mês:':'O resto deste mês:');
-    items.forEach(function(it){
+    var groups=(listType==='limpeza')
+      ?LIMPEZA_SUBGROUPS.map(function(g){return {label:g.icon+' '+g.label,items:items.filter(function(it){return validSubgroup('limpeza',it.subgroup)===g.id;})};})
+      :[{label:'',items:items}];
+    groups.forEach(function(gr){
+    if(!gr.items.length)return;
+    if(gr.label)lines.push(gr.label+':');
+    gr.items.forEach(function(it){
       var mark=it.state==='pego'?'☑':(it.state==='nao-tinha'?'⚠':'☐');
       var qty=String(it.qty).replace('.',',')+' '+(it.unit||'un');
       var price=num(it.price)>0?' — '+fmtBRL(round2(num(it.qty)*num(it.price))):'';
       var nf=it.state==='nao-tinha'?' (não tinha)':'';
       lines.push(mark+' '+itemIcon(it.name)+' '+it.name+' — '+qty+price+nf);
+    });
     });
     lines.push('');
   });
@@ -1502,7 +1606,7 @@ function checkoutPreview(listType,realPrices,extras,receiptTotal,discount){
     var sub=round2(num(it.qty)*real);
     expected=round2(expected+sub);
     var prod=productByName(it.name);
-    return {id:it.id,name:it.name,qty:num(it.qty),unit:it.unit,expected:num(it.price),real:real,subtotal:sub,extra:false,category:it.category||(prod&&prod.category?prod.category:'')};
+    return {id:it.id,name:it.name,qty:num(it.qty),unit:it.unit,expected:num(it.price),real:real,subtotal:sub,extra:false,subgroup:it.subgroup||'',category:it.category||(prod&&prod.category?prod.category:'')};
   });
   (extras||[]).forEach(function(ex){
     var sub=round2(num(ex.qty)*num(ex.price));
@@ -1542,7 +1646,7 @@ function closePurchase(opts){
   var market=String(opts.market||'').trim();
   var purchase={
     id:uid(),date:todayISO(),month:month,listType:listType,market:market,
-    items:preview.rows.map(function(r){return {name:r.name,qty:r.qty,unit:r.unit,price:r.real,expected:r.expected,extra:r.extra,category:r.category||''};}),
+    items:preview.rows.map(function(r){return {name:r.name,qty:r.qty,unit:r.unit,price:r.real,expected:r.expected,extra:r.extra,subgroup:r.subgroup||'',category:r.category||''};}),
     notFound:notFoundItems().filter(function(it){return it.listType===listType;}).map(function(it){return it.name;}),
     expected:preview.expected,receiptTotal:preview.receiptTotal,
     discount:preview.discount,difference:preview.difference,
@@ -3053,6 +3157,7 @@ function listRowHtml(it){
   var nf=it.state==='nao-tinha';
   var cls='list-row'+(checked?' checked':'')+(nf?' notfound':'');
   var meta=[];
+  if(it.listType==='limpeza')meta.push(esc(limpezaSubgroupLabel(validSubgroup('limpeza',it.subgroup))));
   if(it.category)meta.push(esc(it.category));
   if(it.corridor)meta.push('Corredor '+esc(it.corridor));
   if(sug>0)meta.push('Sugestão: '+String(sug).replace('.',',')+' '+(it.unit||'un')+' para '+num(db.settings.peopleInHouse||1)+' em casa');
@@ -3070,6 +3175,11 @@ function listRowHtml(it){
     +'<select class="mini unit" aria-label="Unidade de '+esc(it.name)+'" onchange="updateListItem(\''+it.id+'\',{unit:this.value});render();">'+unitOptions(it.unit)+'</select>'
     +'<input class="mini price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="R$" value="'+(num(it.price)>0?it.price:'')+'" aria-label="Preço de '+esc(it.name)+'" onchange="priceChanged(\''+it.id+'\',this.value);">'
     +(ppu?'<span class="ppu">'+ppu+'</span>':'')
+    +(it.listType==='limpeza'
+      ?'<select class="mini subgroup" aria-label="Subdivisão de '+esc(it.name)+'" onchange="updateListItem(\''+it.id+'\',{subgroup:this.value});render();">'
+        +LIMPEZA_SUBGROUPS.map(function(g){return '<option value="'+g.id+'"'+(validSubgroup('limpeza',it.subgroup)===g.id?' selected':'')+'>'+g.label+'</option>';}).join('')
+        +'</select>'
+      :'')
     +warnHtml
     +(nf
       ?'<button type="button" class="rowbtn" onclick="unmarkNotFound(\''+it.id+'\');render();">Voltar p/ lista</button>'
@@ -3085,7 +3195,16 @@ function priceChanged(id,value){
 function listSectionHtml(listType,part,title){
   var items=listItems(listType,part);
   var html='<section class="list-sec"><h3>'+esc(title)+'</h3>';
-  if(!items.length){
+  if(listType==='limpeza'){
+    /* v1.1.0: dentro da Limpeza, os itens ficam sob os dois títulos —
+       Limpeza da casa e Higiene pessoal (marcado continua indo para o
+       fim do seu grupo). */
+    LIMPEZA_SUBGROUPS.forEach(function(g){
+      var group=items.filter(function(it){return validSubgroup('limpeza',it.subgroup)===g.id;});
+      html+='<h4 class="subgroup-title">'+g.icon+' '+g.label+'</h4>';
+      html+=group.length?group.map(listRowHtml).join(''):'<p class="sub">Nenhum item aqui ainda.</p>';
+    });
+  }else if(!items.length){
     html+='<p class="sub">Nenhum item aqui ainda.</p>';
   }else{
     html+=items.map(listRowHtml).join('');
@@ -3093,13 +3212,220 @@ function listSectionHtml(listType,part,title){
   html+='</section>';
   return html;
 }
+
+/* ===== v1.1.0 — PRÉ-LISTA (catálogo com pop-up de escolha) =====
+   O botão "Pré-lista" na tela Lista abre um pop-up com o catálogo
+   agrupado por tipo (Limpeza nos dois subgrupos). Marcar e tocar em
+   "Adicionar escolhidos" joga cada item na lista do mês, na aba do
+   seu tipo, com a quantidade/unidade do catálogo. Item que já está
+   na lista (mesmo nome, mesmo tipo) aparece como "já na lista" e não
+   duplica. O catálogo é editável no próprio pop-up: ajustar
+   quantidade/unidade/subdivisão, remover item e cadastrar item novo. */
+var PRELIST_GROUP_ORDER=['feira','acougue','frios','mercado','limpeza','farmacia'];
+var preListSel={};
+function preListItems(listType,subgroup){
+  return (db.preList||[]).filter(function(it){
+    if(listType&&it.listType!==listType)return false;
+    if(subgroup&&validSubgroup('limpeza',it.subgroup)!==subgroup)return false;
+    return true;
+  });
+}
+function findPreListItem(id){
+  var list=db.preList||[];
+  for(var i=0;i<list.length;i++)if(list[i].id===id)return list[i];
+  return null;
+}
+function preListAlreadyInList(item){
+  return db.lists.some(function(it){
+    return it.listType===item.listType&&normText(it.name)===normText(item.name);
+  });
+}
+function addPreListItem(data){
+  data=data||{};
+  var name=String(data.name||'').trim();
+  if(!name)return {ok:false,error:'Digite o nome do item da pré-lista.'};
+  var lt=LIST_TYPE_IDS.indexOf(data.listType)>=0?data.listType:'mercado';
+  var dup=(db.preList||[]).some(function(it){return it.listType===lt&&normText(it.name)===normText(name);});
+  if(dup)return {ok:false,error:name+' já está na pré-lista de '+(LIST_TYPES[lt]||{}).label+'.'};
+  var it={
+    id:uid(),name:name,
+    qty:num(data.qty)>0?num(data.qty):1,
+    unit:UNITS.indexOf(data.unit)>=0?data.unit:'un',
+    listType:lt,subgroup:validSubgroup(lt,data.subgroup),
+    updatedAt:new Date().toISOString()
+  };
+  if(!Array.isArray(db.preList))db.preList=[];
+  db.preList.push(it);
+  if(!saveData()){db.preList.pop();return {ok:false,error:'Não consegui salvar o item da pré-lista.'};}
+  return {ok:true,item:it};
+}
+function updatePreListItem(id,patch){
+  var it=findPreListItem(id);
+  if(!it)return {ok:false,error:'Item da pré-lista não encontrado.'};
+  patch=patch||{};
+  if(patch.name!==undefined)it.name=String(patch.name).trim()||it.name;
+  if(patch.qty!==undefined)it.qty=num(patch.qty)>0?num(patch.qty):it.qty;
+  if(patch.unit!==undefined&&UNITS.indexOf(patch.unit)>=0)it.unit=patch.unit;
+  if(patch.listType!==undefined&&LIST_TYPE_IDS.indexOf(patch.listType)>=0)it.listType=patch.listType;
+  if(patch.subgroup!==undefined)it.subgroup=validSubgroup(it.listType,patch.subgroup);
+  else it.subgroup=validSubgroup(it.listType,it.subgroup);
+  it.updatedAt=new Date().toISOString();
+  if(!saveData())return {ok:false,error:'Não consegui salvar a alteração na pré-lista.'};
+  return {ok:true,item:it};
+}
+function removePreListItem(id){
+  var list=db.preList||[];
+  var idx=-1;
+  for(var i=0;i<list.length;i++)if(list[i].id===id){idx=i;break;}
+  if(idx<0)return false;
+  list.splice(idx,1);
+  delete preListSel[id];
+  return saveData();
+}
+/* Joga os itens escolhidos do catálogo na lista do mês, cada um no
+   seu tipo (Limpeza com a subdivisão). Já-na-lista não duplica. */
+function addPreListToMonth(ids){
+  var added=[],skipped=[];
+  (ids||[]).forEach(function(id){
+    var cat=findPreListItem(id);
+    if(!cat)return;
+    if(preListAlreadyInList(cat)){skipped.push(cat);return;}
+    var r=addListItem({name:cat.name,qty:cat.qty,unit:cat.unit,listType:cat.listType,subgroup:cat.subgroup,part:'mes'});
+    if(r.ok)added.push(r.item);
+    else skipped.push(cat);
+  });
+  return {added:added,skipped:skipped};
+}
+function preListRowHtml(cat){
+  var already=preListAlreadyInList(cat);
+  var checked=!already&&!!preListSel[cat.id];
+  var subgroupSel='';
+  if(cat.listType==='limpeza'){
+    subgroupSel='<select class="mini subgroup" aria-label="Subdivisão de '+esc(cat.name)+'" onchange="updatePreListItem(\''+cat.id+'\',{subgroup:this.value});renderPreListBody();">'
+      +LIMPEZA_SUBGROUPS.map(function(g){return '<option value="'+g.id+'"'+(validSubgroup('limpeza',cat.subgroup)===g.id?' selected':'')+'>'+g.label+'</option>';}).join('')
+      +'</select>';
+  }
+  return '<div class="list-row'+(already?' already':'')+'" data-prelist-id="'+cat.id+'">'
+    +'<input class="check" type="checkbox" data-pre-check="'+cat.id+'" '+(checked?'checked':'')+(already?' disabled':'')
+    +' aria-label="Escolher '+esc(cat.name)+'" onchange="togglePreListSel(\''+cat.id+'\',this.checked)">'
+    +'<span class="lic">'+itemIcon(cat.name)+'</span>'
+    +'<span class="lname">'+esc(cat.name)+(already?'<small>já na lista</small>':'')+'</span>'
+    +'<input class="mini" type="number" min="0" step="any" value="'+cat.qty+'" aria-label="Quantidade de '+esc(cat.name)+'" onchange="updatePreListItem(\''+cat.id+'\',{qty:this.value});renderPreListBody();">'
+    +'<select class="mini unit" aria-label="Unidade de '+esc(cat.name)+'" onchange="updatePreListItem(\''+cat.id+'\',{unit:this.value});renderPreListBody();">'+unitOptions(cat.unit)+'</select>'
+    +subgroupSel
+    +'<button type="button" class="rowbtn" onclick="removePreListItemUi(\''+cat.id+'\')" aria-label="Remover '+esc(cat.name)+' da pré-lista">✕</button>'
+    +'</div>';
+}
+function preListGroupHtml(listType){
+  var t=LIST_TYPES[listType];
+  var html='<div class="prelist-group"><h4>'+t.icon+' '+t.label
+    +' <button type="button" class="rowbtn" style="float:right" onclick="selectPreListGroup(\''+listType+'\')">Marcar todos</button></h4>';
+  if(listType==='limpeza'){
+    LIMPEZA_SUBGROUPS.forEach(function(g){
+      var items=preListItems('limpeza',g.id);
+      html+='<h5 class="subgroup-title">'+g.icon+' '+g.label+'</h5>';
+      html+=items.length?items.map(preListRowHtml).join(''):'<p class="sub">Nenhum item aqui ainda.</p>';
+    });
+  }else{
+    var items2=preListItems(listType);
+    html+=items2.length?items2.map(preListRowHtml).join('')
+      :'<p class="sub">Nenhum item de '+t.label+' na pré-lista ainda — cadastre abaixo.</p>';
+  }
+  html+='</div>';
+  return html;
+}
+function renderPreListBody(){
+  var body=$('preListBody');
+  if(!body)return;
+  var html='<p class="sub">Marque o que você quer comprar e toque em “Adicionar escolhidos à lista do mês” — cada item entra na aba do seu tipo, com a quantidade daqui. Ajustar quantidade ou unidade aqui muda a pré-lista para as próximas vezes.</p>';
+  html+=PRELIST_GROUP_ORDER.map(preListGroupHtml).join('');
+  html+='<h4 style="margin:18px 0 8px">➕ Novo item na pré-lista</h4>'
+    +'<div class="formgrid">'
+    +'<div class="field"><label>Item *</label><input id="preNewName" type="text" maxlength="80" placeholder="Ex.: leite"></div>'
+    +'<div class="field"><label>Quantidade</label><input id="preNewQty" type="number" min="0" step="any" value="1"></div>'
+    +'<div class="field"><label>Unidade</label><select id="preNewUnit">'+unitOptions('un')+'</select></div>'
+    +'<div class="field"><label>Tipo</label><select id="preNewType" onchange="preListTypeChanged()">'
+    +LIST_TYPE_IDS.map(function(id){return '<option value="'+id+'"'+(id===listTab?' selected':'')+'>'+LIST_TYPES[id].icon+' '+LIST_TYPES[id].label+'</option>';}).join('')
+    +'</select></div>'
+    +'<div class="field" id="preNewSubgroupField" style="display:'+(listTab==='limpeza'?'':'none')+'"><label>Subdivisão da Limpeza</label><select id="preNewSubgroup">'
+    +LIMPEZA_SUBGROUPS.map(function(g){return '<option value="'+g.id+'">'+g.icon+' '+g.label+'</option>';}).join('')
+    +'</select></div>'
+    +'</div>'
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn secondary" onclick="addPreListFromForm()">Adicionar à pré-lista</button></div>';
+  body.innerHTML=html;
+  updatePreListAddBtn();
+}
+function updatePreListAddBtn(){
+  var btn=$('preListAddBtn');
+  if(!btn)return;
+  var n=Object.keys(preListSel).filter(function(id){return preListSel[id];}).length;
+  btn.textContent=n>0
+    ?'Adicionar '+n+(n===1?' item':' itens')+' à lista do mês'
+    :'Adicionar escolhidos à lista do mês';
+}
+function openPreList(){
+  preListSel={};
+  renderPreListBody();
+  var m=$('preListModal');if(m)m.classList.add('open');
+  document.body.classList.add('modal-open');
+}
+function closePreList(){
+  var m=$('preListModal');if(m)m.classList.remove('open');
+  document.body.classList.remove('modal-open');
+}
+function togglePreListSel(id,checked){
+  if(checked)preListSel[id]=true;else delete preListSel[id];
+  updatePreListAddBtn();
+}
+function selectPreListGroup(listType){
+  preListItems(listType).forEach(function(cat){
+    if(!preListAlreadyInList(cat))preListSel[cat.id]=true;
+  });
+  renderPreListBody();
+}
+function preListTypeChanged(){
+  var sel=$('preNewType'),field=$('preNewSubgroupField');
+  if(field)field.style.display=(sel&&sel.value==='limpeza')?'':'none';
+}
+function addPreListFromForm(){
+  var name=$('preNewName'),qty=$('preNewQty'),unit=$('preNewUnit'),type=$('preNewType'),sub=$('preNewSubgroup');
+  var r=addPreListItem({
+    name:name?name.value:'',qty:qty?qty.value:1,unit:unit?unit.value:'un',
+    listType:type?type.value:'mercado',subgroup:sub?sub.value:''
+  });
+  if(!r.ok){showToast(r.error||'Não consegui adicionar à pré-lista.');return;}
+  preListSel[r.item.id]=true;
+  renderPreListBody();
+  showToast(itemIcon(r.item.name)+' '+r.item.name+' entrou na pré-lista de '+LIST_TYPES[r.item.listType].label+'.');
+}
+function removePreListItemUi(id){
+  var cat=findPreListItem(id);
+  if(removePreListItem(id)){
+    renderPreListBody();
+    showToast((cat?cat.name:'Item')+' saiu da pré-lista.');
+  }
+}
+function addPreListSelectedUi(){
+  var ids=Object.keys(preListSel).filter(function(id){return preListSel[id];});
+  if(!ids.length){showToast('Marque ao menos um item da pré-lista.');return {added:[],skipped:[]};}
+  var r=addPreListToMonth(ids);
+  closePreList();
+  page='lista';render();
+  var msg=r.added.length+(r.added.length===1?' item entrou':' itens entraram')+' na lista do mês';
+  if(r.skipped.length)msg+=' · '+r.skipped.length+' já estava(m) na lista';
+  showToast(msg+'.');
+  return r;
+}
+
 function addItemFromForm(){
   var name=$('newItemName'),qty=$('newItemQty'),unit=$('newItemUnit'),cat=$('newItemCat'),
-      price=$('newItemPrice'),corr=$('newItemCorr'),qpp=$('newItemQpp'),ceil=$('newItemCeil');
+      price=$('newItemPrice'),corr=$('newItemCorr'),qpp=$('newItemQpp'),ceil=$('newItemCeil'),
+      sub=$('newItemSubgroup');
   var r=addListItem({
     name:name?name.value:'',qty:qty?qty.value:1,unit:unit?unit.value:'un',
     category:cat?cat.value:'',price:price?price.value:0,corridor:corr?corr.value:'',
-    qtyPerPerson:qpp?qpp.value:0,ceiling:ceil?ceil.value:'',listType:listTab,part:'mes'
+    qtyPerPerson:qpp?qpp.value:0,ceiling:ceil?ceil.value:'',listType:listTab,
+    subgroup:sub?sub.value:'',part:'mes'
   });
   if(!r.ok){showToast(r.error||'Não consegui adicionar o item.');return;}
   if(name)name.value='';if(price)price.value='';if(corr)corr.value='';if(cat)cat.value='';
@@ -3329,6 +3655,7 @@ function renderLista(){
     return '<button type="button" class="subtab'+(listTab===id?' active':'')+'" onclick="setListTab(\''+id+'\')">'+t.icon+' '+t.label+'</button>';
   }).join('')+'</div>';
   html+='<div class="toolbar">'
+    +'<button type="button" class="btn" onclick="openPreList()">📋 Pré-lista</button>'
     +'<button type="button" class="btn secondary'+(marketMode?' active':'')+'" onclick="toggleMarketMode()">🛒 Modo mercado</button>'
     +'<button type="button" class="btn secondary" onclick="shareList(\''+listTab+'\')">Compartilhar lista</button>'
     +'<button type="button" class="btn secondary" onclick="repeatLastMonthUi()">🔁 Repetir mês passado</button>'
@@ -3344,6 +3671,11 @@ function renderLista(){
     +'<div class="field"><label>Corredor</label><input id="newItemCorr" type="text" maxlength="40" placeholder="Ex.: 3"></div>'
     +'<div class="field"><label>Quantidade por pessoa</label><input id="newItemQpp" type="number" min="0" step="any" placeholder="Ex.: 0,5"></div>'
     +'<div class="field"><label>Preço teto (R$)</label><input id="newItemCeil" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></div>'
+    +(listTab==='limpeza'
+      ?'<div class="field"><label>Subdivisão da Limpeza</label><select id="newItemSubgroup">'
+        +LIMPEZA_SUBGROUPS.map(function(g){return '<option value="'+g.id+'">'+g.icon+' '+g.label+'</option>';}).join('')
+        +'</select></div>'
+      :'')
     +'</div>'
     +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="addItemFromForm()">Adicionar na lista do mês</button>'
     +'<button type="button" class="btn secondary" onclick="startVoiceAdd()">🎤 Falar</button></div>'
@@ -3352,8 +3684,8 @@ function renderLista(){
     +'<textarea id="quickAddText" class="quickadd" placeholder="2 kg arroz&#10;feijão&#10;3 un sabonete"></textarea>'
     +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn secondary" onclick="quickAddFromForm()">Adicionar vários</button></div>'
     +'</section>';
-  if(!items.length){
-    html+=emptyPanel('🛒','Nada por aqui ainda — cadastre sua primeira lista','Aqui ficam as listas de Mercado, Feira, Farmácia, Açougue e Frios: a lista do mês no topo e o resto deste mês embaixo.');
+  if(!items.length&&listTab!=='limpeza'){
+    html+=emptyPanel('🛒','Nada por aqui ainda — cadastre sua primeira lista','Aqui ficam as listas de Mercado, Feira, Farmácia, Açougue, Frios e Limpeza: a lista do mês no topo e o resto deste mês embaixo. Toque em Pré-lista para montar a lista só marcando os itens.');
     return html;
   }
   html+=listSectionHtml(listTab,'mes','Lista do mês');
@@ -3867,6 +4199,7 @@ function normalizeProduct(p){
   if(p.qtyPerPerson==null)p.qtyPerPerson='';
   if(!p.corridor)p.corridor='';
   if(!p.category)p.category='';
+  if(p.subgroup!=='casa'&&p.subgroup!=='higiene')p.subgroup='';
   if(p.minStock==null)p.minStock='';
   if(typeof p.reorder!=='boolean')p.reorder=false;
   if(!p.updatedAt)p.updatedAt=todayISO();
@@ -3908,6 +4241,8 @@ function buildBackupData(){
   COLLECTIONS.forEach(function(c){
     data[c]=JSON.parse(JSON.stringify(db[c]||[])).map(function(rec){return ensureUpdatedAt(rec);});
   });
+  /* v1.1.0: a pré-lista faz parte do backup. */
+  data.preList=JSON.parse(JSON.stringify(db.preList||[])).map(function(rec){return ensureUpdatedAt(rec);});
   return data;
 }
 function buildBackupFile(){
@@ -3929,6 +4264,8 @@ function validateBackupData(data){
   if(missing.length)return {ok:false,error:'missing-collections',missing:missing};
   if(data.settings!=null&&typeof data.settings!=='object')return {ok:false,error:'bad-settings'};
   if(data.weeklyMenu!=null&&typeof data.weeklyMenu!=='object')return {ok:false,error:'bad-weekly-menu'};
+  /* Backup antigo (v1.0.9) não tem preList — é válido; se vier, tem que ser lista. */
+  if(data.preList!=null&&!Array.isArray(data.preList))return {ok:false,error:'bad-prelist'};
   return {ok:true};
 }
 function importErrorText(err){
@@ -3940,6 +4277,7 @@ function importErrorText(err){
     case 'newer-version':return 'Esse backup foi feito numa versão mais nova do app do que a instalada aqui. Atualize o app e tente de novo. Nada foi alterado.';
     case 'missing-collections':return 'Esse backup está incompleto (faltam partes dos dados). Nada foi alterado.';
     case 'bad-settings':return 'Esse backup tem ajustes inválidos. Nada foi alterado.';
+    case 'bad-prelist':return 'Esse backup tem uma pré-lista inválida. Nada foi alterado.';
     case 'save-failed':return 'Não consegui salvar os dados importados. Nada foi alterado.';
     default:return 'Arquivo de backup inválido. Nada foi alterado.';
   }
@@ -4522,10 +4860,12 @@ async function driveDisconnect(){
 }
 
 /* --- Importar backup --- */
-var COUNT_LABELS={products:'Produtos',lists:'Listas',stockLots:'Lotes de estoque',movements:'Movimentações',purchases:'Compras',priceHistory:'Preços',recipes:'Receitas',categories:'Categorias'};
+var COUNT_LABELS={products:'Produtos',lists:'Listas',stockLots:'Lotes de estoque',movements:'Movimentações',purchases:'Compras',priceHistory:'Preços',recipes:'Receitas',categories:'Categorias',preList:'Pré-lista'};
 function countBackupItems(data){
   var c={},total=0;
   COLLECTIONS.forEach(function(k){c[k]=Array.isArray(data[k])?data[k].length:0;total+=c[k];});
+  c.preList=Array.isArray(data.preList)?data.preList.length:0;
+  total+=c.preList;
   c.total=total;
   return c;
 }
@@ -4547,8 +4887,8 @@ function previewImport(data){
 function showBackupConfirm(pv,fileName){
   var body=$('backupModalBody');
   if(!body)return;
-  var rows=COLLECTIONS.map(function(c){
-    return '<div class="hist-row"><span class="lname">'+COUNT_LABELS[c]+'</span><b>'+pv.counts[c]+'</b></div>';
+  var rows=COLLECTIONS.concat(['preList']).map(function(c){
+    return '<div class="hist-row"><span class="lname">'+COUNT_LABELS[c]+'</span><b>'+(pv.counts[c]||0)+'</b></div>';
   }).join('');
   var html='<p class="sub">Arquivo: <b>'+esc(fileName||'')+'</b>'+(pv.exportedAt?' · exportado em '+esc(backupDisplayBR(pv.exportedAt)):'')+'</p>'
     +rows
@@ -4638,6 +4978,11 @@ function mergeBackupData(data,opts){
     next.settings.lastDriveBackup=keepLastDrive;
     next.settings.lockEnabled=false;next.settings.pinHash='';next.settings.lockBiometric=false;
     next.weeklyMenu=normalizeWeeklyMenu(incoming.weeklyMenu,next.recipes);
+    /* v1.1.0: backup novo traz a pré-lista dele; backup antigo (sem o
+       campo) NÃO apaga nem volta à padrão a pré-lista deste aparelho. */
+    next.preList=Array.isArray(incoming.preList)
+      ?incoming.preList.map(function(rec){return normalizePreListItem(JSON.parse(JSON.stringify(rec)));}).filter(function(x){return !!x;})
+      :JSON.parse(JSON.stringify(db.preList||defaultPreList()));
     var old=db;db=next;db=normalize(db);
     if(!saveData()){db=old;return {ok:false,error:'save-failed'};}
     refreshExpiryNotifications();
@@ -4682,6 +5027,18 @@ function mergeBackupData(data,opts){
       else skipped++;
     });
   });
+  if(Array.isArray(incoming.preList)){
+    if(!Array.isArray(next2.preList))next2.preList=[];
+    incoming.preList.forEach(function(rec){
+      var r=normalizePreListItem(JSON.parse(JSON.stringify(rec)));
+      if(!r)return;
+      var existing=null;
+      for(var i=0;i<next2.preList.length;i++)if(next2.preList[i].id===r.id){existing=next2.preList[i];break;}
+      if(!existing){next2.preList.push(r);added++;return;}
+      if(String(r.updatedAt||'')>String(existing.updatedAt||'')){next2.preList[next2.preList.indexOf(existing)]=r;updated++;}
+      else skipped++;
+    });
+  }
   var incS=(incoming.settings&&typeof incoming.settings==='object')?incoming.settings:{};
   var SETTING_KEYS=['ownerName','monthlyBudget','reminderDay','reminderHour','peopleInHouse','defaultPayment','expiryWarningDays','expiryAlertDays','defaultMinStock','dietMode','onboardingDone'];
   if(!next2.settings)next2.settings={};
@@ -4981,6 +5338,16 @@ window.__md={
   openPinModal:openPinModal,savePinSetup:savePinSetup,askClearAllData:askClearAllData,saveOwnerName:saveOwnerName,
   unlockWithPin:unlockWithPin,showLockScreen:showLockScreen,
   LIST_TYPES:LIST_TYPES,LIST_TYPE_IDS:LIST_TYPE_IDS,UNITS:UNITS,PAYMENT_METHODS:PAYMENT_METHODS,
+  LIMPEZA_SUBGROUPS:LIMPEZA_SUBGROUPS,limpezaSubgroupLabel:limpezaSubgroupLabel,validSubgroup:validSubgroup,
+  PRELIST_SEED:PRELIST_SEED,PRELIST_GROUP_ORDER:PRELIST_GROUP_ORDER,
+  defaultPreList:defaultPreList,normalizePreListItem:normalizePreListItem,
+  preListItems:preListItems,findPreListItem:findPreListItem,preListAlreadyInList:preListAlreadyInList,
+  addPreListItem:addPreListItem,updatePreListItem:updatePreListItem,removePreListItem:removePreListItem,
+  addPreListToMonth:addPreListToMonth,openPreList:openPreList,closePreList:closePreList,
+  renderPreListBody:renderPreListBody,togglePreListSel:togglePreListSel,selectPreListGroup:selectPreListGroup,
+  addPreListFromForm:addPreListFromForm,removePreListItemUi:removePreListItemUi,
+  addPreListSelectedUi:addPreListSelectedUi,preListTypeChanged:preListTypeChanged,
+  get preListSel(){return preListSel;},
   get listTab(){return listTab;},set listTab(v){listTab=v;},
   get marketMode(){return marketMode;},get sortByCorridor(){return sortByCorridor;},
   normText:normText,num:num,fmtBRL:fmtBRL,round2:round2,monthLabel:monthLabel,prevMonthStr:prevMonthStr,

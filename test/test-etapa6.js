@@ -385,7 +385,7 @@ function resultModalText(window) {
     check('prévia conta preços', pv.counts.priceHistory === 1);
     check('prévia conta receitas', pv.counts.recipes === 1);
     check('prévia conta categorias', pv.counts.categories === 1);
-    check('prévia mostra o total', pv.total === pv.counts.products + pv.counts.lists + pv.counts.stockLots + pv.counts.movements + pv.counts.purchases + pv.counts.priceHistory + pv.counts.recipes + pv.counts.categories);
+    check('prévia mostra o total (inclui a pré-lista da v1.1.0)', pv.total === pv.counts.products + pv.counts.lists + pv.counts.stockLots + pv.counts.movements + pv.counts.purchases + pv.counts.priceHistory + pv.counts.recipes + pv.counts.categories + pv.counts.preList);
     check('modal avisa restauração total', window.document.getElementById('backupModalBody').textContent.indexOf('Restauração total') >= 0);
     check('modal declara que o tema não muda', window.document.getElementById('backupModalBody').textContent.indexOf('tema deste aparelho não muda') >= 0);
     const r = md.confirmBackupImport('keep-both');
@@ -701,7 +701,7 @@ function resultModalText(window) {
     check('__capPlugins no HTML', HTML.indexOf('__capPlugins') >= 0);
     check('__isCapacitorApp no HTML', HTML.indexOf('__isCapacitorApp') >= 0);
     check('__blobToBase64 no HTML', HTML.indexOf('__blobToBase64') >= 0);
-    check('versão final v16 no rodapé', HTML.indexOf('Versão 1.0.9 (v16)') >= 0);
+    check('versão final v17 no rodapé', HTML.indexOf('Versão 1.1.0 (v17)') >= 0);
     const { window } = freshDom();
     check('ponte exposta em runtime', typeof window.__capSaveToDocuments === 'function' && typeof window.__capShareFile === 'function' && typeof window.__isCapacitorApp === 'function' && typeof window.__blobToBase64 === 'function');
     window.close();
