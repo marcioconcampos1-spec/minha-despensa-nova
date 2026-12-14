@@ -1,3 +1,50 @@
+# Minha Despensa (novo) — Entrega v1.3.0 (ícones refeitos/novos + pré-lista expandida)
+
+Data: 14/12/2026. Feedback de Marcio ao ver a v1.2.0: "a linguiça e a salsicha achei estranho o peito de frango também está estranho, a carne cupim ela podia ser marmorada pra lembrar realmente cupim a picanha pode ser um formato da picanha né que tem aquela capinha de gordura ah o óleo e o azeite parece um copo pingando uma gota de café, mas não parece óleo nem azeite. O mamão pode ser a fruta fechada você fez ela cortada ficou meio confusa. E você pode adicionar outras frutas. aumente essa lista. Como coentro, salsa, coisas que eu não coloquei você pode adicionar porque essa lista ela está faltando muitos itens. Então eu estou te dando a permissão para criar mais. Como sal, não lembro se eu botei mas açúcar, então pode aumentar a lista."
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v20.apk`
+- **Tamanho:** 3.582.226 bytes (~3,4 MB) · **MD5:** `3dce001a6395826a688d7411d3da8220` (conferido igual no Drive)
+- **Versão:** 1.3.0 · **versionCode:** 20 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v19), instala por cima da v1.2.0 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1p9NETxYo-05Eu3kLvRJTUnckNieSUgKp/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 49404670630 (workflow `build-apk.yml`, verde, incluindo a verificação dos plugins dentro do APK; artefato `minha-despensa-nova-v1.3.0`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+
+## O que mudou (v1.3.0)
+
+1. **Ícones refeitos (4):** linguiça (elo grosso em U amarrado, com pontinhos de gordura — calabresa e toscana compartilham), salsicha (individual, reta e fina, sem pão), peito de frango (filé espesso com linha do tendão) e mamão **fechado/inteiro** (verde com manchas amarelas de maturação; ele revogou o cortado ao meio da v1.2.0).
+2. **Ícones novos para itens que estavam com emoji (4):** cupim **marmorizado** (veios de gordura na carne), picanha em formato de peça com a **capinha de gordura** branca, óleo de soja em garrafa PET transparente com óleo dourado e azeite em garrafa de vidro verde com pictograma de azeitona — garrafas de verdade, diferenciadas (não é mais o 🫗 "copo pingando").
+3. **Pré-lista expandida: 81 → 169 itens** (permissão expressa dele). 88 itens novos somados ao catálogo atual na atualização, sem duplicar (item igual já cadastrado por ele é mantido) e sem perder edições/exclusões dos 81 originais (flag `preListExpansionV130`, entra uma vez; depois exclusões no modo de edição são respeitadas; a flag vai no backup). Sal e açúcar já existiam e não duplicaram. Farmácia ganhou básicos sem receita (curativo adesivo, gaze). Novos por categoria:
+   - **Feira (+23):** abacaxi, abóbora, abobrinha, berinjela, beterraba, brócolis, chuchu, coentro, couve-flor, gengibre, goiaba, inhame, kiwi, maçã, melancia, melão, morango, pepino, pera, quiabo, repolho, salsa, vagem.
+   - **Açougue (+11):** acém, alcatra, contrafilé, costelinha suína, fígado, fraldinha, frango inteiro, lombo suíno, maminha, músculo, patinho.
+   - **Frios (+9):** bacon, iogurte, manteiga, mortadela, mussarela, presunto, queijo coalho, queijo minas, salame.
+   - **Mercado (+26):** atum em lata, biscoito, canela, chá, chocolate, coco ralado, colorau, cominho, farinha de rosca, fermento, gelatina, goiabada, leite, leite em pó, lentilha, mel, milho de pipoca, molho de tomate, orégano, pimenta-do-reino, polvilho, refrigerante, sardinha em lata, suco, tapioca (goma), vinagre.
+   - **Farmácia (+2):** curativo adesivo, gaze.
+   - **Limpeza da casa (+7):** desengordurante, flanela, inseticida, limpa-vidros, palha de aço, papel toalha, saco de lixo.
+   - **Higiene pessoal (+10):** absorvente, algodão, condicionador, cotonete, desodorante, escova de dentes, fio dental, hidratante, lenço umedecido, protetor solar.
+4. **Biblioteca de ícones: 36 → 102 arquivos SVG** (`www/icons/`, mesmo padrão visual). 103 dos 169 itens com desenho próprio (linguiças compartilham); 66 reaproveitam emoji que representa corretamente o item (frutas 🍍🍆🥦🥝🍎🍉🍈🍓🥒🍐, bacon 🥓, manteiga 🧈, biscoito 🍪, chocolate 🍫, mel 🍯, suco 🧃, curativo 🩹, escova de dentes 🪥 e cortes bovinos em peça 🥩/suínos 🍖, que compartilham o desenho da família). Ícone próprio onde o emoji era errado/confuso/inexistente: coentro ≠ salsa ≠ cheiro-verde, atum ≠ sardinha, leite ≠ leite em pó ≠ leite condensado ≠ creme de leite, mortadela ≠ salame ≠ presunto, queijos distintos, tapioca ≠ polvilho, temperos distintos, desengordurante ≠ desinfetante ≠ limpa-vidros, papel toalha ≠ papel higiênico etc. Item digitado também resolve para a biblioteca, com guardas (óleo de coco, leite de coco, doce de leite, algodão doce, frango genérico, pimenta fresca etc. seguem com emoji). Toast/compartilhar (texto puro) continuam com emoji, com correções (vinagre não é mais 🧴, absorvente não é mais 👶, fio dental não é mais 🪥).
+5. **Versão:** 1.3.0 / versionCode 20 (`package.json`, `android/app/build.gradle`, rodapé "Versão 1.3.0 (v20)" e `APP_VERSION`).
+6. **Ícone do app, logo do cabeçalho e Client ID NÃO mudaram.** Nomes/quantidades/unidades/categorias dos 81 originais intactos; funcionalidades e dados preservados.
+
+## Testes (v1.3.0)
+
+- **`npm test` passando 100% (exit 0):** Etapa 1: 114 · Etapa 2: 129 · Etapa 3: 124 · Etapa 4: 69 · Etapa 5: 71 · Etapa 6: 186 · Etapa 7 (Drive): 77 · Plugins: 30 · Ícone: 84 · v1.0.9: 88 · v1.1.0: 86 · v1.1.1: 42 · v1.2.0: 39 · v1.3.0: 49 — total **1.188 checks "ok", 0 falhas**. (Asserções antigas de contagem/versão atualizadas para o catálogo de 169 e a v1.3.0/v20, preservando a intenção de cada teste.)
+- **Novo `test/test-v130.js` (49 checks):** catálogo expandido (169; contagens por tipo/subgrupo; coentro/salsa/frutas presentes; sal/açúcar sem duplicar; 81 originais intactos); associação item → ícone nos 169 (103 biblioteca × 66 emoji); 102 arquivos SVG válidos/leves/sem órfãos e toda regra com arquivo; diferenciações críticas (linguiça × salsicha, cupim × picanha, óleo × azeite, coentro × salsa, atum × sardinha, leites, queijos, embutidos, farinhas, tapioca × polvilho, temperos, borrifadores, papel toalha × higiênico, frango inteiro × cortes, guardas); migração da expansão (soma sem duplicar item cadastrado à mão, preserva exclusão/edição anteriores, roda uma vez); backup (flag no backup, round-trip com exclusão respeitada, backup antigo ganha a expansão sem duplicar, mesclar backup antigo não duplica); interface (pop-up com 169 caixas e 103 `<img>`, sem 🌭/🫗); versão 1.3.0/v20 consistente.
+- **Conferência visual dos 169 itens:** folha de contato renderizada (ícone grande e pequeno a 24px, fundos claro e escuro) e inspecionada item a item: `folha169-escuro-1.png`, `folha169-escuro-2.png`, `folha169-escuro-3.png`, `folha169-claro-1.png`, `folha169-claro-2.png`, `folha169-claro-3.png` na raiz do projeto. Refeitos legíveis e distinguíveis (linguiça em U × salsicha reta fina, peito de frango, mamão fechado), cupim marmorizado × picanha com capa, óleo × azeite em garrafa; nenhum ícone trocado, todos identificáveis em tamanho pequeno nos dois fundos.
+- **Verificação dentro do APK v20:** `aapt2 dump badging` = pacote `com.marcioconcampos.minhadespensa2`, versionCode 20, versionName 1.3.0, label "Minha Despensa"; `apksigner verify` OK, mesma chave da v19; `assets/capacitor.plugins.json` com os 5 plugins; **102 arquivos em `assets/public/icons/`**; `assets/public/index.html` byte-idêntico ao `www/index.html` (md5 `835bbbbe0bd5b11fcfb52fd831b26381`), contendo `APP_VERSION='1.3.0'`; Client ID do projeto próprio presente uma vez, o do Minhas Finanças ausente; comparando a listagem completa v19 × v20, só diferem os 66 ícones novos, os 4 ícones refeitos, o `index.html` e o `AndroidManifest.xml` (versão) — ícone do launcher e logo do cabeçalho inalterados.
+- **Commit:** `12bc400` (release v1.3.0).
+
+## O que Marcio deve testar no celular (v1.3.0)
+
+- **⚠️ O teste real no celular segue pendente.** Tudo acima foi testado com mocks (jsdom), renderização e conferência dentro do APK; o comportamento no aparelho real ainda não foi confirmado.
+- **Instalar por cima da v1.2.0** e conferir que os dados continuam lá e o rodapé marca "Versão 1.3.0 (v20)".
+- **Ícones refeitos/novos:** abrir a 📋 Pré-lista e conferir linguiça × salsicha, peito de frango, mamão fechado, cupim marmorizado, picanha com capinha, óleo e azeite em garrafa.
+- **Pré-lista maior:** conferir os itens novos (coentro, salsa, mais frutas, farmácia com curativo e gaze etc.) — o catálogo foi de 81 para 169 itens, sem apagar nada do que ele já tinha; montar a lista do mês marcando itens novos e antigos.
+- **O resto continua igual:** repetir compra do mês passado, item marcado no final, vales, pré-lista sem apagar no desmarcar, ícone/logo, login Google, backup/Excel/compartilhar — se algo falhar, anotar a mensagem exata.
+
+---
 # Minha Despensa (novo) — Entrega v1.2.0 (biblioteca própria de ícones)
 
 Data: 14/12/2026. Comando definitivo de Marcio (análise cruzada com o ChatGPT sobre o PDF de auditoria dos ícones): revisão visual completa dos 81 itens da pré-lista, corrigindo ícones e criando ícones personalizados para os produtos sem representação adequada em emoji — coleção própria do Minha Despensa, sem depender dos emojis nativos do Android. Correção expressa dele: "Lembrando que Mandarina é uma tangerina... faça a correção pra tangerina, isso foi um erro". Tarefa exclusivamente visual: nomes, quantidades, unidades, categorias, funcionalidades, dados e estrutura da pré-lista intactos.
