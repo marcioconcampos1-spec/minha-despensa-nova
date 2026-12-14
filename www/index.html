@@ -96,7 +96,7 @@ body.modal-open{overflow:hidden}
 .notice{border:1px solid var(--notice-border);background:var(--notice-bg);color:var(--notice-text);padding:12px 14px;border-radius:12px;font-size:12px;margin-top:14px}
 .backup-text{width:100%;min-height:140px;max-height:220px;resize:vertical;background:var(--input-bg);color:var(--text);border:1px solid var(--accent);border-radius:10px;padding:10px;font-size:12px;font-family:monospace;margin-top:10px}
 .file-input-hidden{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-/* Sub-abas Mercado/Feira/Farmácia */
+/* Sub-abas Mercado/Feira/Farmácia/Açougue/Frios */
 .subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .subtab{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 14px;font-weight:700;min-height:44px}
 .subtab.active{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent2)}
@@ -186,7 +186,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 1.0.8 (v15)</p>
+<p class="footer">Minha Despensa • Versão 1.0.9 (v16)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -214,7 +214,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='1.0.8';
+var APP_VERSION='1.0.9';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -235,7 +235,7 @@ var PAGES=[
   {id:'ajustes',label:'Ajustes',icon:'⚙️'}
 ];
 
-var LIST_TYPE_IDS=['mercado','feira','farmacia'];
+var LIST_TYPE_IDS=['mercado','feira','farmacia','acougue','frios'];
 var UNITS=['un','kg','g','L','ml','pacote','cx','dúzia','porção','fatia','colher'];
 
 function defaults(){
@@ -661,9 +661,11 @@ function initSwipeNav(){
 var LIST_TYPES={
   mercado:{label:'Mercado',icon:'🛒'},
   feira:{label:'Feira',icon:'🥬'},
-  farmacia:{label:'Farmácia',icon:'💊'}
+  farmacia:{label:'Farmácia',icon:'💊'},
+  acougue:{label:'Açougue',icon:'🥩'},
+  frios:{label:'Frios',icon:'🧀'}
 };
-var PAYMENT_METHODS=[{id:'pix',label:'Pix'},{id:'dinheiro',label:'Dinheiro'},{id:'cartao',label:'Cartão'}];
+var PAYMENT_METHODS=[{id:'pix',label:'Pix'},{id:'dinheiro',label:'Dinheiro'},{id:'cartao',label:'Cartão'},{id:'vale-alimentacao',label:'Vale alimentação'},{id:'vale-refeicao',label:'Vale refeição'}];
 var listTab='mercado';
 var marketMode=false;
 var sortByCorridor=false;
@@ -1189,6 +1191,11 @@ function normalizeListItem(it){
   it.category=String(it.category||'');
   it.price=num(it.price)>=0?num(it.price):0;
   if(['pendente','pego','nao-tinha'].indexOf(it.state)<0)it.state='pendente';
+  /* v1.0.9: checkedAt guarda QUANDO o item foi marcado (pego). É o que
+     ordena o grupo dos marcados no fim da lista e sobrevive a fechar/
+     abrir o app e ao backup. Item antigo já marcado, sem carimbo,
+     fica null e mantém a ordem de cadastro entre os marcados. */
+  it.checkedAt=(it.state==='pego'&&num(it.checkedAt)>0)?num(it.checkedAt):null;
   it.corridor=String(it.corridor||'');
   it.qtyPerPerson=num(it.qtyPerPerson)>=0?num(it.qtyPerPerson):0;
   return it;
@@ -1206,7 +1213,7 @@ function addListItem(data){
     unit:UNITS.indexOf(data.unit)>=0?data.unit:(p&&p.unit?p.unit:'un'),
     category:data.category||(p&&p.category?p.category:''),
     price:num(data.price)>=0?num(data.price):0,
-    state:'pendente',
+    state:'pendente',checkedAt:null,
     corridor:data.corridor||(p&&p.corridor?p.corridor:''),
     qtyPerPerson:num(data.qtyPerPerson)>0?num(data.qtyPerPerson):(p&&p.qtyPerPerson?num(p.qtyPerPerson):0)
   };
@@ -1235,7 +1242,7 @@ function updateListItem(id,patch){
   if(patch.price!==undefined)it.price=num(patch.price)>=0?num(patch.price):0;
   if(patch.corridor!==undefined)it.corridor=String(patch.corridor);
   if(patch.qtyPerPerson!==undefined)it.qtyPerPerson=num(patch.qtyPerPerson)>=0?num(patch.qtyPerPerson):0;
-  if(patch.state!==undefined&&['pendente','pego','nao-tinha'].indexOf(patch.state)>=0)it.state=patch.state;
+  if(patch.state!==undefined&&['pendente','pego','nao-tinha'].indexOf(patch.state)>=0)setListItemState(it,patch.state);
   if(patch.part!==undefined&&(patch.part==='mes'||patch.part==='resto'))it.part=patch.part;
   if(patch.listType!==undefined&&LIST_TYPE_IDS.indexOf(patch.listType)>=0)it.listType=patch.listType;
   it.updatedAt=new Date().toISOString();
@@ -1248,6 +1255,24 @@ function updateListItem(id,patch){
   }
   return {ok:true,item:it,warnings:warnings};
 }
+/* v1.0.9 — item marcado (pego) vai para o FINAL da lista: toda troca
+   de estado passa por aqui para manter o carimbo checkedAt coerente.
+   Ao marcar, o carimbo é sempre maior que o de qualquer item já
+   marcado (mesmo marcando vários no mesmo milissegundo), então o item
+   recém-marcado é o último da lista. Ao desmarcar, o carimbo some e o
+   item volta para a posição original entre os não marcados — a ordem
+   de cadastro em db.lists nunca muda, só a ordem de exibição. */
+function nextCheckedAt(){
+  var max=0;
+  db.lists.forEach(function(it){if(num(it.checkedAt)>max)max=num(it.checkedAt);});
+  return Math.max(Date.now(),max+1);
+}
+function setListItemState(it,state){
+  if(state==='pego'&&it.state!=='pego')it.checkedAt=nextCheckedAt();
+  if(state!=='pego')it.checkedAt=null;
+  it.state=state;
+  return it;
+}
 function removeListItem(id){
   var idx=-1;
   for(var i=0;i<db.lists.length;i++)if(db.lists[i].id===id){idx=i;break;}
@@ -1258,21 +1283,21 @@ function removeListItem(id){
 function toggleListItem(id){
   var it=findListItem(id);
   if(!it)return null;
-  it.state=it.state==='pego'?'pendente':'pego';
+  setListItemState(it,it.state==='pego'?'pendente':'pego');
   saveData();
   return it;
 }
 function markNotFound(id){
   var it=findListItem(id);
   if(!it)return null;
-  it.state='nao-tinha';
+  setListItemState(it,'nao-tinha');
   saveData();
   return it;
 }
 function unmarkNotFound(id){
   var it=findListItem(id);
   if(!it)return null;
-  it.state='pendente';
+  setListItemState(it,'pendente');
   saveData();
   return it;
 }
@@ -1289,7 +1314,22 @@ function listItems(listType,part){
       return a.name<b.name?-1:1;
     });
   }
-  return out;
+  /* v1.0.9: item marcado (pego) vai para o final — dentro de cada
+     seção (lista do mês / resto do mês), os não marcados vêm primeiro
+     na ordem acima (cadastro ou corredor) e os marcados depois, na
+     ordem em que foram marcados (checkedAt; item antigo sem carimbo
+     mantém a ordem de cadastro). "Não tinha" fica com os não marcados:
+     ainda precisa de atenção. Desmarcar devolve o item à posição
+     original entre os não marcados. */
+  var open=[],done=[];
+  out.forEach(function(it){(it.state==='pego'?done:open).push(it);});
+  done=done.map(function(it,i){return {it:it,i:i};})
+    .sort(function(a,b){
+      var d=num(a.it.checkedAt)-num(b.it.checkedAt);
+      return d!==0?d:a.i-b.i;
+    })
+    .map(function(x){return x.it;});
+  return open.concat(done);
 }
 function listTotal(listType,part,onlyChecked){
   var sum=0;
@@ -1322,7 +1362,7 @@ function notFoundItems(){
 }
 function restoreNotFound(){
   var items=notFoundItems();
-  items.forEach(function(it){it.state='pendente';});
+  items.forEach(function(it){setListItemState(it,'pendente');});
   if(items.length)saveData();
   return items.length;
 }
@@ -1386,7 +1426,8 @@ function repeatLastMonth(){
 /* --- RESUMO DO MÊS / ORÇAMENTO --- */
 function monthSummary(m){
   var spent=0,trips=0;
-  var byType={mercado:0,feira:0,farmacia:0};
+  var byType={};
+  LIST_TYPE_IDS.forEach(function(id){byType[id]=0;});
   db.purchases.forEach(function(pu){
     if(pu.month!==m)return;
     var total=num(pu.totalPaid!=null?pu.totalPaid:round2(num(pu.receiptTotal)-num(pu.discount)));
@@ -1489,7 +1530,7 @@ function closePurchase(opts){
   if(discount<0)discount=0;
   if(discount>receipt)discount=receipt;
   var payments=(opts.payments||[]).filter(function(p){return num(p.amount)>0;});
-  if(!payments.length)return {ok:false,error:'Informe como pagou (Pix, dinheiro ou cartão).'};
+  if(!payments.length)return {ok:false,error:'Informe como pagou (Pix, dinheiro, cartão, vale alimentação ou vale refeição).'};
   var paidSum=round2(payments.reduce(function(a,p){return a+num(p.amount);},0));
   if(Math.abs(paidSum-receipt)>0.01){
     return {ok:false,error:'A soma das formas de pagamento ('+fmtBRL(paidSum)+') não fecha com o total da nota ('+fmtBRL(receipt)+').'};
@@ -1540,13 +1581,14 @@ function closePurchase(opts){
   });
   // A lista volta desmarcada, preço zerado, quantidade mantida.
   var prevPrices={};
-  checked.forEach(function(it){prevPrices[it.id]=it.price;it.state='pendente';it.price=0;});
+  var prevCheckedAt={};
+  checked.forEach(function(it){prevPrices[it.id]=it.price;prevCheckedAt[it.id]=it.checkedAt;setListItemState(it,'pendente');it.price=0;});
   if(!saveData()){
     db.purchases.pop();
     db.priceHistory.length=phLen;
     db.stockLots.length=lotLen;
     db.movements.length=movLen;
-    checked.forEach(function(it){it.state='pego';it.price=prevPrices[it.id];});
+    checked.forEach(function(it){it.state='pego';it.checkedAt=prevCheckedAt[it.id];it.price=prevPrices[it.id];});
     return {ok:false,error:'Não consegui salvar a compra.'};
   }
   return {ok:true,purchase:purchase,preview:preview};
@@ -3262,7 +3304,7 @@ function renderInicio(){
   html+='<section class="sumgrid">'
     +'<div class="sumcard'+(s.overBudget?' over':'')+'"><div class="v">'+fmtBRL(s.spent)+'</div><div class="l">Gasto do mês em compras · Mês passado: '+fmtBRL(cmp.prev.spent)+'</div></div>'
     +'<div class="sumcard"><div class="v">'+fmtBRL(s.avgPerTrip)+'</div><div class="l">Média por ida ao mercado ('+s.trips+(s.trips===1?' compra)':' compras)')+' · Mês passado: '+fmtBRL(cmp.prev.avgPerTrip)+' por ida</div></div>'
-    +'<div class="sumcard"><div class="v">'+fmtBRL(s.byType.mercado)+' · '+fmtBRL(s.byType.feira)+' · '+fmtBRL(s.byType.farmacia)+'</div><div class="l">Mercado · Feira · Farmácia</div></div>'
+    +'<div class="sumcard"><div class="v">'+LIST_TYPE_IDS.map(function(id){return fmtBRL(s.byType[id]||0);}).join(' · ')+'</div><div class="l">'+LIST_TYPE_IDS.map(function(id){return LIST_TYPES[id].label;}).join(' · ')+'</div></div>'
     +'</section>';
   if(s.budget>0){
     html+=s.overBudget
@@ -3311,7 +3353,7 @@ function renderLista(){
     +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn secondary" onclick="quickAddFromForm()">Adicionar vários</button></div>'
     +'</section>';
   if(!items.length){
-    html+=emptyPanel('🛒','Nada por aqui ainda — cadastre sua primeira lista','Aqui ficam as listas de Mercado, Feira e Farmácia: a lista do mês no topo e o resto deste mês embaixo.');
+    html+=emptyPanel('🛒','Nada por aqui ainda — cadastre sua primeira lista','Aqui ficam as listas de Mercado, Feira, Farmácia, Açougue e Frios: a lista do mês no topo e o resto deste mês embaixo.');
     return html;
   }
   html+=listSectionHtml(listTab,'mes','Lista do mês');
@@ -4945,7 +4987,7 @@ window.__md={
   itemIcon:itemIcon,healthySwap:healthySwap,productByName:productByName,upsertProduct:upsertProduct,
   ceilingFor:ceilingFor,lastPriceFor:lastPriceFor,checkPriceWarnings:checkPriceWarnings,
   addListItem:addListItem,findListItem:findListItem,updateListItem:updateListItem,
-  removeListItem:removeListItem,toggleListItem:toggleListItem,markNotFound:markNotFound,
+  removeListItem:removeListItem,toggleListItem:toggleListItem,setListItemState:setListItemState,markNotFound:markNotFound,
   unmarkNotFound:unmarkNotFound,listItems:listItems,listTotal:listTotal,
   pricePerUnitText:pricePerUnitText,qtySuggestion:qtySuggestion,notFoundItems:notFoundItems,
   restoreNotFound:restoreNotFound,parseQuickLine:parseQuickLine,quickAddItems:quickAddItems,
