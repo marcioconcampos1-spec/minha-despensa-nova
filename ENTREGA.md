@@ -1,3 +1,42 @@
+# Minha Despensa (novo) — Entrega v1.0.9 (marcado vai para o final + Açougue/Frios + vales)
+
+Data: 14/12/2026. As três mudanças pedidas por Marcio: (1) "item já marcado na lista ir para o final"; (2) "separa açougue e frios, do mesmo jeito que foi feito com feira e farmácia"; (3) "nas opções forma de pagamento incluir vale alimentação e vale refeição".
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v16.apk`
+- **Tamanho:** 3.495.935 bytes (~3,3 MB) · **MD5:** `c0e47cddd08949264df3135db6506afd`
+- **Versão:** 1.0.9 · **versionCode:** 16 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v15; SHA-1 `75:DB:7D:4C:2F:90:E8:46:CF:04:B5:1E:CE:03:07:03:67:A6:DC:6A` = o do cliente Android do Despensa), instala por cima da v1.0.8 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1MrW3T00S_9cpOm7ASqKu1moVNKj_n4hI/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 49366568865 (workflow `build-apk.yml`, verde, incluindo a verificação dos plugins dentro do APK)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+
+## O que mudou (v1.0.9)
+
+1. **Item marcado vai para o final da lista:** dentro de cada seção (Lista do mês / O resto deste mês) de cada aba, os itens não marcados vêm primeiro e os marcados (pego) depois, na ordem em que foram marcados — o recém-marcado é sempre o último. Desmarcar devolve o item à posição original entre os não marcados (a ordem de cadastro guardada nunca muda, só a exibição). O carimbo de marcação (`checkedAt`) fica salvo no aparelho e no backup, então a ordem sobrevive a fechar/abrir o app. "Não tinha" continua com os não marcados (ainda precisa de atenção), e "Ordenar por corredor" continua valendo para os não marcados, com os marcados sempre depois. Item antigo já marcado, sem carimbo, abre no fim mantendo a ordem de cadastro entre os marcados. Fechar a compra desmarca tudo e a lista volta à ordem de cadastro.
+2. **Açougue e Frios separados, como Feira e Farmácia:** novos tipos `acougue` (🥩 Açougue) e `frios` (🧀 Frios) ao lado de Mercado/Feira/Farmácia em todos os lugares onde Feira/Farmácia aparecem — sub-abas da Lista (agora 5), formulário e cadastro rápido por aba, fechamento de compra, resumo do mês e orçamento no Início (card "Mercado · Feira · Farmácia · Açougue · Frios"), relatório "Por tipo de compra" em Preços, sub-abas do "Mercado mais barato", busca de compras antigas, últimas conferências, compartilhar lista por tipo, repetir compra do mês passado (preserva o tipo), histórico de preços e Excel (coluna Tipo). Backups antigos importam sem erro (tipos novos são aditivos; resumo mostra açougue/frios zerados).
+3. **Vale alimentação e vale refeição nas formas de pagamento:** novas formas `vale-alimentacao` ("Vale alimentação") e `vale-refeicao` ("Vale refeição") ao lado de Pix/Dinheiro/Cartão em todos os lugares onde elas aparecem — fechamento de compra (inclusive pagamento dividido, cada linha com as 5 opções), forma de pagamento padrão em Ajustes, mensagem de erro sem pagamento e Excel (coluna Forma de pagamento, com rótulo e valor). Backups antigos importam sem erro e a forma padrão antiga continua valendo.
+4. **Versão:** 1.0.9 / versionCode 16 (`package.json`, `android/app/build.gradle`, rodapé "Versão 1.0.9 (v16)" e `APP_VERSION`). O nome do artefato do workflow passou para `minha-despensa-nova-v1.0.9`.
+5. **Ícone, logo do cabeçalho e Client ID NÃO mudaram:** continua a opção 9 (carrinho azul-marinho com sacolas pardas sobre fundo branco), o `<img src="img/app-icon.png">` no cabeçalho e o Client ID do projeto próprio "Minha Despensa" (`390543938673-ob8lsehd...`); o antigo do Minhas Finanças continua com 0 ocorrências.
+
+## Testes (v1.0.9)
+
+- **`npm test` passando 100% (exit 0):** Etapa 1: 114 · Etapa 2: 129 · Etapa 3: 124 · Etapa 4: 69 · Etapa 5: 71 · Etapa 6: 186 · Etapa 7 (Drive): 77 · Plugins: 30 · Ícone: 84 · v1.0.9: 88 — total **972 checks "ok", 0 falhas**.
+- **Novo `test/test-v109.js` (88 checks):** marcar manda para o final (ordem de marcação, recém-marcado por último), desmarcar volta à posição original, ordem guardada não muda, marcado não pula de seção (mês/resto, conferido também no DOM), carimbo salvo e ordem estável ao reabrir, "Não tinha" com os não marcados, corredor + marcados por último, marcar/desmarcar via `updateListItem`, item antigo marcado sem carimbo, fechamento limpa o carimbo e restaura a ordem, texto compartilhado com marcado no fim; açougue/frios em sub-abas, isolamento por aba, cadastro rápido, compartilhar, fechamento, estoque, resumo/orçamento, Início, relatório por tipo, mais barato, busca, últimas conferências, Excel e repetir mês passado; vales nas opções, forma padrão salva e estável ao reabrir, dividido com os dois vales + Pix, só vale refeição, erro citando os vales, Excel com rótulos/valores e modal de fechamento com as opções em cada linha do dividido; backup antigo (só mercado/feira/farmácia, pix/dinheiro/cartão, marcado sem carimbo) importa sem erro (restauração total e mesclado), e backup novo faz round-trip preservando açougue/vale/marcado no fim.
+- **Verificação dentro do APK v16 (obrigatória, feita antes de entregar):** `aapt2 dump badging` = pacote `com.marcioconcampos.minhadespensa2`, versionCode 16, versionName 1.0.9, label "Minha Despensa"; `apksigner verify` OK (esquema v2, 1 assinante, CN=Marcio Campos, mesmo SHA-256 da v15; SHA-1 75:DB:7D:4C... = o do cliente Android do Despensa); `assets/capacitor.plugins.json` presente com os 5 plugins (Filesystem, LocalNotifications, Share, NativeBiometric, SocialLogin) e `assets/capacitor.config.json` presente; `assets/public/index.html` dentro do APK byte-idêntico ao `www/index.html` (md5 `fb89a078722f6f66734cd07f153ffdb2`), contendo açougue/frios, os dois vales, `checkedAt` e o rodapé 1.0.9 (v16); Client ID do projeto próprio presente (1 ocorrência), antigo do MF e duplicado com 0; `assets/public/img/app-icon.png` presente (19.178 bytes, md5 `4bc0e34a0662ecb166f7631c951356c6`, igual ao `www/img/app-icon.png`); ícone do launcher inalterado — `ic_launcher` e `ic_launcher_round` xxxhdpi (192 px) e foreground xxxhdpi (432 px) extraídos do APK são pixel-idênticos aos do projeto (diferença máxima 0), e o logo do cabeçalho dentro do APK é pixel-idêntico ao launcher dentro do APK (diferença máxima 0). O `npx cap sync android` local não apagou ícones nem o `www/img/app-icon.png` (conferido depois do sync).
+- **Commit:** `e0de5b6` (release v1.0.9).
+
+## O que Marcio deve testar no celular (v1.0.9)
+
+- **⚠️ O teste real no celular segue pendente.** Tudo acima foi testado com mocks (jsdom) e conferido dentro do APK; o comportamento no aparelho real ainda não foi confirmado.
+- **Item marcado no final:** instalar por cima da v1.0.8, abrir a Lista e marcar um item do meio — ele tem que ir para o fim da seção dele (Lista do mês ou O resto deste mês), abaixo dos não marcados. Marcar outro: vai para depois do já marcado. Desmarcar: volta para o lugar dele entre os não marcados. Fechar e reabrir o app: marcados continuam no fim, na mesma ordem.
+- **Açougue e Frios:** na Lista agora são 5 abas — Mercado, Feira, Farmácia, Açougue (🥩) e Frios (🧀). Cadastrar um item em cada uma, marcar, fechar a compra de cada aba e conferir no Início o card com os 5 valores e em Preços o gasto por tipo separado.
+- **Vales:** no fechamento da compra, as formas de pagamento agora incluem Vale alimentação e Vale refeição (dá para dividir, ex.: parte no vale e parte no Pix). Em Ajustes, dá para deixar um dos vales como forma de pagamento padrão.
+- **O resto continua igual à v1.0.8:** ícone e logo do cabeçalho (opção 9), login Google mostrando "Minha Despensa", Exportar/Importar backup, Excel, Compartilhar, notificações às 9h e digital — se algo disso falhar, anotar a mensagem exata.
+
+---
+
 # Minha Despensa (novo) — Entrega v1.0.8 (logo do cabeçalho = mesma arte do launcher)
 
 Data: 10/12/2026. Marcio notou que o ícone de DENTRO do app (cabeçalho) era outro, diferente do ícone da tela inicial: o cabeçalho usava um SVG desenhado à mão (carrinho em traço creme sobre losango verde). Agora o cabeçalho usa a MESMA arte da opção 9 do launcher — carrinho azul-marinho com duas sacolas pardas de papel sobre fundo branco.
