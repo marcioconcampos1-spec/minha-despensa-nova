@@ -111,19 +111,19 @@ function add(md, name, extra) {
       ['galinha caipira', '🍗'], ['frango a passarinho', '🍗'],
       ['picanha', '🥩'], ['alcatra', '🥩'], ['carne moída', '🥩'], ['bife', '🥩'], ['fígado', '🥩'],
       ['lombo suíno', '🍖'], ['pernil', '🍖'], ['costela de porco', '🍖'], ['costela', '🍖'],
-      ['linguiça', '🌭'], ['calabresa', '🌭'], ['bacon', '🌭'],
-      ['peixe', '🐟'], ['camarão', '🐟'], ['bacalhau', '🐟'], ['tilápia', '🐟'],
+      ['linguiça', '🍖'], ['calabresa', '🍖'], ['bacon', '🥓'],
+      ['peixe', '🐟'], ['camarão', '🦐'], ['bacalhau', '🐟'], ['tilápia', '🐟'],
       ['ovo', '🥚'], ['ovos', '🥚'],
       ['tomate', '🍅'], ['cebola', '🧅'], ['alho', '🧄'], ['alface', '🥬'], ['couve', '🥬'],
       ['brócolis', '🥦'], ['couve-flor', '🥦'], ['cenoura', '🥕'], ['chuchu', '🥒'],
-      ['batata', '🥔'], ['batata-doce', '🍠'], ['mandioca', '🍠'], ['macaxeira', '🍠'],
-      ['inhame', '🍠'], ['beterraba', '🍠'], ['abóbora', '🎃'],
+      ['batata', '🥔'], ['batata-doce', '🍠'], ['mandioca', '🫚'], ['macaxeira', '🫚'],
+      ['inhame', '🫚'], ['beterraba', '🫚'], ['abóbora', '🎃'],
       ['banana', '🍌'], ['maçã', '🍎'], ['laranja', '🍊'], ['limão', '🍋'], ['abacaxi', '🍍'],
       ['melancia', '🍉'], ['manga', '🥭'], ['uva', '🍇'], ['morango', '🍓'], ['abacate', '🥑'],
       ['arroz', '🍚'], ['feijão', '🫘'], ['macarrão', '🍝'], ['cuscuz', '🍚'], ['flocão', '🍚'],
       ['tapioca', '🍚'], ['goma de tapioca', '🍚'], ['aveia', '🌾'], ['fubá', '🌾'],
       ['leite', '🥛'], ['queijo', '🧀'], ['manteiga', '🧈'], ['requeijão', '🧀'], ['iogurte', '🥛'],
-      ['pão francês', '🍞'], ['pão de forma', '🍞'], ['bolo', '🎂'], ['biscoito', '🍪'],
+      ['pão francês', '🍞'], ['pão de forma', '🍞'], ['bolo', '🍰'], ['biscoito', '🍪'],
       ['óleo', '🫗'], ['azeite', '🫗'], ['café', '☕'], ['açúcar', '🍬'], ['sal', '🧂'],
       ['chocolate', '🍫'], ['mel', '🍯'],
       ['refrigerante', '🥤'], ['suco de laranja', '🧃'], ['cerveja', '🍺'], ['vinho', '🍷'],
@@ -142,8 +142,8 @@ function add(md, name, extra) {
     }
     check('ícones por tipo cobrem o mercado (' + cases.length + ' casos)', bad.length === 0, bad.slice(0, 5).join('; '));
     // Falsos positivos.
-    check('"caldo de galinha" é tempero, não frango', md.itemIcon('caldo de galinha') === '🧂');
-    check('"caldo de frango" é tempero, não frango', md.itemIcon('caldo de frango') === '🧂');
+    check('"caldo de galinha" é tempero, não frango', md.itemIcon('caldo de galinha') === '🫙');
+    check('"caldo de frango" é tempero, não frango', md.itemIcon('caldo de frango') === '🫙');
     check('"papel manteiga" é papel, não manteiga', md.itemIcon('papel manteiga') === '🧻');
     check('"papel alumínio" é papel', md.itemIcon('papel alumínio') === '🧻');
     check('"ovo de páscoa" é chocolate, não ovo', md.itemIcon('ovo de páscoa') === '🍫');
@@ -152,7 +152,7 @@ function add(md, name, extra) {
     check('"sardinha em lata" é despensa, não peixe', md.itemIcon('sardinha em lata') === '🥫');
     check('"vitamina de banana" é suco, não remédio', md.itemIcon('vitamina de banana') === '🧃');
     check('"chave" não casa com chá', md.itemIcon('chave') === '🛒');
-    check('"salsicha" não casa com sal', md.itemIcon('salsicha') === '🌭');
+    check('"salsicha" não casa com sal', md.itemIcon('salsicha') === '🍖');
     check('genérico para o que não casa', md.itemIcon('coisa esquisita xyz') === '🛒' && md.itemIcon('') === '🛒');
     check('o corte não muda o ícone', md.itemIcon('frango em cubos temperado') === '🍗' && md.itemIcon('picanha maturada peça 1kg') === '🥩');
     window.close();
@@ -470,7 +470,7 @@ function add(md, name, extra) {
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 1.1.0 (v17)', HTML.includes('Versão 1.1.0 (v17)'));
+    check('rodapé marca Versão 1.1.1 (v18)', HTML.includes('Versão 1.1.1 (v18)'));
     const { window } = freshDom();
     check('sem dados fictícios: app começa vazio', window.__md.db.lists.length === 0 && window.__md.db.purchases.length === 0 && window.__md.db.priceHistory.length === 0);
     window.close();

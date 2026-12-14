@@ -335,8 +335,15 @@ function curMonth() {
     check('cadastrar pelo formulário do pop-up (Limpeza/Higiene)',
       !!des && des.listType === 'limpeza' && des.subgroup === 'higiene');
     check('item recém-cadastrado já vem marcado para adicionar', !!md.preListSel[des.id]);
+    // v1.1.1: apagar pelo pop-up só no modo de edição, com confirmação
+    // (o ✕ da v1.1.0 apagava sem querer — tirar é só desmarcar).
     md.removePreListItemUi(des.id);
-    check('remover pelo pop-up', !md.db.preList.some((i) => i.name === 'Desodorante'));
+    check('remover pelo pop-up pede confirmação antes (item continua)',
+      md.db.preList.some((i) => i.name === 'Desodorante')
+      && window.document.getElementById('confirmModal').classList.contains('open'));
+    window.document.getElementById('confirmYesBtn').click();
+    check('confirmando, item sai do catálogo',
+      !md.db.preList.some((i) => i.name === 'Desodorante'));
     md.closePreList();
     // Apagar tudo: não semeia de novo ao reabrir.
     md.db.preList.slice().forEach((i) => md.removePreListItem(i.id));
@@ -468,8 +475,8 @@ function curMonth() {
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 1.1.0 (v17)', HTML.includes('Versão 1.1.0 (v17)'));
-    check('APP_VERSION 1.1.0', /var APP_VERSION='1\.1\.0'/.test(HTML));
+    check('rodapé marca Versão 1.1.1 (v18)', HTML.includes('Versão 1.1.1 (v18)'));
+    check('APP_VERSION 1.1.1', /var APP_VERSION='1\.1\.1'/.test(HTML));
   }
 
   console.log('');

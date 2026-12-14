@@ -65,6 +65,7 @@ main{min-width:0}
 .checkline input{width:18px;height:18px;margin-top:2px;flex:none}
 .modal{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;z-index:1000}
 .modal.open{display:flex}
+#confirmModal{z-index:1100}
 .dialog{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;max-height:90vh;overflow:auto}
 .dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
 .dialog-head h3{margin:0}
@@ -193,7 +194,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 1.1.0 (v17)</p>
+<p class="footer">Minha Despensa • Versão 1.1.1 (v18)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -223,7 +224,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='1.1.0';
+var APP_VERSION='1.1.1';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -268,8 +269,10 @@ function validSubgroup(listType,subgroup){
    quantidade/unidade. Fica em db.preList (fora de COLLECTIONS de
    propósito: catálogo semeado não conta como "dados do usuário" para
    onboarding/restauração total). Quem atualiza da v1.0.9 recebe o
-   catálogo semeado sem perder nada; quem apagar todos os itens fica
-   com a pré-lista vazia (não semeia de novo). */
+   catálogo semeado sem perder nada. v1.1.1: reparo único devolve os
+   itens originais que o ✕ da v1.1.0 apagou sem querer (flag
+   preListRepairV111); depois disso, apagar tudo no modo de edição
+   deixa a pré-lista vazia de verdade (não semeia de novo). */
 var PRELIST_SEED={
   feira:[['Aipim',1,'kg'],['Alface',1,'maço'],['Alho',1,'un'],['Banana',1,'kg'],['Batata-doce',1,'kg'],['Batata inglesa',1,'kg'],['Cenoura',1,'kg'],['Cebola',1,'kg'],['Cheiro-verde',1,'maço'],['Couve',1,'kg'],['Laranja',1,'kg'],['Limão',1,'kg'],['Mandarina',1,'kg'],['Mamão',1,'kg'],['Manga',1,'kg'],['Morango congelado',1,'pct'],['Pimentão',1,'un'],['Tomate',1,'kg'],['Uva',1,'kg']],
   acougue:[['Asinha de frango',1,'kg'],['Bisteca suína',1,'kg'],['Camarão',1,'kg'],['Costela bovina',1,'kg'],['Coxa e sobrecoxa de frango',1,'kg'],['Cupim',1,'kg'],['Linguiça calabresa',1,'kg'],['Linguiça toscana',1,'kg'],['Peixe',1,'kg'],['Peito de frango',1,'kg'],['Pernil suíno',1,'kg'],['Picanha',1,'kg'],['Ponta de agulha',1,'kg']],
@@ -309,6 +312,31 @@ function normalizePreListItem(it){
   if(!it.updatedAt)it.updatedAt=todayISO();
   return it;
 }
+/* v1.1.1 — REPARO ÚNICO da pré-lista: na v1.1.0 o ✕ do pop-up apagava
+   o item do catálogo para sempre, mas para Marcio tirar o item era só
+   "desta vez não" — ele tem que estar disponível de novo ao montar a
+   próxima lista. Na atualização, os itens originais (os 81) que
+   estiverem faltando voltam, na posição original, sem duplicar os que
+   existem e preservando itens cadastrados/editados por ele (o registro
+   existente é mantido como está). Roda uma vez só: depois, com o ✕ sem
+   apagar, o catálogo só muda por ação explícita (modo de edição). */
+function repairPreListSeed(d){
+  var existing={};
+  (d.preList||[]).forEach(function(it){existing[it.listType+'|'+normText(it.name)]=it;});
+  var out=[],used={};
+  defaultPreList().forEach(function(seed){
+    var key=seed.listType+'|'+normText(seed.name);
+    out.push(existing[key]||seed);
+    used[key]=true;
+  });
+  (d.preList||[]).forEach(function(it){
+    var key=it.listType+'|'+normText(it.name);
+    if(!used[key]){out.push(it);used[key]=true;}
+  });
+  d.preList=out;
+  d.preListRepairV111=true;
+  return d;
+}
 
 function defaults(){
   return {
@@ -321,6 +349,9 @@ function defaults(){
     },
     categories:[],products:[],lists:[],stockLots:[],movements:[],
     purchases:[],priceHistory:[],recipes:[],preList:defaultPreList(),
+    /* v1.1.1: instalação nova já nasce com o catálogo completo — o
+       reparo único dos itens originais não precisa rodar. */
+    preListRepairV111:true,
     weeklyMenu:{seg:null,ter:null,qua:null,qui:null,sex:null,sab:null,dom:null}
   };
 }
@@ -331,11 +362,13 @@ function normalize(d){
   if(!d||typeof d!=='object')d={};
   d.settings=Object.assign({},base.settings,(d.settings&&typeof d.settings==='object')?d.settings:{});
   COLLECTIONS.forEach(function(c){ if(!Array.isArray(d[c]))d[c]=[]; });
-  /* v1.1.0: dados da v1.0.9 (sem pré-lista) ganham o catálogo semeado;
-     pré-lista existente — inclusive vazia, se o usuário apagou tudo —
-     é respeitada como está. */
+  /* v1.1.0: dados da v1.0.9 (sem pré-lista) ganham o catálogo semeado.
+     v1.1.1: reparo único — itens originais que o ✕ da v1.1.0 apagou
+     sem querer voltam (ver repairPreListSeed); a flag marca que já
+     rodou, para exclusões explícitas futuras serem respeitadas. */
   if(!Array.isArray(d.preList))d.preList=defaultPreList();
   else d.preList=d.preList.map(normalizePreListItem).filter(function(x){return !!x;});
+  if(d.preListRepairV111!==true)repairPreListSeed(d);
   if(Array.isArray(d.lists))d.lists=d.lists.map(normalizeListItem).filter(function(x){return !!x;});
   if(Array.isArray(d.stockLots))d.stockLots=d.stockLots.map(normalizeStockLot).filter(function(x){return !!x;});
   if(Array.isArray(d.movements))d.movements=d.movements.map(normalizeMovement).filter(function(x){return !!x;});
@@ -807,10 +840,18 @@ function monthLabel(m){
    Casamento por palavra-chave sobre o nome normalizado (sem acento),
    do mais específico para o mais geral. Os guardas no topo evitam falsos
    positivos (ex.: "caldo de galinha" é tempero, "papel manteiga" é papel).
-   \b protege contra "sal" casar em "salsicha" ou "cha" em "chave". */
+   \b protege contra "sal" casar em "salsicha" ou "cha" em "chave".
+   v1.1.1 (auditoria pedida por Marcio): o desenho tem que ser do próprio
+   item — nunca o de outro item específico (🧂 saleiro é só do sal,
+   🍠 é só da batata-doce) nem de prato pronto no lugar do ingrediente
+   (🌭 cachorro-quente não é salsicha/linguiça). Sem emoji específico,
+   usa o genérico mais próximo da família (raiz 🫚, carne 🍖, pote 🫙). */
 var ICON_RULES=[
   // Guardas contra falsos positivos.
-  {k:['caldo de galinha','caldo de frango','caldo de carne','caldo de legumes','caldo knorr','caldo maggi','tempero pronto','sazon'],icon:'🧂'},
+  {k:['caldo de galinha','caldo de frango','caldo de carne','caldo de legumes','caldo knorr','caldo maggi','tempero pronto','sazon'],icon:'🫙'},
+  {k:['farinha'],icon:'🌾'},
+  {k:['flocao','cuscuz'],icon:'🍚'},
+  {k:['extrato de tomate','molho de tomate'],icon:'🥫'},
   {k:['papel manteiga','papel aluminio','papel filme','papel toalha'],icon:'🧻'},
   {k:['ovo de pascoa'],icon:'🍫'},
   {k:['leite de coco','agua de coco'],icon:'🥥'},
@@ -825,10 +866,16 @@ var ICON_RULES=[
   {k:['shampoo para cachorro','shampoo para pet','shampoo pet'],icon:'🐾'},
   // Carnes e ovos.
   {k:['frango','galinha','sobrecoxa','galeto','peito de peru','peru','pato','coxinha','nuggets'],icon:'🍗'},
-  {k:['picanha','alcatra','maminha','contrafile','file mignon','acem','cupim','patinho','coxao mole','coxao duro','lagarto','figado','carne moida','carne de sol','charque','carne bovina','bife','carne'],icon:'🥩'},
-  {k:['linguica','calabresa','salsicha','mortadela','salame','presunto','bacon'],icon:'🌭'},
-  {k:['porco','suina','suino','lombo','pernil','costela de porco','costela suina','costelinha','costela'],icon:'🍖'},
-  {k:['camarao','bacalhau','tilapia','salmao','merluza','pescada','peixe','atum','sardinha','dourada','robalo','linguado','frutos do mar'],icon:'🐟'},
+  {k:['picanha','alcatra','maminha','contrafile','file mignon','acem','cupim','patinho','coxao mole','coxao duro','lagarto','figado','carne moida','carne de sol','charque','carne bovina','ponta de agulha','bife','carne'],icon:'🥩'},
+  {k:['bacon'],icon:'🥓'},
+  {k:['linguica','calabresa','salsicha','mortadela','salame','presunto'],icon:'🍖'},
+  {k:['porco','suina','suino','lombo','pernil','bisteca','costela de porco','costela suina','costelinha','costela'],icon:'🍖'},
+  {k:['camarao'],icon:'🦐'},
+  {k:['lagosta'],icon:'🦞'},
+  {k:['polvo'],icon:'🐙'},
+  {k:['lula'],icon:'🦑'},
+  {k:['caranguejo','siri'],icon:'🦀'},
+  {k:['bacalhau','tilapia','salmao','merluza','pescada','peixe','atum','sardinha','dourada','robalo','linguado','frutos do mar'],icon:'🐟'},
   {k:['ovo'],icon:'🥚'},
   // Hortifruti.
   {k:['couve flor','couve-flor'],icon:'🥦'},
@@ -846,13 +893,13 @@ var ICON_RULES=[
   {k:['milho'],icon:'🌽'},
   {k:['abobora'],icon:'🎃'},
   {k:['jilo','maxixe'],icon:'🥒'},
-  {k:['beterraba','mandioquinha','inhame','cara','macaxeira','mandioca','aipim'],icon:'🍠'},
+  {k:['beterraba','mandioquinha','inhame','cara','macaxeira','mandioca','aipim','gengibre'],icon:'🫚'},
   {k:['batata'],icon:'🥔'},
-  {k:['salsa','cebolinha','coentro','hortela','manjericao','alecrim','louro'],icon:'🌿'},
+  {k:['cheiro verde','salsa','cebolinha','coentro','hortela','manjericao','alecrim','louro'],icon:'🌿'},
   // Frutas.
   {k:['banana'],icon:'🍌'},
   {k:['maca'],icon:'🍎'},
-  {k:['laranja','tangerina','mexerica'],icon:'🍊'},
+  {k:['laranja','tangerina','mexerica','mandarina'],icon:'🍊'},
   {k:['limao','lima'],icon:'🍋'},
   {k:['abacaxi'],icon:'🍍'},
   {k:['mamao'],icon:'🍈'},
@@ -872,10 +919,9 @@ var ICON_RULES=[
   {k:['arroz'],icon:'🍚'},
   {k:['feijao'],icon:'🫘'},
   {k:['macarrao','lasanha','espaguete','penne','talharim'],icon:'🍝'},
-  {k:['flocao','cuscuz'],icon:'🍚'},
   {k:['tapioca','goma de tapioca'],icon:'🍚'},
   {k:['pipoca'],icon:'🍿'},
-  {k:['aveia','lentilha','grao de bico','fuba','farinha','trigo','granola'],icon:'🌾'},
+  {k:['aveia','lentilha','grao de bico','fuba','trigo','granola'],icon:'🌾'},
   // Laticínios e frios.
   {k:['leite condensado','leite em po','creme de leite','leite','coalhada','nata','iogurte','danone'],icon:'🥛'},
   {k:['queijo','pao de queijo'],icon:'🧀'},
@@ -883,24 +929,27 @@ var ICON_RULES=[
   {k:['requeijao'],icon:'🧀'},
   // Padaria.
   {k:['pao frances','pao de forma','pao'],icon:'🍞'},
-  {k:['bolo'],icon:'🎂'},
+  {k:['bolo'],icon:'🍰'},
   {k:['biscoito','bolacha'],icon:'🍪'},
   {k:['torrada','rosca'],icon:'🍞'},
   {k:['sonho','croissant'],icon:'🥐'},
   // Despensa.
   {k:['azeite'],icon:'🫗'},
   {k:['oleo'],icon:'🫗'},
+  {k:['proteina de soja','soja'],icon:'🫘'},
+  {k:['whey','creatina','suplemento'],icon:'🫙'},
   {k:['vinagre'],icon:'🧴'},
   {k:['sal'],icon:'🧂'},
   {k:['acucar'],icon:'🍬'},
   {k:['cafe'],icon:'☕'},
-  {k:['achocolatado','toddy','nescau'],icon:'🥛'},
-  {k:['molho de tomate','extrato de tomate'],icon:'🥫'},
-  {k:['maionese'],icon:'🧂'},
-  {k:['ketchup','mostarda'],icon:'🧂'},
-  {k:['tempero'],icon:'🧂'},
+  {k:['achocolatado','toddy','nescau'],icon:'🍫'},
+  {k:['maionese'],icon:'🫙'},
+  {k:['ketchup'],icon:'🍅'},
+  {k:['mostarda'],icon:'🫙'},
+  {k:['tempero'],icon:'🫙'},
   {k:['mel'],icon:'🍯'},
-  {k:['fermento','gelatina'],icon:'🍮'},
+  {k:['fermento'],icon:'🫙'},
+  {k:['gelatina'],icon:'🍮'},
   {k:['chocolate'],icon:'🍫'},
   {k:['azeitona'],icon:'🫒'},
   // Bebidas.
@@ -3219,10 +3268,16 @@ function listSectionHtml(listType,part,title){
    "Adicionar escolhidos" joga cada item na lista do mês, na aba do
    seu tipo, com a quantidade/unidade do catálogo. Item que já está
    na lista (mesmo nome, mesmo tipo) aparece como "já na lista" e não
-   duplica. O catálogo é editável no próprio pop-up: ajustar
-   quantidade/unidade/subdivisão, remover item e cadastrar item novo. */
+   duplica.
+   v1.1.1: tirar o item é só desmarcar — vale para aquela compra e o
+   item continua no catálogo para a próxima lista (na v1.1.0 o ✕
+   apagava do catálogo para sempre, contra o modelo mental do Marcio:
+   "talvez naquela compra a gente não vai comprar aquele item, mas
+   futuramente pode ser que a gente compre novamente"). Apagar para
+   sempre só no modo "Editar pré-lista", com lixeira e confirmação. */
 var PRELIST_GROUP_ORDER=['feira','acougue','frios','mercado','limpeza','farmacia'];
 var preListSel={};
+var preListEditMode=false;
 function preListItems(listType,subgroup){
   return (db.preList||[]).filter(function(it){
     if(listType&&it.listType!==listType)return false;
@@ -3313,7 +3368,9 @@ function preListRowHtml(cat){
     +'<input class="mini" type="number" min="0" step="any" value="'+cat.qty+'" aria-label="Quantidade de '+esc(cat.name)+'" onchange="updatePreListItem(\''+cat.id+'\',{qty:this.value});renderPreListBody();">'
     +'<select class="mini unit" aria-label="Unidade de '+esc(cat.name)+'" onchange="updatePreListItem(\''+cat.id+'\',{unit:this.value});renderPreListBody();">'+unitOptions(cat.unit)+'</select>'
     +subgroupSel
-    +'<button type="button" class="rowbtn" onclick="removePreListItemUi(\''+cat.id+'\')" aria-label="Remover '+esc(cat.name)+' da pré-lista">✕</button>'
+    +(preListEditMode
+      ?'<button type="button" class="rowbtn" onclick="removePreListItemUi(\''+cat.id+'\')" aria-label="Apagar '+esc(cat.name)+' da pré-lista para sempre">🗑</button>'
+      :'')
     +'</div>';
 }
 function preListGroupHtml(listType){
@@ -3337,7 +3394,12 @@ function preListGroupHtml(listType){
 function renderPreListBody(){
   var body=$('preListBody');
   if(!body)return;
-  var html='<p class="sub">Marque o que você quer comprar e toque em “Adicionar escolhidos à lista do mês” — cada item entra na aba do seu tipo, com a quantidade daqui. Ajustar quantidade ou unidade aqui muda a pré-lista para as próximas vezes.</p>';
+  var html=preListEditMode
+    ?'<p class="sub"><b>Modo de edição do catálogo.</b> Aqui a lixeira 🗑 apaga o item da pré-lista <b>para sempre</b> — ele não aparece nas próximas listas. Para tirar um item só desta compra, conclua a edição e deixe ele desmarcado: ele continua na pré-lista.</p>'
+    :'<p class="sub">Marque o que você quer comprar <b>desta vez</b> e toque em “Adicionar escolhidos à lista do mês” — cada item entra na aba do seu tipo, com a quantidade daqui. O que ficar desmarcado <b>continua na pré-lista</b> para a próxima compra, nada some daqui. Ajustar quantidade ou unidade aqui muda a pré-lista para as próximas vezes.</p>';
+  html+='<div class="actions" style="justify-content:flex-start;margin:0 0 14px">'
+    +'<button type="button" class="btn secondary" onclick="togglePreListEditMode()">'
+    +(preListEditMode?'✔ Concluir edição':'✏️ Editar pré-lista')+'</button></div>';
   html+=PRELIST_GROUP_ORDER.map(preListGroupHtml).join('');
   html+='<h4 style="margin:18px 0 8px">➕ Novo item na pré-lista</h4>'
     +'<div class="formgrid">'
@@ -3365,9 +3427,14 @@ function updatePreListAddBtn(){
 }
 function openPreList(){
   preListSel={};
+  preListEditMode=false;
   renderPreListBody();
   var m=$('preListModal');if(m)m.classList.add('open');
   document.body.classList.add('modal-open');
+}
+function togglePreListEditMode(){
+  preListEditMode=!preListEditMode;
+  renderPreListBody();
 }
 function closePreList(){
   var m=$('preListModal');if(m)m.classList.remove('open');
@@ -3398,12 +3465,20 @@ function addPreListFromForm(){
   renderPreListBody();
   showToast(itemIcon(r.item.name)+' '+r.item.name+' entrou na pré-lista de '+LIST_TYPES[r.item.listType].label+'.');
 }
+/* v1.1.1: apagar do catálogo para sempre só pelo modo de edição, com
+   confirmação — nunca pelo gesto de tirar da seleção. */
 function removePreListItemUi(id){
   var cat=findPreListItem(id);
-  if(removePreListItem(id)){
-    renderPreListBody();
-    showToast((cat?cat.name:'Item')+' saiu da pré-lista.');
-  }
+  if(!cat)return;
+  openConfirm('Apagar da pré-lista?',
+    '<p>Apagar <b>'+esc(cat.name)+'</b> da pré-lista <b>para sempre</b>? Ele não vai aparecer quando você montar as próximas listas.</p>'
+    +'<p class="sub" style="margin-top:8px">Se é só desta compra que você não quer, toque em Cancelar e deixe o item desmarcado — ele continua na pré-lista para a próxima vez.</p>',
+    function(){
+      if(removePreListItem(id)){
+        renderPreListBody();
+        showToast(cat.name+' foi apagado da pré-lista.');
+      }
+    });
 }
 function addPreListSelectedUi(){
   var ids=Object.keys(preListSel).filter(function(id){return preListSel[id];});
@@ -4241,8 +4316,11 @@ function buildBackupData(){
   COLLECTIONS.forEach(function(c){
     data[c]=JSON.parse(JSON.stringify(db[c]||[])).map(function(rec){return ensureUpdatedAt(rec);});
   });
-  /* v1.1.0: a pré-lista faz parte do backup. */
+  /* v1.1.0: a pré-lista faz parte do backup. v1.1.1: a flag do reparo
+     único também, para exclusões explícitas não serem desfeitas ao
+     importar o backup em outro aparelho. */
   data.preList=JSON.parse(JSON.stringify(db.preList||[])).map(function(rec){return ensureUpdatedAt(rec);});
+  data.preListRepairV111=db.preListRepairV111===true;
   return data;
 }
 function buildBackupFile(){
@@ -4983,6 +5061,14 @@ function mergeBackupData(data,opts){
     next.preList=Array.isArray(incoming.preList)
       ?incoming.preList.map(function(rec){return normalizePreListItem(JSON.parse(JSON.stringify(rec)));}).filter(function(x){return !!x;})
       :JSON.parse(JSON.stringify(db.preList||defaultPreList()));
+    /* v1.1.1: backup com pré-lista mas sem a flag do reparo (feito
+       antes da v1.1.1) passa pelo reparo único no normalize abaixo —
+       itens originais que o ✕ apagou voltam; backup com a flag é
+       respeitado como está. Backup sem pré-lista mantém a do aparelho,
+       com a flag do aparelho. */
+    next.preListRepairV111=Array.isArray(incoming.preList)
+      ?incoming.preListRepairV111===true
+      :db.preListRepairV111===true;
     var old=db;db=next;db=normalize(db);
     if(!saveData()){db=old;return {ok:false,error:'save-failed'};}
     refreshExpiryNotifications();
@@ -5347,6 +5433,8 @@ window.__md={
   renderPreListBody:renderPreListBody,togglePreListSel:togglePreListSel,selectPreListGroup:selectPreListGroup,
   addPreListFromForm:addPreListFromForm,removePreListItemUi:removePreListItemUi,
   addPreListSelectedUi:addPreListSelectedUi,preListTypeChanged:preListTypeChanged,
+  togglePreListEditMode:togglePreListEditMode,repairPreListSeed:repairPreListSeed,
+  get preListEditMode(){return preListEditMode;},
   get preListSel(){return preListSel;},
   get listTab(){return listTab;},set listTab(v){listTab=v;},
   get marketMode(){return marketMode;},get sortByCorridor(){return sortByCorridor;},
