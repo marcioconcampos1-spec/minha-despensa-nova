@@ -196,7 +196,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 1.2.0 (v19)</p>
+<p class="footer">Minha Despensa • Versão 1.3.0 (v20)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -226,7 +226,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='1.2.0';
+var APP_VERSION='1.3.0';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -283,7 +283,26 @@ var PRELIST_SEED={
   limpeza_casa:[['Álcool',1,'un'],['Amaciante',1,'un'],['Água sanitária',1,'un'],['Desinfetante',1,'un'],['Detergente',1,'un'],['Esponja',1,'un'],['Pano de chão',1,'un'],['Sabão em barra',1,'pct'],['Sabão em pó',1,'pct'],['Vassoura',1,'un']],
   limpeza_higiene:[['Creme dental',1,'un'],['Papel higiênico',1,'pct'],['Sabonete',1,'un'],['Shampoo',1,'un']]
 };
-function defaultPreList(){
+/* v1.3.0 — EXPANSÃO da pré-lista (permissão expressa de Marcio:
+   "você pode adicionar outras frutas. aumente essa lista. Como coentro,
+   salsa, coisas que eu não coloquei você pode adicionar porque essa
+   lista ela está faltando muitos itens. Então eu estou te dando a
+   permissão para criar mais"). Itens comuns de compra que faltavam, em
+   todas as categorias (Farmácia só com básicos sem receita). Quem
+   atualiza recebe os itens novos somados ao catálogo atual, sem
+   duplicar e sem perder edições/exclusões (flag preListExpansionV130,
+   roda uma vez; depois exclusões explícitas são respeitadas). Os 81
+   originais (PRELIST_SEED) ficam intactos. */
+var PRELIST_EXPANSION={
+  feira:[['Abacaxi',1,'un'],['Abóbora',1,'un'],['Abobrinha',1,'kg'],['Berinjela',1,'kg'],['Beterraba',1,'kg'],['Brócolis',1,'un'],['Chuchu',1,'kg'],['Coentro',1,'maço'],['Couve-flor',1,'un'],['Gengibre',1,'un'],['Goiaba',1,'kg'],['Inhame',1,'kg'],['Kiwi',1,'kg'],['Maçã',1,'kg'],['Melancia',1,'un'],['Melão',1,'un'],['Morango',1,'pct'],['Pepino',1,'kg'],['Pera',1,'kg'],['Quiabo',1,'kg'],['Repolho',1,'un'],['Salsa',1,'maço'],['Vagem',1,'kg']],
+  acougue:[['Acém',1,'kg'],['Alcatra',1,'kg'],['Contrafilé',1,'kg'],['Costelinha suína',1,'kg'],['Fígado',1,'kg'],['Fraldinha',1,'kg'],['Frango inteiro',1,'un'],['Lombo suíno',1,'kg'],['Maminha',1,'kg'],['Músculo',1,'kg'],['Patinho',1,'kg']],
+  frios:[['Bacon',1,'pct'],['Iogurte',1,'un'],['Manteiga',1,'un'],['Mortadela',1,'kg'],['Mussarela',1,'kg'],['Presunto',1,'kg'],['Queijo coalho',1,'pct'],['Queijo minas',1,'un'],['Salame',1,'un']],
+  mercado:[['Atum em lata',1,'lata'],['Biscoito',1,'pct'],['Canela',1,'pct'],['Chá',1,'cx'],['Chocolate',1,'un'],['Coco ralado',1,'pct'],['Colorau',1,'pct'],['Cominho',1,'pct'],['Farinha de rosca',1,'pct'],['Fermento',1,'un'],['Gelatina',1,'un'],['Goiabada',1,'un'],['Leite',1,'un'],['Leite em pó',1,'pct'],['Lentilha',1,'pct'],['Mel',1,'un'],['Milho de pipoca',1,'pct'],['Molho de tomate',1,'un'],['Orégano',1,'pct'],['Pimenta-do-reino',1,'pct'],['Polvilho',1,'pct'],['Refrigerante',1,'un'],['Sardinha em lata',1,'lata'],['Suco',1,'un'],['Tapioca (goma)',1,'pct'],['Vinagre',1,'un']],
+  farmacia:[['Curativo adesivo',1,'cx'],['Gaze',1,'pct']],
+  limpeza_casa:[['Desengordurante',1,'un'],['Flanela',1,'un'],['Inseticida',1,'un'],['Limpa-vidros',1,'un'],['Palha de aço',1,'pct'],['Papel toalha',1,'pct'],['Saco de lixo',1,'pct']],
+  limpeza_higiene:[['Absorvente',1,'pct'],['Algodão',1,'pct'],['Condicionador',1,'un'],['Cotonete',1,'cx'],['Desodorante',1,'un'],['Escova de dentes',1,'un'],['Fio dental',1,'un'],['Hidratante',1,'un'],['Lenço umedecido',1,'pct'],['Protetor solar',1,'un']]
+};
+function preListSeedItems(seed){
   var out=[];
   function push(listType,subgroup,rows){
     (rows||[]).forEach(function(r){
@@ -294,13 +313,19 @@ function defaultPreList(){
       });
     });
   }
-  push('feira','',PRELIST_SEED.feira);
-  push('acougue','',PRELIST_SEED.acougue);
-  push('frios','',PRELIST_SEED.frios);
-  push('mercado','',PRELIST_SEED.mercado);
-  push('limpeza','casa',PRELIST_SEED.limpeza_casa);
-  push('limpeza','higiene',PRELIST_SEED.limpeza_higiene);
+  push('feira','',seed.feira);
+  push('acougue','',seed.acougue);
+  push('frios','',seed.frios);
+  push('mercado','',seed.mercado);
+  push('farmacia','',seed.farmacia);
+  push('limpeza','casa',seed.limpeza_casa);
+  push('limpeza','higiene',seed.limpeza_higiene);
   return out;
+}
+function defaultPreList(){
+  /* Instalação nova já nasce com o catálogo completo: os 81 originais
+     + a expansão da v1.3.0. */
+  return preListSeedItems(PRELIST_SEED).concat(preListSeedItems(PRELIST_EXPANSION));
 }
 function normalizePreListItem(it){
   if(!it||typeof it!=='object')return null;
@@ -326,7 +351,7 @@ function repairPreListSeed(d){
   var existing={};
   (d.preList||[]).forEach(function(it){existing[it.listType+'|'+normText(it.name)]=it;});
   var out=[],used={};
-  defaultPreList().forEach(function(seed){
+  preListSeedItems(PRELIST_SEED).forEach(function(seed){
     var key=seed.listType+'|'+normText(seed.name);
     out.push(existing[key]||seed);
     used[key]=true;
@@ -337,6 +362,24 @@ function repairPreListSeed(d){
   });
   d.preList=out;
   d.preListRepairV111=true;
+  return d;
+}
+/* v1.3.0 — EXPANSÃO ÚNICA da pré-lista: soma os itens novos
+   (PRELIST_EXPANSION) ao catálogo atual, sem duplicar — se ele já
+   tiver cadastrado um item igual (mesmo tipo e nome), o dele é
+   mantido como está — e sem tocar nos itens existentes (edições e
+   exclusões dos 81 originais preservadas). Roda uma vez só (flag
+   preListExpansionV130); depois, apagar item da expansão no modo de
+   edição é respeitado e ele não volta. */
+function expandPreListV130(d){
+  if(!Array.isArray(d.preList))d.preList=[];
+  var existing={};
+  d.preList.forEach(function(it){existing[it.listType+'|'+normText(it.name)]=true;});
+  preListSeedItems(PRELIST_EXPANSION).forEach(function(seed){
+    var key=seed.listType+'|'+normText(seed.name);
+    if(!existing[key]){d.preList.push(seed);existing[key]=true;}
+  });
+  d.preListExpansionV130=true;
   return d;
 }
 
@@ -352,8 +395,10 @@ function defaults(){
     categories:[],products:[],lists:[],stockLots:[],movements:[],
     purchases:[],priceHistory:[],recipes:[],preList:defaultPreList(),
     /* v1.1.1: instalação nova já nasce com o catálogo completo — o
-       reparo único dos itens originais não precisa rodar. */
+       reparo único dos itens originais não precisa rodar. v1.3.0: idem
+       para a expansão (defaultPreList já traz os itens novos). */
     preListRepairV111:true,
+    preListExpansionV130:true,
     weeklyMenu:{seg:null,ter:null,qua:null,qui:null,sex:null,sab:null,dom:null}
   };
 }
@@ -371,6 +416,10 @@ function normalize(d){
   if(!Array.isArray(d.preList))d.preList=defaultPreList();
   else d.preList=d.preList.map(normalizePreListItem).filter(function(x){return !!x;});
   if(d.preListRepairV111!==true)repairPreListSeed(d);
+  /* v1.3.0: expansão única — itens novos somados ao catálogo atual,
+     sem duplicar e preservando o que ele já tinha (ver
+     expandPreListV130). */
+  if(d.preListExpansionV130!==true)expandPreListV130(d);
   if(Array.isArray(d.lists))d.lists=d.lists.map(normalizeListItem).filter(function(x){return !!x;});
   if(Array.isArray(d.stockLots))d.stockLots=d.stockLots.map(normalizeStockLot).filter(function(x){return !!x;});
   if(Array.isArray(d.movements))d.movements=d.movements.map(normalizeMovement).filter(function(x){return !!x;});
@@ -868,7 +917,7 @@ var ICON_RULES=[
   {k:['shampoo para cachorro','shampoo para pet','shampoo pet'],icon:'🐾'},
   // Carnes e ovos.
   {k:['frango','galinha','sobrecoxa','galeto','peito de peru','peru','pato','coxinha','nuggets'],icon:'🍗'},
-  {k:['picanha','alcatra','maminha','contrafile','file mignon','acem','cupim','patinho','coxao mole','coxao duro','lagarto','figado','carne moida','carne de sol','charque','carne bovina','ponta de agulha','bife','carne'],icon:'🥩'},
+  {k:['picanha','alcatra','maminha','contrafile','file mignon','acem','cupim','patinho','coxao mole','coxao duro','lagarto','fraldinha','musculo','figado','carne moida','carne de sol','charque','carne bovina','ponta de agulha','bife','carne'],icon:'🥩'},
   {k:['bacon'],icon:'🥓'},
   {k:['linguica','calabresa','salsicha','mortadela','salame','presunto'],icon:'🍖'},
   {k:['porco','suina','suino','lombo','pernil','bisteca','costela de porco','costela suina','costelinha','costela'],icon:'🍖'},
@@ -921,12 +970,13 @@ var ICON_RULES=[
   {k:['arroz'],icon:'🍚'},
   {k:['feijao'],icon:'🫘'},
   {k:['macarrao','lasanha','espaguete','penne','talharim'],icon:'🍝'},
-  {k:['tapioca','goma de tapioca'],icon:'🍚'},
+  {k:['tapioca','goma de tapioca','polvilho','fecula'],icon:'🍚'},
   {k:['pipoca'],icon:'🍿'},
-  {k:['aveia','lentilha','grao de bico','fuba','trigo','granola'],icon:'🌾'},
+  {k:['aveia','grao de bico','fuba','trigo','granola'],icon:'🌾'},
+  {k:['lentilha'],icon:'🫘'},
   // Laticínios e frios.
   {k:['leite condensado','leite em po','creme de leite','leite','coalhada','nata','iogurte','danone'],icon:'🥛'},
-  {k:['queijo','pao de queijo'],icon:'🧀'},
+  {k:['queijo','pao de queijo','mussarela','mucarela'],icon:'🧀'},
   {k:['manteiga','margarina'],icon:'🧈'},
   {k:['requeijao'],icon:'🧀'},
   // Padaria.
@@ -940,7 +990,7 @@ var ICON_RULES=[
   {k:['oleo'],icon:'🫗'},
   {k:['proteina de soja','soja'],icon:'🫘'},
   {k:['whey','creatina','suplemento'],icon:'🫙'},
-  {k:['vinagre'],icon:'🧴'},
+  {k:['vinagre'],icon:'🫙'},
   {k:['sal'],icon:'🧂'},
   {k:['acucar'],icon:'🍬'},
   {k:['cafe'],icon:'☕'},
@@ -948,10 +998,11 @@ var ICON_RULES=[
   {k:['maionese'],icon:'🫙'},
   {k:['ketchup'],icon:'🍅'},
   {k:['mostarda'],icon:'🫙'},
-  {k:['tempero'],icon:'🫙'},
+  {k:['tempero','canela','colorau','cominho','oregano','pimenta do reino'],icon:'🫙'},
+  {k:['pimenta'],icon:'🌶'},
   {k:['mel'],icon:'🍯'},
   {k:['fermento'],icon:'🫙'},
-  {k:['gelatina'],icon:'🍮'},
+  {k:['gelatina','goiabada'],icon:'🍮'},
   {k:['chocolate'],icon:'🍫'},
   {k:['azeitona'],icon:'🫒'},
   // Bebidas.
@@ -970,16 +1021,20 @@ var ICON_RULES=[
   // Limpeza.
   {k:['detergente'],icon:'🧴'},
   {k:['sabao'],icon:'🧼'},
-  {k:['desinfetante','amaciante','multiuso','desengordurante','limpador','alcool em gel','alcool'],icon:'🧴'},
-  {k:['esponja'],icon:'🧽'},
+  {k:['desinfetante','amaciante','multiuso','desengordurante','limpador','limpa vidros','alcool em gel','alcool'],icon:'🧴'},
+  {k:['inseticida'],icon:'🦟'},
+  {k:['esponja','palha de aco','flanela'],icon:'🧽'},
   {k:['saco de lixo'],icon:'🗑'},
   {k:['vassoura','rodo','pano de chao','balde'],icon:'🧹'},
   // Higiene.
   {k:['papel higienico','papel'],icon:'🧻'},
-  {k:['shampoo','condicionador','desodorante'],icon:'🧴'},
-  {k:['creme dental','escova de dente','escova','fio dental'],icon:'🪥'},
-  {k:['absorvente','fralda'],icon:'👶'},
-  {k:['lenco umedecido','cotonete','algodao'],icon:'🧻'},
+  {k:['shampoo','condicionador','desodorante','hidratante'],icon:'🧴'},
+  {k:['creme dental','escova de dente','escova'],icon:'🪥'},
+  {k:['fio dental'],icon:'🧵'},
+  {k:['fralda'],icon:'👶'},
+  {k:['absorvente'],icon:'🩹'},
+  {k:['lenco umedecido','cotonete'],icon:'🧻'},
+  {k:['algodao'],icon:'☁️'},
   // Farmácia.
   {k:['remedio','dipirona','paracetamol','ibuprofeno','omeprazol','xarope','pomada','antibiotico','antiinflamatorio','soro','vitamina'],icon:'💊'},
   {k:['curativo','gaze','esparadrapo'],icon:'🩹'},
@@ -1019,19 +1074,37 @@ function itemIcon(name){
    icon-library-spec.md. icon:null = guarda (usa o emoji). */
 var ICON_LIBRARY_RULES=[
   {k:['alcool em gel','alcool 70'],icon:null},
-  {k:['goma de mandioca','goma de tapioca','tapioca','fecula','polvilho'],icon:null},
   {k:['flocao de arroz'],icon:null},
+  {k:['oleo de coco','oleo corporal'],icon:null},
+  {k:['leite de coco','agua de coco','doce de leite'],icon:null},
+  {k:['algodao doce'],icon:null},
+  {k:['goma de tapioca','goma de mandioca','tapioca'],icon:'tapioca'},
+  {k:['polvilho','fecula'],icon:'polvilho'},
   {k:['farinha de mandioca'],icon:'farinha-mandioca'},
   {k:['farinha de trigo'],icon:'farinha-trigo'},
+  {k:['farinha de rosca'],icon:'farinha-rosca'},
   {k:['macarrao para lasanha','massa para lasanha','massa de lasanha','folha de lasanha','folhas de lasanha'],icon:'macarrao-lasanha'},
   {k:['macarrao para sopa','macarrao de sopa','macarrao sopa'],icon:'macarrao-sopa'},
   {k:['macarrao tradicional','espaguete'],icon:'macarrao-tradicional'},
   {k:['queijo ralado'],icon:'queijo-ralado'},
+  {k:['queijo coalho'],icon:'queijo-coalho'},
+  {k:['queijo minas'],icon:'queijo-minas'},
+  {k:['mussarela','mucarela','mozarela'],icon:'mussarela'},
+  {k:['frango inteiro'],icon:'frango-inteiro'},
   {k:['peito de frango'],icon:'peito-frango'},
   {k:['asa de frango','asinha'],icon:'asinha-frango'},
   {k:['coxa','sobrecoxa'],icon:'coxa-sobrecoxa'},
   {k:['linguica','calabresa'],icon:'linguica'},
   {k:['salsicha'],icon:'salsicha'},
+  {k:['cupim'],icon:'cupim'},
+  {k:['picanha'],icon:'picanha'},
+  {k:['figado'],icon:'figado'},
+  {k:['musculo'],icon:'musculo'},
+  {k:['costelinha'],icon:'costelinha-suina'},
+  {k:['mortadela'],icon:'mortadela'},
+  {k:['presunto'],icon:'presunto'},
+  {k:['salame'],icon:'salame'},
+  {k:['iogurte','danone'],icon:'iogurte'},
   {k:['proteina de soja','proteina texturizada'],icon:'proteina-soja'},
   {k:['agua sanitaria'],icon:'agua-sanitaria'},
   {k:['agua com gas'],icon:'agua-com-gas'},
@@ -1039,10 +1112,24 @@ var ICON_LIBRARY_RULES=[
   {k:['pano de chao'],icon:'pano-de-chao'},
   {k:['creme de leite'],icon:'creme-de-leite'},
   {k:['leite condensado'],icon:'leite-condensado'},
+  {k:['leite em po'],icon:'leite-em-po'},
+  {k:['leite'],icon:'leite'},
   {k:['creme dental','pasta de dente'],icon:'creme-dental'},
   {k:['aipim','mandioca','macaxeira'],icon:'aipim'},
   {k:['mamao'],icon:'mamao'},
   {k:['mandarina','tangerina','mexerica'],icon:'tangerina'},
+  {k:['abobora'],icon:'abobora'},
+  {k:['abobrinha'],icon:'abobrinha'},
+  {k:['beterraba'],icon:'beterraba'},
+  {k:['chuchu'],icon:'chuchu'},
+  {k:['coentro'],icon:'coentro'},
+  {k:['couve flor'],icon:'couve-flor'},
+  {k:['goiaba'],icon:'goiaba'},
+  {k:['inhame'],icon:'inhame'},
+  {k:['quiabo'],icon:'quiabo'},
+  {k:['repolho'],icon:'repolho'},
+  {k:['salsa'],icon:'salsa'},
+  {k:['vagem'],icon:'vagem'},
   {k:['margarina'],icon:'margarina'},
   {k:['requeijao'],icon:'requeijao'},
   {k:['achocolatado','toddy','nescau'],icon:'achocolatado'},
@@ -1053,6 +1140,42 @@ var ICON_LIBRARY_RULES=[
   {k:['maionese'],icon:'maionese'},
   {k:['mostarda'],icon:'mostarda'},
   {k:['whey'],icon:'whey-protein'},
+  {k:['azeite'],icon:'azeite'},
+  {k:['oleo'],icon:'oleo-de-soja'},
+  {k:['vinagre'],icon:'vinagre'},
+  {k:['refrigerante','coca cola','coca','guarana','fanta','sprite'],icon:'refrigerante'},
+  {k:['atum'],icon:'atum-lata'},
+  {k:['sardinha'],icon:'sardinha-lata'},
+  {k:['molho de tomate'],icon:'molho-tomate'},
+  {k:['milho de pipoca','milho para pipoca'],icon:'milho-pipoca'},
+  {k:['canela'],icon:'canela'},
+  {k:['cha'],icon:'cha'},
+  {k:['coco ralado'],icon:'coco-ralado'},
+  {k:['colorau'],icon:'colorau'},
+  {k:['cominho'],icon:'cominho'},
+  {k:['oregano'],icon:'oregano'},
+  {k:['pimenta do reino'],icon:'pimenta-do-reino'},
+  {k:['fermento'],icon:'fermento'},
+  {k:['gelatina'],icon:'gelatina'},
+  {k:['goiabada'],icon:'goiabada'},
+  {k:['lentilha'],icon:'lentilha'},
+  {k:['desengordurante'],icon:'desengordurante'},
+  {k:['flanela'],icon:'flanela'},
+  {k:['inseticida'],icon:'inseticida'},
+  {k:['limpa vidros'],icon:'limpa-vidros'},
+  {k:['palha de aco'],icon:'palha-de-aco'},
+  {k:['papel toalha'],icon:'papel-toalha'},
+  {k:['saco de lixo'],icon:'saco-de-lixo'},
+  {k:['absorvente'],icon:'absorvente'},
+  {k:['algodao'],icon:'algodao'},
+  {k:['condicionador'],icon:'condicionador'},
+  {k:['cotonete'],icon:'cotonete'},
+  {k:['desodorante'],icon:'desodorante'},
+  {k:['fio dental'],icon:'fio-dental'},
+  {k:['hidratante'],icon:'hidratante'},
+  {k:['lenco umedecido'],icon:'lenco-umedecido'},
+  {k:['protetor solar'],icon:'protetor-solar'},
+  {k:['gaze'],icon:'gaze'},
   {k:['alcool'],icon:'alcool'},
   {k:['amaciante'],icon:'amaciante'},
   {k:['desinfetante'],icon:'desinfetante'},
@@ -4394,6 +4517,9 @@ function buildBackupData(){
      importar o backup em outro aparelho. */
   data.preList=JSON.parse(JSON.stringify(db.preList||[])).map(function(rec){return ensureUpdatedAt(rec);});
   data.preListRepairV111=db.preListRepairV111===true;
+  /* v1.3.0: a flag da expansão também vai no backup, para exclusões
+     explícitas dos itens novos não serem desfeitas ao importar. */
+  data.preListExpansionV130=db.preListExpansionV130===true;
   return data;
 }
 function buildBackupFile(){
@@ -5142,6 +5268,12 @@ function mergeBackupData(data,opts){
     next.preListRepairV111=Array.isArray(incoming.preList)
       ?incoming.preListRepairV111===true
       :db.preListRepairV111===true;
+    /* v1.3.0: idem para a expansão — backup antigo (sem a flag) passa
+       pela expansão única no normalize abaixo e ganha os itens novos
+       sem duplicar; backup com a flag é respeitado como está. */
+    next.preListExpansionV130=Array.isArray(incoming.preList)
+      ?incoming.preListExpansionV130===true
+      :db.preListExpansionV130===true;
     var old=db;db=next;db=normalize(db);
     if(!saveData()){db=old;return {ok:false,error:'save-failed'};}
     refreshExpiryNotifications();
@@ -5193,10 +5325,24 @@ function mergeBackupData(data,opts){
       if(!r)return;
       var existing=null;
       for(var i=0;i<next2.preList.length;i++)if(next2.preList[i].id===r.id){existing=next2.preList[i];break;}
+      /* v1.3.0: mesmo item cadastrado à mão neste aparelho (id
+         diferente, mesmo tipo e nome) não duplica ao importar backup
+         com o item da semente/expansão — casa pelo nome também. */
+      if(!existing){
+        for(var j=0;j<next2.preList.length;j++){
+          if(next2.preList[j].listType===r.listType&&normText(next2.preList[j].name)===normText(r.name)){existing=next2.preList[j];break;}
+        }
+      }
       if(!existing){next2.preList.push(r);added++;return;}
-      if(String(r.updatedAt||'')>String(existing.updatedAt||'')){next2.preList[next2.preList.indexOf(existing)]=r;updated++;}
+      if(String(r.updatedAt||'')>String(existing.updatedAt||'')){
+        r.id=existing.id;
+        next2.preList[next2.preList.indexOf(existing)]=r;updated++;
+      }
       else skipped++;
     });
+    /* Backup que já passou pela expansão marca a flag aqui também,
+       para a expansão não rodar de novo sobre o catálogo mesclado. */
+    if(incoming.preListExpansionV130===true)next2.preListExpansionV130=true;
   }
   var incS=(incoming.settings&&typeof incoming.settings==='object')?incoming.settings:{};
   var SETTING_KEYS=['ownerName','monthlyBudget','reminderDay','reminderHour','peopleInHouse','defaultPayment','expiryWarningDays','expiryAlertDays','defaultMinStock','dietMode','onboardingDone'];

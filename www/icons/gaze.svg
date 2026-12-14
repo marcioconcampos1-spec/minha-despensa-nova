@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e6edf2"/>
+    </linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e3ebf0"/>
+      <stop offset="1" stop-color="#bfcfd9"/>
+    </linearGradient>
+    <clipPath id="c1">
+      <rect x="15" y="15" width="34" height="36" rx="4"/>
+    </clipPath>
+  </defs>
+  <ellipse cx="32" cy="57.5" rx="18" ry="3" fill="#000" opacity=".10"/>
+  <rect x="19" y="9" width="34" height="38" rx="4" transform="rotate(7 36 28)" fill="url(#g2)" stroke="#9fb3bf" stroke-width="1.4"/>
+  <rect x="12" y="12" width="34" height="38" rx="4" transform="rotate(-5 29 31)" fill="url(#g2)" stroke="#9fb3bf" stroke-width="1.4"/>
+  <rect x="15" y="15" width="34" height="36" rx="4" fill="url(#g1)" stroke="#9fb3bf" stroke-width="1.4"/>
+  <g clip-path="url(#c1)" stroke="#aec6d2" stroke-width="2.2" opacity=".85">
+    <path d="M22 15 L22 51 M29 15 L29 51 M36 15 L36 51 M43 15 L43 51"/>
+    <path d="M15 22 L49 22 M15 29 L49 29 M15 36 L49 36 M15 43 L49 43"/>
+  </g>
+  <path d="M49 38 L49 47 Q49 51 45 51 L36 51 C40.5 47 45 42.5 49 38 Z" fill="#d7e3ea" stroke="#9fb3bf" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M18 18 L30 18 L20 34 L18 34 Z" fill="#fff" opacity=".35"/>
+</svg>

@@ -3,7 +3,12 @@
 Coleção própria de ícones do app, criada na v1.2.0 a pedido de Marcio
 (comando definitivo de 2026-12-14, análise cruzada com o ChatGPT).
 Substitui os emojis do sistema nos produtos sem representação adequada;
-os demais itens continuam com emoji (reaproveitados).
+os demais itens continuam com emoji (reaproveitados). Na v1.3.0 a
+biblioteca cresceu para 102 arquivos: linguiça, salsicha, peito de
+frango e mamão (fechado) refeitos a pedido dele; cupim marmorizado,
+picanha com capinha de gordura, óleo de soja e azeite em garrafa; e
+ícones dos 88 itens novos da pré-lista expandida (169 itens no total,
+103 com desenho próprio).
 
 ## Arquivos
 
@@ -50,7 +55,17 @@ os demais itens continuam com emoji (reaproveitados).
 - aipim (raiz de mandioca marrom, corte branco) × batata-doce 🍠 × gengibre
 - tangerina (mandarina: mais achatada, laranja avermelhado) × laranja 🍊
 - asinha × coxa/sobrecoxa × peito de frango
-- linguiça (grossa, curva, amarrada) × salsicha (fina, reta, lisa)
+- linguiça (elo grosso em U, amarrado) × salsicha (fina, reta, lisa)
+- cupim (marmoreio de gordura) × picanha (capinha de gordura) × cortes 🥩
+- óleo de soja (garrafa PET transparente, óleo dourado) × azeite (vidro verde)
+- coentro (folhas redondas lobadas) × salsa (folhas recortadas) × cheiro-verde 🌿
+- atum em lata (redonda) × sardinha em lata (oval)
+- leite (caixa) × leite em pó (lata) × leite condensado × creme de leite
+- mortadela (rosa, cubinhos) × salame (vermelho escuro, pontinhos) × presunto (fatias)
+- queijo ralado × coalho (no palito) × minas (redondo branco) × mussarela (fatias)
+- tapioca (beiju) × polvilho (raiz no rótulo) × farinhas (mandioca/trigo/rosca)
+- desengordurante (laranja) × desinfetante (roxo) × limpa-vidros (azul)
+- papel toalha (rolo alto) × papel higiênico 🧻
 - margarina × requeijão × queijo 🧀
 - farinha de mandioca × farinha de trigo
 - macarrão lasanha (folhas) × sopa (pequeno) × tradicional (espaguete)

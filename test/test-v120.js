@@ -38,8 +38,11 @@ function freshDom(storageSeed) {
   return { dom, window };
 }
 
-/* Itens do catálogo com ícone próprio da biblioteca (37 itens,
-   36 arquivos — linguiça calabresa e toscana compartilham). */
+/* Itens ORIGINAIS do catálogo com ícone próprio da biblioteca
+   (41 itens — os 37 da v1.2.0 + cupim, picanha, azeite e óleo de
+   soja na v1.3.0; linguiça calabresa e toscana compartilham).
+   A associação do catálogo expandido inteiro é testada em
+   test-v130.js. */
 const BIBLIOTECA = {
   'Aipim': 'aipim', 'Mandarina': 'tangerina', 'Mamão': 'mamao',
   'Asinha de frango': 'asinha-frango',
@@ -60,6 +63,8 @@ const BIBLIOTECA = {
   'Macarrão tradicional': 'macarrao-tradicional',
   'Maionese': 'maionese', 'Mostarda': 'mostarda',
   'Proteína de soja': 'proteina-soja', 'Whey protein': 'whey-protein',
+  'Cupim': 'cupim', 'Picanha': 'picanha', 'Azeite': 'azeite',
+  'Óleo de soja': 'oleo-de-soja',
   'Álcool': 'alcool', 'Amaciante': 'amaciante',
   'Água sanitária': 'agua-sanitaria', 'Desinfetante': 'desinfetante',
   'Detergente': 'detergente', 'Pano de chão': 'pano-de-chao',
@@ -71,11 +76,12 @@ const BIBLIOTECA = {
   {
     const { window } = freshDom();
     const md = window.__md;
-    check('catálogo tem 81 itens', md.db.preList.length === 81, String(md.db.preList.length));
-    check('tabela da biblioteca cobre 37 itens', Object.keys(BIBLIOTECA).length === 37);
+    check('catálogo tem 169 itens', md.db.preList.length === 169, String(md.db.preList.length));
+    check('tabela da biblioteca cobre 41 itens originais', Object.keys(BIBLIOTECA).length === 41);
     const errados = [];
     let comBiblioteca = 0, comEmoji = 0;
-    md.db.preList.forEach((it) => {
+    const originais = new Set(Object.values(md.PRELIST_SEED).flat().map((r) => r[0]));
+    md.db.preList.filter((it) => originais.has(it.name)).forEach((it) => {
       const f = md.iconLibraryFile(it.name);
       const html = md.itemIconHtml(it.name);
       if (BIBLIOTECA[it.name]) {
@@ -92,9 +98,9 @@ const BIBLIOTECA = {
         }
       }
     });
-    check('37 itens com ícone próprio, 44 com emoji reaproveitado',
-      comBiblioteca === 37 && comEmoji === 44, comBiblioteca + '/' + comEmoji);
-    check('associação item → ícone correta nos 81', errados.length === 0, errados.join(' | '));
+    check('41 itens originais com ícone próprio, 40 com emoji reaproveitado',
+      comBiblioteca === 41 && comEmoji === 40, comBiblioteca + '/' + comEmoji);
+    check('associação item → ícone correta nos 81 originais', errados.length === 0, errados.join(' | '));
     window.close();
   }
 
@@ -103,10 +109,10 @@ const BIBLIOTECA = {
     const { window } = freshDom();
     const md = window.__md;
     const arquivos = fs.readdirSync(ICONS_DIR).filter((f) => f.endsWith('.svg')).sort();
-    const esperados = [...new Set(Object.values(BIBLIOTECA))].sort();
-    check('36 arquivos SVG na biblioteca', arquivos.length === 36, arquivos.join(','));
-    check('arquivos = ícones referenciados (sem órfão, sem faltante)',
-      JSON.stringify(arquivos) === JSON.stringify(esperados.map((e) => e + '.svg')),
+    const referenciados = [...new Set(md.ICON_LIBRARY_RULES.filter((r) => r.icon).map((r) => r.icon))].sort();
+    check('biblioteca com 102 arquivos SVG (v1.3.0)', arquivos.length === 102, arquivos.join(','));
+    check('arquivos = ícones referenciados pelas regras (sem órfão, sem faltante)',
+      JSON.stringify(arquivos) === JSON.stringify(referenciados.map((e) => e + '.svg').sort()),
       arquivos.join(','));
     const problemas = [];
     arquivos.forEach((f) => {
@@ -170,10 +176,12 @@ const BIBLIOTECA = {
   {
     const { window } = freshDom();
     const f = window.__md.iconLibraryFile;
-    const guardas = ['Álcool em gel', 'Álcool 70', 'Goma de tapioca', 'Tapioca',
-      'Flocão de arroz', 'Coxinha', 'Peito de peru', 'Queijo', 'Manteiga',
-      'Óleo de soja', 'Macarrão', 'Penne', 'Farinha', 'Farinha de rosca',
-      'Água', 'Leite', 'Soja', 'Creatina', 'Fósforo', 'Batata-doce', 'Laranja'];
+    const guardas = ['Álcool em gel', 'Álcool 70', 'Flocão de arroz',
+      'Coxinha', 'Peito de peru', 'Queijo', 'Manteiga', 'Macarrão',
+      'Penne', 'Farinha', 'Água', 'Soja', 'Creatina', 'Fósforo',
+      'Batata-doce', 'Laranja', 'Óleo de coco', 'Leite de coco',
+      'Doce de leite', 'Algodão doce', 'Frango', 'Costela bovina',
+      'Pimenta', 'Pipoca'];
     const vazaram = guardas.filter((n) => f(n) !== null).map((n) => n + '→' + f(n));
     check('guardas não herdam desenho errado (usam emoji)', vazaram.length === 0, vazaram.join(' | '));
     const digitados = {
@@ -183,6 +191,10 @@ const BIBLIOTECA = {
       'Massa de lasanha': 'macarrao-lasanha', 'Whey isolado': 'whey-protein',
       'Água sanitária 2L': 'agua-sanitaria', 'Sabão em pó OMO': 'sabao-em-po',
       'Coxa de frango': 'coxa-sobrecoxa', 'Sobrecoxa': 'coxa-sobrecoxa',
+      'Tapioca': 'tapioca', 'Goma de tapioca': 'tapioca',
+      'Óleo de soja': 'oleo-de-soja', 'Farinha de rosca': 'farinha-rosca',
+      'Leite': 'leite', 'Cupim': 'cupim', 'Picanha': 'picanha',
+      'Azeite': 'azeite',
     };
     const errados = Object.entries(digitados)
       .filter(([n, e]) => f(n) !== e).map(([n, e]) => n + ': ' + f(n) + ' ≠ ' + e);
@@ -206,8 +218,8 @@ const BIBLIOTECA = {
     check('pop-up sem cachorro-quente nem saleiro fora do sal',
       !body.includes('🌭') && (body.match(/🧂/g) || []).length === 1);
     const imgs = window.document.querySelectorAll('#preListBody img.item-ico');
-    check('37 <img> de ícone no pop-up (um por item da biblioteca)',
-      imgs.length === 37, String(imgs.length));
+    check('103 <img> de ícone no pop-up (um por item da biblioteca)',
+      imgs.length === 103, String(imgs.length));
     md.closePreList();
     // Lista do mês: item da biblioteca e item de emoji lado a lado.
     md.addListItem({ name: 'Salsicha', qty: 1, unit: 'kg', listType: 'frios', part: 'mes' });
@@ -236,21 +248,21 @@ const BIBLIOTECA = {
     const totalSeed = Object.values(seed).reduce((a, r) => a + r.length, 0);
     check('semente da pré-lista continua com 81 itens', totalSeed === 81, String(totalSeed));
     check('nomes/quantidades/unidades/categorias preservados',
-      md.db.preList.length === 81 && antes.includes('"Mandarina",1,"kg","feira"')
+      md.db.preList.length === 169 && antes.includes('"Mandarina",1,"kg","feira"')
       && antes.includes('"Ovos",30,"un","mercado"')
       && antes.includes('"Creme dental",1,"un","limpeza","higiene"'));
     window.close();
   }
 
-  console.log('== 7) Versão 1.2.0 / v19 ==');
+  console.log('== 7) Versão 1.3.0 / v20 ==');
   {
-    check('rodapé marca Versão 1.2.0 (v19)', HTML.includes('Versão 1.2.0 (v19)'));
-    check('APP_VERSION 1.2.0', /var APP_VERSION='1\.2\.0'/.test(HTML));
+    check('rodapé marca Versão 1.3.0 (v20)', HTML.includes('Versão 1.3.0 (v20)'));
+    check('APP_VERSION 1.3.0', /var APP_VERSION='1\.3\.0'/.test(HTML));
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    check('package.json versão 1.2.0', pkg.version === '1.2.0');
+    check('package.json versão 1.3.0', pkg.version === '1.3.0');
     const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
-    check('build.gradle versionCode 19', /versionCode 19\b/.test(gradle));
-    check('build.gradle versionName 1.2.0', /versionName "1\.2\.0"/.test(gradle));
+    check('build.gradle versionCode 20', /versionCode 20\b/.test(gradle));
+    check('build.gradle versionName 1.3.0', /versionName "1\.3\.0"/.test(gradle));
   }
 
   console.log('\n' + pass + ' passaram, ' + fail + ' falharam');

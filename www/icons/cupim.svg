@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d95f57"/>
+      <stop offset=".55" stop-color="#b93a32"/>
+      <stop offset="1" stop-color="#93271f"/>
+    </linearGradient>
+    <clipPath id="c1">
+      <path d="M14 24 C17 14.5 29 9.5 39 12 C49 14.5 55.5 23 53.5 34 C51.5 45.5 41.5 54 29.5 53.5 C18.5 53 10.5 45.5 10.8 35 C11 30.5 12 27 14 24 Z"/>
+    </clipPath>
+  </defs>
+  <ellipse cx="32" cy="57.5" rx="17" ry="3" fill="#000" opacity=".10"/>
+  <path d="M14 24 C17 14.5 29 9.5 39 12 C49 14.5 55.5 23 53.5 34 C51.5 45.5 41.5 54 29.5 53.5 C18.5 53 10.5 45.5 10.8 35 C11 30.5 12 27 14 24 Z" fill="url(#g1)" stroke="#7c1f18" stroke-width="1.4" stroke-linejoin="round"/>
+  <g clip-path="url(#c1)" fill="none" stroke="#ffe9d6" stroke-linecap="round">
+    <path d="M13 27 C19 30.5 24 26 30 29.5 C36 33 42 28.5 48 31.5 C50.5 32.8 52 34.5 53 36.5" stroke-width="3.2" opacity=".92"/>
+    <path d="M29 29.5 C26.5 34 28.5 38.5 25 43.5" stroke-width="2.7" opacity=".9"/>
+    <path d="M15 43.5 C21 40.5 27 44.5 33.5 42.5 C39.5 40.7 45 44 50.5 41.5" stroke-width="3.2" opacity=".92"/>
+    <path d="M41 30.5 C38.5 35 40.5 38.5 38 43" stroke-width="2.7" opacity=".9"/>
+    <path d="M19 17.5 C24 20 29 16.5 34.5 18.5 C38.5 20 42.5 18 46 20.5" stroke-width="2.7" opacity=".9"/>
+    <path d="M20.5 35.5 C23 37.5 25.5 37.8 28 36.8" stroke-width="2.4" opacity=".85"/>
+  </g>
+  <g fill="#ffe9d6" opacity=".88">
+    <ellipse cx="17.5" cy="36" rx="3.2" ry="2.1" transform="rotate(-24 17.5 36)"/>
+    <ellipse cx="46.5" cy="36.8" rx="3" ry="2" transform="rotate(28 46.5 36.8)"/>
+    <ellipse cx="32.5" cy="49.5" rx="3.6" ry="2" transform="rotate(-8 32.5 49.5)"/>
+  </g>
+  <ellipse cx="21" cy="18.5" rx="6" ry="3.6" fill="#fff" opacity=".25" transform="rotate(-20 21 18.5)"/>
+</svg>

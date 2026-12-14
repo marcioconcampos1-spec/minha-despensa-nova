@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffdf4"/>
+      <stop offset="1" stop-color="#f0e2c4"/>
+    </linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8eef4"/>
+      <stop offset="1" stop-color="#a9bccb"/>
+    </linearGradient>
+    <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5aa7dd"/>
+      <stop offset="1" stop-color="#2b74b8"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="57.5" rx="17" ry="3" fill="#000" opacity=".10"/>
+  <path d="M16 18 L16 51 C16 55.5 23 58 31 58 C39 58 46 55.5 46 51 L46 18 Z" fill="url(#g1)" stroke="#b3a27e" stroke-width="1.4" stroke-linejoin="round"/>
+  <rect x="16" y="29" width="30" height="18" fill="url(#g3)"/>
+  <path d="M16 29 L46 29 M16 47 L46 47" stroke="#1c548c" stroke-width="1.4"/>
+  <path d="M31 31.5 C31 31.5 26 37.5 26 40.6 C26 43.4 28.2 45.4 31 45.4 C33.8 45.4 36 43.4 36 40.6 C36 37.5 31 31.5 31 31.5 Z" fill="#ffffff" opacity=".95"/>
+  <ellipse cx="31" cy="18" rx="15" ry="4.6" fill="url(#g2)" stroke="#7d94a8" stroke-width="1.4"/>
+  <ellipse cx="31" cy="17.8" rx="10.5" ry="3" fill="#f4f8fb" stroke="#a9bccb" stroke-width="1.4"/>
+  <path d="M45.5 41.5 L53.5 54.5" stroke="#7d94a8" stroke-width="3.6" stroke-linecap="round"/>
+  <ellipse cx="42.5" cy="38" rx="7.2" ry="5" fill="url(#g2)" stroke="#7d94a8" stroke-width="1.4" transform="rotate(-35 42.5 38)"/>
+  <path d="M36.5 35.5 C37 31.8 40 30 42.8 31 C45.6 32 46.2 35.2 44.6 37.2 C42.6 39.6 37.4 38.8 36.5 35.5 Z" fill="#ffffff" stroke="#cfc4a8" stroke-width="1.4" stroke-linejoin="round"/>
+  <g fill="#ffffff" stroke="#cfc4a8" stroke-width="1.2">
+    <circle cx="39" cy="44" r="1.6"/>
+    <circle cx="43.5" cy="47.5" r="1.4"/>
+  </g>
+  <rect x="19" y="24" width="3" height="28" rx="1.5" fill="#fff" opacity=".35"/>
+</svg>

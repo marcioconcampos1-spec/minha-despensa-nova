@@ -1,30 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
     <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#c5d94e"/>
-      <stop offset=".6" stop-color="#9ccc3c"/>
-      <stop offset="1" stop-color="#7cb342"/>
+      <stop offset="0" stop-color="#a8c256"/>
+      <stop offset=".55" stop-color="#7da63f"/>
+      <stop offset="1" stop-color="#5d8a2e"/>
     </linearGradient>
-    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffb74d"/>
-      <stop offset=".6" stop-color="#fb8c00"/>
-      <stop offset="1" stop-color="#f57c00"/>
-    </linearGradient>
+    <clipPath id="c1">
+      <path d="M32 12 C40 12 46 20 47.5 32 C49 44 43 55 32 55.5 C21 55 15 44 16.5 32 C18 20 24 12 32 12 Z"/>
+    </clipPath>
   </defs>
-  <ellipse cx="32" cy="57.5" rx="15" ry="3" fill="#000" opacity=".10"/>
-  <path d="M32 5 C44 9 52 23 52 37 C52 50 43 58 32 58 C21 58 12 50 12 37 C12 23 20 9 32 5 Z" fill="url(#g1)" stroke="#689f38" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M32 9 C42 13 48.5 24.5 48.5 37 C48.5 47.5 41 54.5 32 54.5 C23 54.5 15.5 47.5 15.5 37 C15.5 24.5 22 13 32 9 Z" fill="url(#g2)"/>
-  <ellipse cx="32" cy="36" rx="8.6" ry="13" fill="#ffe0b2"/>
-  <g fill="#37474f">
-    <ellipse cx="29" cy="28" rx="1.9" ry="2.5"/>
-    <ellipse cx="34.5" cy="27.5" rx="1.9" ry="2.5"/>
-    <ellipse cx="27.5" cy="33.5" rx="1.9" ry="2.5"/>
-    <ellipse cx="32.5" cy="33" rx="1.9" ry="2.5"/>
-    <ellipse cx="37" cy="33.5" rx="1.9" ry="2.5"/>
-    <ellipse cx="29" cy="39" rx="1.9" ry="2.5"/>
-    <ellipse cx="34.5" cy="39.5" rx="1.9" ry="2.5"/>
-    <ellipse cx="30" cy="44.5" rx="1.9" ry="2.5"/>
-    <ellipse cx="35" cy="45" rx="1.9" ry="2.5"/>
+  <ellipse cx="32" cy="57.5" rx="14" ry="3" fill="#000" opacity=".10"/>
+  <path d="M32 12 C40 12 46 20 47.5 32 C49 44 43 55 32 55.5 C21 55 15 44 16.5 32 C18 20 24 12 32 12 Z" fill="url(#g1)" stroke="#4e7326" stroke-width="1.4" stroke-linejoin="round"/>
+  <g clip-path="url(#c1)">
+    <ellipse cx="43" cy="47" rx="10" ry="12" fill="#f9a825" opacity=".42" transform="rotate(-14 43 47)"/>
+    <ellipse cx="20" cy="40" rx="7.5" ry="10" fill="#fdd835" opacity=".38" transform="rotate(10 20 40)"/>
+    <ellipse cx="42" cy="21" rx="7" ry="9" fill="#ffb300" opacity=".34" transform="rotate(-12 42 21)"/>
+    <path d="M25 14.5 C21.5 26 21.5 42 25.5 52.5" fill="none" stroke="#4e7326" stroke-width="2.4" stroke-linecap="round" opacity=".35"/>
+    <path d="M39 14.5 C42.5 26 42.5 42 38.5 52.5" fill="none" stroke="#4e7326" stroke-width="2.4" stroke-linecap="round" opacity=".35"/>
   </g>
-  <ellipse cx="21" cy="24" rx="3.4" ry="8" fill="#fff" opacity=".25" transform="rotate(-14 21 24)"/>
+  <ellipse cx="32" cy="12.8" rx="3.6" ry="1.9" fill="#7a5a35"/>
+  <path d="M32 12 C31.6 9.2 32.6 6.6 35.2 5.4" fill="none" stroke="#6d4c2f" stroke-width="3.6" stroke-linecap="round"/>
+  <ellipse cx="23.5" cy="26" rx="3.6" ry="9" fill="#fff" opacity=".30" transform="rotate(-10 23.5 26)"/>
 </svg>

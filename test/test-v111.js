@@ -100,7 +100,7 @@ function freshDom(storageSeed) {
       'Creme dental': '🪥', 'Papel higiênico': '🧻', 'Sabonete': '🧼',
       'Shampoo': '🧴',
     };
-    check('catálogo tem 81 itens', md.db.preList.length === 81, String(md.db.preList.length));
+    check('catálogo tem 169 itens (81 originais + expansão v1.3.0)', md.db.preList.length === 169, String(md.db.preList.length));
     const errados = [];
     md.db.preList.forEach((it) => {
       const got = md.itemIcon(it.name);
@@ -111,7 +111,7 @@ function freshDom(storageSeed) {
     });
     check('todo item do catálogo tem ícone próprio (nenhum 🛒 genérico)',
       errados.length === 0, errados.join(' | '));
-    check('tabela esperada cobre os 81', Object.keys(esperado).length === 81,
+    check('tabela esperada cobre os 81 originais', Object.keys(esperado).length === 81,
       String(Object.keys(esperado).length));
     // Pop-up mostra os ícones corrigidos (e nenhum cachorro-quente).
     md.openPreList();
@@ -173,7 +173,7 @@ function freshDom(storageSeed) {
     let body = window.document.getElementById('preListBody').innerHTML;
     check('modo seleção sem ✕ nem lixeira (nada apaga do catálogo)',
       !body.includes('removePreListItemUi') && !body.includes('🗑'));
-    check('81 caixas de seleção', window.document.querySelectorAll('[data-pre-check]').length === 81);
+    check('169 caixas de seleção', window.document.querySelectorAll('[data-pre-check]').length === 169);
     // Marca, tira (desmarca), fecha e reabre: item continua lá.
     md.togglePreListSel(banana.id, true);
     md.togglePreListSel(banana.id, false);
@@ -181,7 +181,7 @@ function freshDom(storageSeed) {
     md.openPreList();
     const cb = window.document.querySelector('[data-pre-check="' + banana.id + '"]');
     check('item tirado continua no catálogo e selecionável ao reabrir',
-      !!cb && !cb.disabled && md.db.preList.length === 81);
+      !!cb && !cb.disabled && md.db.preList.length === 169);
     // Monta a lista do mês com banana + arroz; reabre: os dois "já na
     // lista", o resto disponível, catálogo inteiro.
     md.togglePreListSel(banana.id, true);
@@ -192,7 +192,7 @@ function freshDom(storageSeed) {
     body = window.document.getElementById('preListBody').innerHTML;
     const cbPicanha = window.document.querySelector('[data-pre-check="' + picanha.id + '"]');
     check('ao montar nova lista, todos os itens estão disponíveis de novo',
-      md.db.preList.length === 81 && !!cbPicanha && !cbPicanha.disabled
+      md.db.preList.length === 169 && !!cbPicanha && !cbPicanha.disabled
       && body.includes('já na lista'));
     md.closePreList();
     window.close();
@@ -215,12 +215,12 @@ function freshDom(storageSeed) {
       && md.db.preList.some((i) => i.name === 'Vassoura'));
     window.document.querySelector('#confirmModal .btn.secondary').click();
     check('cancelar mantém o item no catálogo',
-      md.db.preList.some((i) => i.name === 'Vassoura') && md.db.preList.length === 81);
+      md.db.preList.some((i) => i.name === 'Vassoura') && md.db.preList.length === 169);
     // Confirmar apaga.
     md.removePreListItemUi(vassoura.id);
     window.document.getElementById('confirmYesBtn').click();
     check('confirmando, apaga para sempre',
-      !md.db.preList.some((i) => i.name === 'Vassoura') && md.db.preList.length === 80);
+      !md.db.preList.some((i) => i.name === 'Vassoura') && md.db.preList.length === 168);
     md.closePreList();
     md.openPreList();
     check('reabrir volta ao modo seleção', md.preListEditMode === false);
@@ -234,7 +234,7 @@ function freshDom(storageSeed) {
     // um item cadastrado pelo usuário e uma quantidade editada.
     const { window } = freshDom();
     const md = window.__md;
-    md.addPreListItem({ name: 'Leite', qty: 6, unit: 'un', listType: 'mercado' });
+    md.addPreListItem({ name: 'Leite fermentado', qty: 6, unit: 'un', listType: 'mercado' });
     md.updatePreListItem(md.db.preList.find((i) => i.name === 'Banana').id, { qty: 5 });
     ['Vassoura', 'Salsicha', 'Aipim', 'Mostarda'].forEach((n) => {
       md.removePreListItem(md.db.preList.find((i) => i.name === n).id);
@@ -247,9 +247,9 @@ function freshDom(storageSeed) {
     const md2 = w2.__md;
     check('itens apagados pelo ✕ voltaram', ['Vassoura', 'Salsicha', 'Aipim', 'Mostarda']
       .every((n) => md2.db.preList.some((i) => i.name === n)));
-    check('sem duplicar: 81 originais + Leite do usuário = 82',
-      md2.db.preList.length === 82, String(md2.db.preList.length));
-    check('item do usuário preservado', md2.db.preList.some((i) => i.name === 'Leite' && i.qty === 6));
+    check('sem duplicar: catálogo completo + Leite fermentado do usuário = 170',
+      md2.db.preList.length === 170, String(md2.db.preList.length));
+    check('item do usuário preservado', md2.db.preList.some((i) => i.name === 'Leite fermentado' && i.qty === 6));
     check('edição do usuário preservada (Banana qty 5)',
       md2.db.preList.find((i) => i.name === 'Banana').qty === 5);
     check('aipim volta na posição original da Feira',
@@ -262,19 +262,21 @@ function freshDom(storageSeed) {
     const { window: w3 } = freshDom({ minhaDespensa_v1: saved2 });
     check('reparo é único: exclusão explícita posterior é respeitada',
       !w3.__md.db.preList.some((i) => i.name === 'Vassoura')
-      && w3.__md.db.preList.length === 81);
+      && w3.__md.db.preList.length === 169);
     w3.close();
   }
   {
-    // Catálogo esvaziado pelo ✕ na v1.1.0: reparo restaura os 81.
+    // Catálogo esvaziado pelo ✕ na v1.1.0 (sem nenhuma das flags):
+    // reparo restaura os 81 originais e a expansão v1.3.0 soma os novos.
     const { window } = freshDom();
     const obj = JSON.parse(window.localStorage.getItem('minhaDespensa_v1') || '{}');
     obj.preList = [];
     delete obj.preListRepairV111;
+    delete obj.preListExpansionV130;
     window.close();
     const { window: w2 } = freshDom({ minhaDespensa_v1: JSON.stringify(obj) });
-    check('catálogo vazio da v1.1.0 é restaurado pelo reparo',
-      w2.__md.db.preList.length === 81, String(w2.__md.db.preList.length));
+    check('catálogo vazio da v1.1.0 é restaurado (reparo + expansão)',
+      w2.__md.db.preList.length === 169, String(w2.__md.db.preList.length));
     w2.close();
   }
 
@@ -292,7 +294,7 @@ function freshDom(storageSeed) {
     const r = w2.__md.mergeBackupData(JSON.parse(JSON.stringify(backup)), {});
     check('round-trip: exclusão explícita respeitada (Vassoura fora)',
       r.ok === true && !w2.__md.db.preList.some((i) => i.name === 'Vassoura')
-      && w2.__md.db.preList.length === 80, JSON.stringify(r));
+      && w2.__md.db.preList.length === 168, JSON.stringify(r));
     w2.close();
     // Backup antigo (sem flag, com item faltando): reparo na importação.
     const old = JSON.parse(JSON.stringify(backup));
@@ -303,14 +305,14 @@ function freshDom(storageSeed) {
     check('backup antigo sem flag passa pelo reparo (Aipim e Vassoura voltam)',
       r3.ok === true && w3.__md.db.preList.some((i) => i.name === 'Aipim')
       && w3.__md.db.preList.some((i) => i.name === 'Vassoura')
-      && w3.__md.db.preList.length === 81, JSON.stringify(r3));
+      && w3.__md.db.preList.length === 169, JSON.stringify(r3));
     w3.close();
   }
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 1.2.0 (v19)', HTML.includes('Versão 1.2.0 (v19)'));
-    check('APP_VERSION 1.2.0', /var APP_VERSION='1\.2\.0'/.test(HTML));
+    check('rodapé marca Versão 1.3.0 (v20)', HTML.includes('Versão 1.3.0 (v20)'));
+    check('APP_VERSION 1.3.0', /var APP_VERSION='1\.3\.0'/.test(HTML));
   }
 
   console.log('');
