@@ -1,3 +1,88 @@
+# Minha Despensa (novo) — Entrega v2.0.0 (evolução completa, etapas 1–4)
+
+Data: 17/12/2026. Entrega final do Projeto de Evolução: as quatro etapas foram implementadas em sequência sobre a v1.6.0, sem remover função aprovada, sem perder dados (mesma chave `minhaDespensa_v1`, backups antigos carregam) e preservando identidade, temas, ícones e a organização de botões aprovada. Testes automatizados (mock/fixture, **não** no aparelho real): **1.834 checks, 100% verde** (`npm test`, incluindo a nova `test/test-evolucao-etapa4.js` com 86 checks). O que falta é a validação no celular do Marcio — checklist detalhado no fim desta seção.
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v26.apk`
+- **Tamanho:** 12.595.571 bytes (~12,0 MB) · **MD5:** `38bbbcce2dc976166655c810e4b02577` (conferido igual no Drive)
+- **Versão:** 2.0.0 · **versionCode:** 26 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v25), instala por cima da v1.6.0 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/15uIcCeyHIvAHHk5b6Jsfugg583mXOOrz/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50146062345 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v2.0.0`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 26, versionName 2.0.0, label "Minha Despensa"), apksigner OK na mesma chave, 6 plugins em `capacitor.plugins.json`, permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html`, Client ID do projeto Google próprio presente 1× (o do Minhas Finanças ausente), 102 ícones SVG e logo presentes, bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## O que entrou em cada etapa
+
+### Etapa 1 — confiabilidade, segurança e preservação
+- **Restaurar do Google Drive** dentro do app: lista os backups da pasta "Minha Despensa" do próprio Drive (data e tamanho), mostra resumo e só restaura após confirmação; sem internet/login/backup, avisa e não mexe em nada.
+- **Restauração segura:** antes de restaurar (arquivo ou Drive), o app guarda sozinho uma cópia de como os dados estavam (neste aparelho e, quando dá, em Documentos) e oferece "Restaurar a cópia de antes". Arquivo incompleto/corrompido é recusado antes de tocar nos dados.
+- **PIN com espera progressiva:** errar o PIN várias vezes seguidas pede espera antes da próxima tentativa (começa em 30 s, aumenta a cada erro, até 15 min); a digital, quando ligada, continua funcionando durante a espera; acertar zera a contagem. Sem risco de bloqueio definitivo.
+- **Backup com senha (opcional):** "Exportar com senha" em Ajustes > Backup e sincronização guarda o arquivo criptografado com a senha da pessoa (só abre com ela; sem a senha, não abre — o app avisa). Backup comum e sincronização com o Drive continuam como antes.
+- **APK enxuto:** bibliotecas nativas só das arquiteturas ARM dos celulares (sem x86/x86_64 de emulador) + shrinkResources. Resultado: de 25.887.286 bytes (~24,7 MB) na v1.6.0 para **12.595.571 bytes (~12,0 MB)** na v2.0.0 — cerca de metade, sem tirar o leitor de QR code/código de barras.
+
+### Etapa 2 — estoque inteligente e consumo
+- **Previsão de consumo e reposição:** pelo consumo médio das baixas registradas, o cartão do produto estima quantos dias o estoque dura e quando comprar de novo; com pouco histórico, diz que ainda faltam dados (não apresenta estimativa como certeza). Dá para ajustar/desativar por produto.
+- **Código de barras:** leitura pela câmera (mesmo ML Kit do QR code; o QR da nota continua só QR). Código já guardado reconhece o produto na hora; código novo abre cadastro curto uma vez (nome, marca, embalagem, unidade, categoria) e o app reconhece depois — sem internet e sem base externa, nada ganha nome automático. Nome parecido vira sugestão de correspondência para não duplicar cadastro.
+- **Entradas e baixas rápidas:** guardar produto com origem (compra sem nota, presente, recebido, guardado à mão); baixa rápida por quantidade com atalhos pela unidade; desperdício com motivo (venceu, estragou, sobrou, outro); desfazer a última movimentação continua.
+- **Validade sugerida na nota:** na conferência da NFC-e, validade sugerida por regra do produto/local (identificada como sugestão, nunca como dado da nota), confirmar em lote e memória da escolha para as próximas vezes.
+
+### Etapa 3 — economia doméstica e planejamento
+- **Comparação de mercados com cobertura:** ranking da lista atual mostrando quantos itens têm preço em cada mercado (X de Y), quais ficaram sem preço (fora da conta, nomeados), datas dos preços usados e selo "preço antigo" (mais de 60 dias) — total parcial nunca é apresentado como lista toda.
+- **Economia estimada com base:** potencial da lista (referência = preço médio entre mercados; só itens com preço em pelo menos 2 mercados) e acumulada do mês (só com base comparável, cobertura N de M). Sem base, o app explica o que falta em vez de inventar número.
+- **Lista orientada pelo orçamento:** usa o orçamento mensal que já existe; estimativa com cobertura, estouro com a diferença, classificação essencial/necessário/opcional controlada pela pessoa (guardada no produto), revisão de opcionais e alternativa mais barata só como sugestão (nunca troca sozinho). Total recalcula ao marcar/remover/ajustar.
+- **Consumo e desperdício resumidos** em Preços: por mês, tipo, categoria e produto; valor do desperdício só quando há preço; compras recorrentes e itens parados. Gasto efetivo × economia estimada × desperdício registrado sempre separados e nomeados.
+- **Custo de receitas e cardápio:** custo estimado por receita e por porção com cobertura dos ingredientes (parcial sinalizado), custo do cardápio da semana e faltantes sem duplicar. Sem valor nutricional inventado.
+
+### Etapa 4 — relatórios em PDF e interface
+- **Painel "📄 Relatórios em PDF" em Preços** (onde já moram gasto, histórico, mercado mais barato e consumo; a ordem aprovada dos painéis não muda e o orçamento continua por último; o painel aparece também quando Preços ainda está vazio). Seis relatórios, gerados **no aparelho, offline, só com os dados existentes** — nenhum cadastro paralelo:
+  1. **Mensal de compras e gastos** (mês escolhível): gasto efetivo por tipo, itens por categoria, compras do mês, como foi pago e conferência dos totais (itens × desconto × total pago).
+  2. **Estoque atual e vencimentos:** vencidos e próximos do vencimento primeiro, estoque completo por validade, sem validade sinalizado, o que está acabando.
+  3. **Histórico e evolução de preços:** todos os produtos, ou um produto específico (com evolução % no período) ou um mercado específico; preço antigo sinalizado; sem conteúdo da embalagem, fora da média por referência e dito.
+  4. **Consumo e desperdício** do mês escolhível, reaproveitando o resumo da etapa 3 (motivos, por tipo/produto, recorrentes, parados).
+  5. **Comparação de mercados e economia estimada:** ranking com cobertura, preços usados por mercado, economia potencial e acumulada — tudo estimativa com base indicada.
+  6. **Anual por período** (de/até escolhíveis): mês a mês, totais que fecham com as compras (nenhuma entra duas vezes nem fica de fora), por tipo, por categoria e produtos que mais pesaram.
+- Cada relatório tem título, período, data de geração, tabelas legíveis e avisos de cobertura; **período sem dados gera relatório honesto dizendo isso**, sem número inventado. O PDF é montado no próprio código do app (sem biblioteca nova, sem serviço externo), com **texto selecionável**.
+- **Salvar/compartilhar pelo caminho padrão:** "Gerar PDF" salva em Documentos e confere o arquivo antes de dizer que salvou (falha e "salvo sem conferir" têm avisos próprios, sem sucesso falso); "Compartilhar" abre a folha do celular. Fora do app (navegador), baixa o PDF.
+- **Refinamentos de interface sem mudar a identidade:** ações dos relatórios a um toque em Preços; linguagem simples explicando estimativas, falhas e dados ausentes; alertas de validade continuam configuráveis em Ajustes > Validade e alertas (sem excesso — só os dias escolhidos, às 9h, e o relatório de estoque lembra onde mudar); acessibilidade prática — rótulos ligados aos campos (Ajustes e Relatórios), áreas de toque de pelo menos 44px, foco visível no teclado e elementos novos só com as variáveis dos 4 temas (contraste conferido nos quatro; descrição dos relatórios em cor de texto principal).
+
+## Decisões onde o plano pedia avaliação
+
+- **Criptografia:** entrou como **opção** — backup com senha (etapa 1). Os dados locais continuam no armazenamento do app como antes (com PIN/digital opcionais por cima); criptografar a base local inteira ficou de fora para não criar risco de perda por chave esquecida. O backup comum e o do Drive seguem sem senha, como aprovado antes.
+- **Foto do produto:** ficou **fora**. O cadastro rápido por código de barras já resolve a identificação sem foto; foto opcional aumentaria o tamanho dos dados/backup e o trabalho de cadastro, contra o princípio de reduzir digitação. Os ícones próprios continuam identificando cada item.
+- **Enxugar o APK:** feito na etapa 1 (ABIs só ARM + shrinkResources) e confirmado nesta entrega: **25,9 MB → 12,6 MB** (bytes acima), com QR code e código de barras intactos (bibliotecas ARM presentes no APK). O celular do Marcio é ARM, como praticamente todos os Android atuais; emulador x86 não roda esta versão.
+- **Fora do escopo, como no plano:** despensa compartilhada/sincronização entre aparelhos, notas de outros estados sem documento real para validar, Play Store e arquivamento de históricos antigos.
+
+## Limites honestos (v2.0.0)
+
+- **Nada foi testado no aparelho real nesta entrega** — os 1.834 checks são automatizados com dados de referência e mocks (salvar/compartilhar, câmera, Drive, digital). O checklist abaixo é a validação que falta, principalmente: nota fiscal verdadeira, código de barras em embalagem real, login Google completo, notificações com o app fechado e os PDFs abertos/compartilhados no celular.
+- O login Google continua dependendo do projeto em modo de teste (até 100 usuários de teste); abrir para qualquer pessoa exige verificação do Google.
+- A leitura da nota continua validada para o padrão da SEFAZ-PB; outro estado pode precisar de ajuste com nota real daquele estado.
+- Previsão, economia e valor de desperdício são estimativas pelos registros — com cobertura/base indicadas; preço antigo entra sinalizado, não como preço atual.
+- O PDF usa as fontes padrão (Helvetica) e não embute os ícones/desenhos do app — é um relatório de texto e tabelas, feito para ler, guardar e compartilhar.
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da v1.6.0** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.0.0 (v26)".
+2. **Nota fiscal verdadeira:** ler o QR code de um cupom real no Estoque e comparar produtos, quantidades, preços, desconto, data, mercado e total com o papel; conferir a validade sugerida (ajustar em lote) antes de confirmar.
+3. **Mesma nota de novo:** reler o mesmo cupom e confirmar que o app avisa a duplicidade sem lançar segunda compra/estoque/preço.
+4. **Sem internet e internet instável** na leitura da nota: erro claro, nada gravado pela metade; com internet de volta, a mesma nota entra normal.
+5. **Backup comum:** exportar, achar o arquivo em Documentos, importar de volta e conferir os dados restaurados.
+6. **Restaurar do Drive e cópia de antes:** restaurar um backup do Drive; depois usar "Restaurar a cópia de antes" em Ajustes e conferir que voltou ao estado anterior.
+7. **Backup com senha:** exportar com senha, importar com a senha certa (abre) e com senha errada (recusa sem mexer nos dados).
+8. **Login Google:** entrar, conferir a pasta "Minha Despensa" criada no seu Drive, sincronizar, sair da conta e confirmar que os dados do aparelho continuam.
+9. **Notificações de validade com o app fechado:** deixar um produto vencendo nos dias de alerta escolhidos e conferir o aviso às 9h; mudar os dias em Ajustes > Validade e alertas e conferir que só os dias escolhidos avisam.
+10. **PIN e digital:** errar o PIN 3 vezes e conferir a espera; durante a espera, desbloquear com a digital; cancelar a digital e voltar ao PIN.
+11. **Telas longas:** rolar Lista, Estoque, Preços (com o painel de Relatórios) e as janelas longas até o fim — nenhum rodapé/botão fixo cobrindo o último item.
+12. **Código de barras em embalagem real:** ler um produto já cadastrado (reconhece), um novo (cadastro curto uma vez) e reler o novo (reconhece); conferir que o QR da nota continua só QR (não mistura os fluxos).
+13. **Previsão no cartão:** produto com baixas registradas mostra a estimativa de dias; produto sem histórico diz que faltam dados; ajustar/desativar a previsão de um produto.
+14. **Ranking e economia com preços reais:** com a lista montada, conferir cobertura (X de Y), item sem preço nomeado, preço antigo sinalizado e a base da economia potencial/acumulada.
+15. **Lista pelo orçamento:** definir o orçamento, classificar itens (essencial/necessário/opcional), passar do limite e conferir a diferença e a revisão dos opcionais.
+16. **Relatórios em PDF:** gerar e compartilhar **cada um** dos seis (mensal, estoque, preços, consumo, mercados, anual), abrir no celular e conferir título, período, totais e tabelas; gerar um de um mês sem compras e conferir o aviso honesto; compartilhar um pelo WhatsApp/e-mail e abrir do outro lado.
+
+---
+
 # Minha Despensa (novo) — Entrega v1.6.0 (reorganização dos botões de todas as telas)
 
 Data: 17/12/2026. Marcio pediu uma análise em cada categoria e organizar os botões do Minha Despensa; a proposta foi apresentada tela por tela e ele aprovou o pacote completo ("Pode organizar assim"). É **só ordem, destaque e agrupamento**: nenhuma função foi removida, dados/logo/Client ID intactos, textos dos botões mantidos exceto onde a proposta cria/ajusta texto (botões novos de atalho, "Remover" com texto, "☆ Favoritar", "Ver ›", títulos dos blocos/painéis novos).
