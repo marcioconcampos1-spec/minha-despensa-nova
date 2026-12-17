@@ -228,6 +228,12 @@ details.more-details[open]>summary::after{content:"▴"}
 .ver-mais{color:var(--accent2);font-weight:800;white-space:nowrap}
 .min-stock-input{width:54px;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 6px;font-size:13px;text-align:center}
 .undo-line{margin-top:6px}
+.forecast-line{margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);font-size:13px}
+.forecast-line .sub{display:block;margin-top:2px}
+.quick-qty{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.nfce-expiry{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%;margin-top:6px;font-size:12px}
+.nfce-expiry input[type="date"]{max-width:160px}
+.barcode-similar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .remove-recipe-line{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .backup-pair .btn{flex:1;text-align:center}
 @media(max-width:520px){.app{padding:14px 12px 24px}.brand h1{font-size:18px}.header-actions{flex-direction:column;align-items:stretch}.month{max-width:142px}.page-head{align-items:flex-start;flex-direction:column}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.sidebar{top:6px;padding:6px;gap:4px}.nav{font-size:11px;padding:8px 10px}}
@@ -269,9 +275,13 @@ details.more-details[open]>summary::after{content:"▴"}
 
 <div class="modal" id="backupResultModal"><div class="dialog"><div class="dialog-head"><h3 id="backupResultTitle">Backup pronto</h3><button class="iconbtn" aria-label="Fechar" onclick="closeBackupResult()">✕</button></div><div id="backupResultBody"></div><textarea class="backup-text" id="backupTextArea" readonly style="display:none"></textarea><div class="actions"><button type="button" class="btn secondary" id="backupCopyBtn" onclick="copyBackupText()">📋 Copiar backup</button><button type="button" class="btn secondary" id="backupShareBtn" onclick="shareLastFile()">📤 Compartilhar</button><button type="button" class="btn" id="backupDownloadBtn" onclick="downloadLastFile()">⬇️ Baixar novamente</button><button type="button" class="btn secondary" id="backupCloseBtn" onclick="closeBackupResult()">Fechar</button></div></div></div>
 
+<div class="modal" id="discardModal"><div class="dialog"><div class="dialog-head"><h3 id="discardModalTitle">Joguei fora</h3><button class="iconbtn" aria-label="Fechar" onclick="closeDiscardModal()">✕</button></div><div id="discardModalBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeDiscardModal()">Cancelar</button><button type="button" class="btn danger" onclick="confirmDiscardModal()">Confirmar que joguei fora</button></div></div></div>
+
+<div class="modal" id="barcodeModal"><div class="dialog" style="width:min(640px,100%)"><div class="dialog-head"><h3>📷 Código de barras</h3><button class="iconbtn" aria-label="Fechar" onclick="closeBarcodeModal()">✕</button></div><div id="barcodeBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeBarcodeModal()">Fechar</button></div></div></div>
+
 <div class="modal" id="nfceModal"><div class="dialog" style="width:min(680px,100%)"><div class="dialog-head"><h3>🧾 Guardar as compras pela nota</h3><button class="iconbtn" aria-label="Fechar" onclick="closeNfceImport()">✕</button></div><div id="nfceBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeNfceImport()">Cancelar</button><span class="footer-total" id="nfceFooterTotal" style="display:none"></span><button type="button" class="btn" id="nfceConfirmBtn" style="display:none" onclick="nfceConfirmUi()">Guardar no estoque e fechar a compra</button></div></div></div>
 
-<div id="nfceScannerOverlay"><p style="margin:0 0 12px;font-weight:700">Aponte a câmera para o QR code do cupom fiscal.</p><button type="button" class="btn secondary" onclick="nfceCancelScan()">Cancelar leitura</button></div>
+<div id="nfceScannerOverlay"><p id="scannerOverlayText" style="margin:0 0 12px;font-weight:700">Aponte a câmera para o QR code do cupom fiscal.</p><button type="button" class="btn secondary" onclick="scannerCancelUi()">Cancelar leitura</button></div>
 
 <div class="modal" id="preListModal"><div class="dialog" style="width:min(640px,100%)"><div class="dialog-head"><h3>📋 Pré-lista</h3><button class="iconbtn" aria-label="Fechar" onclick="closePreList()">✕</button></div><div id="preListBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closePreList()">Cancelar</button><button type="button" class="btn" id="preListAddBtn" onclick="addPreListSelectedUi()">Adicionar escolhidos à lista do mês</button></div></div></div>
 
@@ -324,6 +334,45 @@ function limpezaSubgroupLabel(id){
 function validSubgroup(listType,subgroup){
   if(listType!=='limpeza')return '';
   return subgroup==='higiene'?'higiene':'casa';
+}
+/* Locais do estoque, motivos de movimentação, origens de entrada e
+   motivos de desperdício ficam AQUI, antes da carga dos dados:
+   normalize() roda na abertura do app (db=loadData()) e usa estas
+   constantes para validar lotes/movimentações salvos. Definidas só
+   mais abaixo, reabrir o app com estoque quebrava a abertura. */
+var STOCK_PLACES={
+  geladeira:{label:'Geladeira',icon:'❄️'},
+  congelador:{label:'Congelador',icon:'🧊'},
+  despensa:{label:'Despensa',icon:'📦'}
+};
+var MOVEMENT_REASONS=['compra','entrada','uso','acabou','descartado','ajuste','receita'];
+var MOVEMENT_LABELS={compra:'Compra',entrada:'Entrada',uso:'Uso',acabou:'Acabou',descartado:'Jogado fora',ajuste:'Ajuste',receita:'Receita'};
+/* Evolução etapa 2: origem da entrada sem nota e motivo do desperdício. */
+var ENTRY_SOURCES=[
+  {id:'compra-sem-nota',label:'Compra sem nota'},
+  {id:'presente',label:'Presente'},
+  {id:'recebido',label:'Recebido'},
+  {id:'manual',label:'Guardado à mão'}
+];
+var WASTE_REASONS=[
+  {id:'venceu',label:'Venceu'},
+  {id:'estragou',label:'Estragou'},
+  {id:'sobrou',label:'Sobrou e não deu para aproveitar'},
+  {id:'outro',label:'Outro motivo'}
+];
+function entrySourceLabel(id){
+  for(var i=0;i<ENTRY_SOURCES.length;i++)if(ENTRY_SOURCES[i].id===id)return ENTRY_SOURCES[i].label;
+  return '';
+}
+function wasteReasonLabel(id){
+  for(var i=0;i<WASTE_REASONS.length;i++)if(WASTE_REASONS[i].id===id)return WASTE_REASONS[i].label;
+  return '';
+}
+function validEntrySource(id){
+  return ENTRY_SOURCES.some(function(x){return x.id===id;})?id:'manual';
+}
+function validWasteReason(id){
+  return WASTE_REASONS.some(function(x){return x.id===id;})?id:'';
 }
 /* v1.1.0 — PRÉ-LISTA: catálogo de itens que o usuário só marca para
    montar a lista do mês, sem digitar um por um. Já vem carregado com a
@@ -467,6 +516,10 @@ function defaults(){
        na conferência da nota), lembrado pelo CNPJ da nota — sem
        CNPJ, pelo nome original que veio na nota. Vai no backup. */
     marketNames:[],
+    /* Evolução etapa 2: validade que a pessoa confirmou/ajustou por
+       produto e local (dias), para sugerir igual nas próximas vezes.
+       Vai no backup. */
+    expiryMemory:[],
     weeklyMenu:{seg:null,ter:null,qua:null,qui:null,sex:null,sab:null,dom:null}
   };
 }
@@ -498,6 +551,9 @@ function normalize(d){
   /* v1.5.0: dados antigos (sem o campo) ganham o mapa vazio — nada
      é inventado e nenhum registro antigo é reescrito. */
   d.marketNames=normalizeMarketNames(d.marketNames);
+  /* Evolução etapa 2: dados antigos ganham a memória de validade
+     vazia; produto antigo ganha marca/código/previsão padrão. */
+  d.expiryMemory=normalizeExpiryMemory(d.expiryMemory);
   if(!d.weeklyMenu||typeof d.weeklyMenu!=='object')d.weeklyMenu={};
   ['seg','ter','qua','qui','sex','sab','dom'].forEach(function(dy){ if(!(dy in d.weeklyMenu))d.weeklyMenu[dy]=null; });
   /* ETAPA 4: registros antigos de preço ganham os campos novos; sem
@@ -526,6 +582,7 @@ function normalize(d){
     if(p.subgroup!=='casa'&&p.subgroup!=='higiene')p.subgroup='';
     if(p.minStock==null)p.minStock='';
     if(typeof p.reorder!=='boolean')p.reorder=false;
+    normalizeProductFields(p);
   });
   if(Array.isArray(d.categories))d.categories=d.categories.map(normalizeCategory).filter(function(x){return !!x;});
   COLLECTIONS.forEach(function(c){
@@ -1392,7 +1449,37 @@ function healthySwap(name){
   return null;
 }
 
-/* --- PRODUTOS (cadastro por nome: unidade usual, corredor, preço teto) --- */
+/* --- PRODUTOS (cadastro por nome: unidade usual, corredor, preço teto) ---
+   Evolução etapa 2: o produto também guarda marca, embalagem
+   (quantidade + unidade), tipo/categoria, códigos de barras já
+   vistos e o ajuste da previsão de consumo. Foto do produto NÃO
+   entrou nesta etapa, de propósito: os dados vivem em localStorage
+   com uma cópia de segurança ao lado (a mesma base duas vezes), e
+   fotos — mesmo comprimidas — encheriam esse espaço e colocariam em
+   risco salvar o essencial (estoque, compras, backup). Sem um lugar
+   de arquivos próprio e testado no aparelho, foto fica para depois. */
+function normalizeBarcode(code){
+  var c=String(code==null?'':code).toUpperCase().replace(/[\s\-]/g,'');
+  if(!/^[0-9A-Z]{6,20}$/.test(c))return '';
+  return c;
+}
+function normalizeProductFields(p){
+  if(!p||typeof p!=='object')return p;
+  p.brand=String(p.brand||'').trim();
+  p.packQty=(p.packQty==null||p.packQty===''||num(p.packQty)<=0)?'':num(p.packQty);
+  p.packUnit=UNITS.indexOf(p.packUnit)>=0?p.packUnit:'';
+  if(!p.packQty)p.packUnit='';
+  p.listType=LIST_TYPE_IDS.indexOf(p.listType)>=0?p.listType:'';
+  var seen={},codes=[];
+  (Array.isArray(p.barcodes)?p.barcodes:[]).forEach(function(c){
+    var n=normalizeBarcode(c);
+    if(n&&!seen[n]){seen[n]=true;codes.push(n);}
+  });
+  p.barcodes=codes;
+  p.forecastEnabled=p.forecastEnabled!==false;
+  p.forecastDailyQty=(p.forecastDailyQty==null||p.forecastDailyQty===''||num(p.forecastDailyQty)<=0)?'':num(p.forecastDailyQty);
+  return p;
+}
 function productByName(name){
   var n=normText(name);
   if(!n)return null;
@@ -1405,7 +1492,15 @@ function upsertProduct(fields){
   if(!fields||!normText(fields.name))return null;
   var p=productByName(fields.name);
   if(!p){
-    p={id:uid(),name:String(fields.name).trim(),unit:fields.unit||'un',category:fields.category||'',corridor:fields.corridor||'',subgroup:(fields.subgroup==='casa'||fields.subgroup==='higiene')?fields.subgroup:'',ceiling:(fields.ceiling==null?'':num(fields.ceiling)),qtyPerPerson:(fields.qtyPerPerson==null?'':num(fields.qtyPerPerson)),minStock:(fields.minStock==null||fields.minStock===''?'':num(fields.minStock)),reorder:false,updatedAt:todayISO()};
+    p={id:uid(),name:String(fields.name).trim(),unit:fields.unit||'un',category:fields.category||'',corridor:fields.corridor||'',subgroup:(fields.subgroup==='casa'||fields.subgroup==='higiene')?fields.subgroup:'',ceiling:(fields.ceiling==null?'':num(fields.ceiling)),qtyPerPerson:(fields.qtyPerPerson==null?'':num(fields.qtyPerPerson)),minStock:(fields.minStock==null||fields.minStock===''?'':num(fields.minStock)),reorder:false,updatedAt:todayISO(),
+      brand:String(fields.brand||'').trim(),packQty:(fields.packQty==null||fields.packQty===''||num(fields.packQty)<=0)?'':num(fields.packQty),
+      packUnit:UNITS.indexOf(fields.packUnit)>=0?fields.packUnit:'',listType:LIST_TYPE_IDS.indexOf(fields.listType)>=0?fields.listType:'',
+      barcodes:[],forecastEnabled:fields.forecastEnabled!==false,
+      forecastDailyQty:(fields.forecastDailyQty==null||fields.forecastDailyQty===''||num(fields.forecastDailyQty)<=0)?'':num(fields.forecastDailyQty)};
+    var _bc=normalizeBarcode(fields.barcode);
+    if(_bc)p.barcodes.push(_bc);
+    (Array.isArray(fields.barcodes)?fields.barcodes:[]).forEach(function(c){var n=normalizeBarcode(c);if(n&&p.barcodes.indexOf(n)<0)p.barcodes.push(n);});
+    normalizeProductFields(p);
     db.products.push(p);
   }else{
     if(fields.unit)p.unit=fields.unit;
@@ -1415,6 +1510,17 @@ function upsertProduct(fields){
     if(fields.ceiling!==undefined&&fields.ceiling!==''&&fields.ceiling!==null)p.ceiling=num(fields.ceiling);
     if(fields.qtyPerPerson!==undefined&&fields.qtyPerPerson!==''&&fields.qtyPerPerson!==null)p.qtyPerPerson=num(fields.qtyPerPerson);
     if(fields.minStock!==undefined&&fields.minStock!==''&&fields.minStock!==null)p.minStock=num(fields.minStock);
+    normalizeProductFields(p);
+    if(fields.brand!==undefined&&String(fields.brand).trim())p.brand=String(fields.brand).trim();
+    if(fields.packQty!==undefined&&fields.packQty!==''&&fields.packQty!==null&&num(fields.packQty)>0)p.packQty=num(fields.packQty);
+    if(fields.packUnit!==undefined&&UNITS.indexOf(fields.packUnit)>=0)p.packUnit=fields.packUnit;
+    if(fields.listType!==undefined&&LIST_TYPE_IDS.indexOf(fields.listType)>=0)p.listType=fields.listType;
+    var _bc2=normalizeBarcode(fields.barcode);
+    if(_bc2&&p.barcodes.indexOf(_bc2)<0)p.barcodes.push(_bc2);
+    (Array.isArray(fields.barcodes)?fields.barcodes:[]).forEach(function(c){var n=normalizeBarcode(c);if(n&&p.barcodes.indexOf(n)<0)p.barcodes.push(n);});
+    if(typeof fields.forecastEnabled==='boolean')p.forecastEnabled=fields.forecastEnabled;
+    if(fields.forecastDailyQty!==undefined)p.forecastDailyQty=(fields.forecastDailyQty===''||fields.forecastDailyQty===null||num(fields.forecastDailyQty)<=0)?'':num(fields.forecastDailyQty);
+    normalizeProductFields(p);
     p.updatedAt=todayISO();
   }
   return p;
@@ -2087,6 +2193,7 @@ function closePurchase(opts){
   if(opts.nfceCnpj)purchase.nfceCnpj=String(opts.nfceCnpj);
   db.purchases.push(purchase);
   var phLen=db.priceHistory.length,lotLen=db.stockLots.length,movLen=db.movements.length;
+  var productsBefore=JSON.parse(JSON.stringify(db.products||[]));
   preview.rows.forEach(function(r){
     /* ETAPA 4: cada registro guarda preço da embalagem, conteúdo da
        embalagem e o preço por referência calculado. Sem conteúdo
@@ -2104,15 +2211,34 @@ function closePurchase(opts){
     db.priceHistory.push({id:uid(),productName:r.name,date:purchaseDate,month:purchaseMonth,price:r.real,qty:r.qty,unit:r.unit,packQty:pack?pack.qty:null,packUnit:pack?pack.unit:'',refPrice:ref?ref.refPrice:null,refUnit:ref?ref.refUnit:'',unitPrice:ref?ref.refPrice:r.real,market:market,listType:listType,purchaseId:purchase.id,extra:r.extra});
   });
   // Estoque: o que foi comprado e é para casa entra como lote (Etapa 3 mostra).
+  /* Evolução etapa 2: a conferência da nota pode mandar local,
+     validade confirmada e código de barras por item (fila por nome,
+     consumida na ordem dos lotes criados). Sem isso, o fechamento
+     manual continua igual: despensa, sem validade. */
+  var lotQueue={};
+  if(opts.lotQueue&&typeof opts.lotQueue==='object'){
+    Object.keys(opts.lotQueue).forEach(function(k){
+      lotQueue[k]=(opts.lotQueue[k]||[]).slice();
+    });
+  }
   preview.rows.forEach(function(r){
     var isExtra=r.extra;
     var exDef=isExtra?extras.find(function(e){return normText(e.name)===normText(r.name);}) : null;
     var toStock=isExtra?(exDef?exDef.toStock!==false:true):true;
     if(!toStock)return;
+    var detail=null;
+    var queue=lotQueue[normText(r.name)];
+    if(queue&&queue.length)detail=queue.shift();
+    var place=(detail&&STOCK_PLACES[detail.place])?detail.place:'despensa';
+    var expires=(detail&&detail.expires&&parseISODate(detail.expires))?detail.expires:'';
+    var barcode=detail?normalizeBarcode(detail.barcode):'';
     var prod=productByName(r.name);
-    var newLot={id:uid(),productId:prod?prod.id:null,productName:r.name,qty:r.qty,unit:r.unit,place:'despensa',date:purchaseDate,expires:''};
+    if(barcode){
+      prod=upsertProduct({name:r.name,unit:r.unit,listType:listType,barcode:barcode});
+    }
+    var newLot={id:uid(),productId:prod?prod.id:null,productName:r.name,qty:r.qty,unit:r.unit,place:place,date:purchaseDate,expires:expires,source:'compra'};
     db.stockLots.push(newLot);
-    db.movements.push({id:uid(),productId:newLot.productId,productName:r.name,lotId:newLot.id,qty:r.qty,unit:r.unit,reason:'compra',date:purchaseDate,lotBeforeQty:null,lotSnap:{place:'despensa',expires:'',date:purchaseDate}});
+    db.movements.push({id:uid(),productId:newLot.productId,productName:r.name,lotId:newLot.id,qty:r.qty,unit:r.unit,reason:'compra',date:purchaseDate,lotBeforeQty:null,wasteReason:'',source:'compra',note:'',lotSnap:{place:place,expires:expires,date:purchaseDate}});
   });
   /* v1.4.0: a chave da nota entra no mesmo salvamento da compra —
      se salvar falhar, a chave também volta atrás (nada fica pela
@@ -2134,6 +2260,7 @@ function closePurchase(opts){
     db.priceHistory.length=phLen;
     db.stockLots.length=lotLen;
     db.movements.length=movLen;
+    db.products=productsBefore;
     if(nfceKeyAdded)db.importedNfceKeys.pop();
     checked.forEach(function(it){it.state='pego';it.checkedAt=prevCheckedAt[it.id];it.price=prevPrices[it.id];});
     return {ok:false,error:'Não consegui salvar a compra.'};
@@ -2213,13 +2340,6 @@ function toggleSortCorridor(){
    do que existe; baixa parcial entre lotes; desfazer a última
    movimentação; validade editável só por lote; "Está acabando" com o
    alerta só no cabeçalho. */
-var STOCK_PLACES={
-  geladeira:{label:'Geladeira',icon:'❄️'},
-  congelador:{label:'Congelador',icon:'🧊'},
-  despensa:{label:'Despensa',icon:'📦'}
-};
-var MOVEMENT_REASONS=['compra','entrada','uso','acabou','descartado','ajuste','receita'];
-var MOVEMENT_LABELS={compra:'Compra',entrada:'Entrada',uso:'Uso',acabou:'Acabou',descartado:'Jogado fora',ajuste:'Ajuste',receita:'Receita'};
 var stockSearch='';
 var stockPlaceFilter='todos';
 var useModalName='',useModalUnit='',useModalQty=0;
@@ -2347,6 +2467,7 @@ function normalizeStockLot(l){
   if(!l.date)l.date=todayISO();
   if(l.expires==null)l.expires='';
   l.expires=String(l.expires||'');
+  l.source=String(l.source||'');
   return l;
 }
 function normalizeMovement(m){
@@ -2365,6 +2486,10 @@ function normalizeMovement(m){
   if(MOVEMENT_REASONS.indexOf(m.reason)<0)m.reason='ajuste';
   if(!m.date)m.date=todayISO();
   if(m.lotBeforeQty==null)m.lotBeforeQty=null;
+  m.wasteReason=validWasteReason(m.wasteReason);
+  m.source=String(m.source||'');
+  if(m.note==null)m.note='';
+  m.note=String(m.note||'');
   return m;
 }
 
@@ -2476,13 +2601,19 @@ function addStockLot(data){
   var place=STOCK_PLACES[data.place]?data.place:'despensa';
   var expires=String(data.expires||'');
   if(expires&&!parseISODate(expires))return {ok:false,error:'Data de validade inválida.'};
-  var prod=productByName(name);
-  if(!prod)prod=upsertProduct({name:name,unit:unit});
-  var lot={id:uid(),productId:prod?prod.id:null,productName:name,qty:qty,unit:unit,place:place,date:todayISO(),expires:expires};
+  var source=validEntrySource(data.source);
+  var prod=upsertProduct({name:name,unit:unit,brand:data.brand,listType:data.listType,
+    subgroup:data.subgroup,packQty:data.packQty,packUnit:data.packUnit,barcode:data.barcode});
+  var lot={id:uid(),productId:prod?prod.id:null,productName:name,qty:qty,unit:unit,place:place,date:todayISO(),expires:expires,source:source};
+  var expiryMemoryBefore=JSON.parse(JSON.stringify(db.expiryMemory||[]));
+  if(expires&&data.rememberExpiry){
+    var days=daysUntil(expires,todayISO());
+    if(days!=null&&days>=0)rememberExpiryChoice(name,place,days);
+  }
   db.stockLots.push(lot);
-  db.movements.push({id:uid(),productId:lot.productId,productName:name,lotId:lot.id,qty:qty,unit:unit,reason:'entrada',date:todayISO(),lotBeforeQty:null,lotSnap:{place:place,expires:expires,date:todayISO()}});
+  db.movements.push({id:uid(),productId:lot.productId,productName:name,lotId:lot.id,qty:qty,unit:unit,reason:'entrada',date:todayISO(),lotBeforeQty:null,source:source,wasteReason:'',note:'',lotSnap:{place:place,expires:expires,date:todayISO()}});
   if(!saveData()){
-    db.stockLots.pop();db.movements.pop();
+    db.stockLots.pop();db.movements.pop();db.expiryMemory=expiryMemoryBefore;
     return {ok:false,error:'Não consegui salvar o lote.'};
   }
   refreshExpiryNotifications();
@@ -2493,21 +2624,29 @@ function updateLotExpiry(lotId,expires){
   if(!lot)return {ok:false,error:'Lote não encontrado.'};
   if(expires&&!parseISODate(expires))return {ok:false,error:'Data de validade inválida.'};
   var prev=lot.expires;
+  var expiryMemoryBefore=JSON.parse(JSON.stringify(db.expiryMemory||[]));
   lot.expires=expires||'';
-  if(!saveData()){lot.expires=prev;return {ok:false,error:'Não consegui salvar a validade.'};}
+  /* Correção confirmada vira sugestão das próximas vezes (dias desde
+     a entrada do lote). Apagar a validade não apaga a memória. */
+  if(lot.expires){
+    var days=daysUntil(lot.expires,lot.date||todayISO());
+    if(days!=null&&days>=0)rememberExpiryChoice(lot.productName,lot.place,days);
+  }
+  if(!saveData()){lot.expires=prev;db.expiryMemory=expiryMemoryBefore;return {ok:false,error:'Não consegui salvar a validade.'};}
   refreshExpiryNotifications();
   return {ok:true,lot:lot};
 }
 function applySuggestedExpiry(lotId){
   var lot=findLot(lotId);
   if(!lot)return {ok:false,error:'Lote não encontrado.'};
-  var sug=suggestExpiryDate(lot.productName,lot.place,lot.date);
+  var sug=(suggestedExpiryFor(lot.productName,lot.place,lot.date)||{}).date||'';
   if(!sug)return {ok:false,error:'Não há sugestão de validade para este produto.'};
   return updateLotExpiry(lotId,sug);
 }
 
 /* --- BAIXAS (FIFO, baixa parcial entre lotes, nunca mais do que existe) --- */
-function consumeStock(name,qty,unit,reason){
+function consumeStock(name,qty,unit,reason,opts){
+  opts=opts||{};
   var lots=stockLotsFor(name);
   var refUnit=unit||refUnitFor(name);
   var want=num(qty);
@@ -2532,7 +2671,7 @@ function consumeStock(name,qty,unit,reason){
     var before=num(l.qty);
     l.qty=round2(num(l.qty)-take);
     remaining=round2(remaining-takeBase);
-    var mv={id:uid(),productId:l.productId,productName:l.productName,lotId:l.id,qty:take,unit:l.unit,reason:reason,date:todayISO(),lotBeforeQty:before,lotSnap:{place:l.place,expires:l.expires,date:l.date}};
+    var mv={id:uid(),productId:l.productId,productName:l.productName,lotId:l.id,qty:take,unit:l.unit,reason:reason,date:todayISO(),lotBeforeQty:before,wasteReason:reason==='descartado'?validWasteReason(opts.wasteReason):'',source:'',note:'',lotSnap:{place:l.place,expires:l.expires,date:l.date}};
     db.movements.push(mv);
     movs.push(mv);
     if(l.qty<=0)removed.push(l);
@@ -2562,13 +2701,14 @@ function useOne(name,opts){
 }
 /* Acabou (consumo) e Joguei fora (perda): zeram todos os lotes, com
    um movimento por lote e motivos separados. */
-function zeroStock(name,reason){
+function zeroStock(name,reason,opts){
+  opts=opts||{};
   var lots=stockLotsFor(name);
   if(!lots.length)return {ok:false,error:'Não há '+name+' no estoque.'};
   var movs=[];
   lots.forEach(function(l){
     var before=num(l.qty);
-    var mv={id:uid(),productId:l.productId,productName:l.productName,lotId:l.id,qty:before,unit:l.unit,reason:reason,date:todayISO(),lotBeforeQty:before,lotSnap:{place:l.place,expires:l.expires,date:l.date}};
+    var mv={id:uid(),productId:l.productId,productName:l.productName,lotId:l.id,qty:before,unit:l.unit,reason:reason,date:todayISO(),lotBeforeQty:before,wasteReason:reason==='descartado'?validWasteReason(opts.wasteReason):'',source:'',note:'',lotSnap:{place:l.place,expires:l.expires,date:l.date}};
     db.movements.push(mv);
     movs.push(mv);
   });
@@ -2586,7 +2726,39 @@ function zeroStock(name,reason){
   return {ok:true,movements:movs,reason:reason};
 }
 function markFinished(name){return zeroStock(name,'acabou');}
-function discardStock(name){return zeroStock(name,'descartado');}
+/* Joguei fora: sem quantidade zera tudo (como antes); com quantidade
+   baixa só aquela parte, do lote que vence antes, com o motivo
+   opcional guardado para os relatórios. */
+function discardStock(name,opts){
+  opts=opts||{};
+  if(opts.qty!=null&&num(opts.qty)>0){
+    return consumeStock(name,num(opts.qty),opts.unit||refUnitFor(name),'descartado',{wasteReason:opts.wasteReason});
+  }
+  return zeroStock(name,'descartado',{wasteReason:opts.wasteReason});
+}
+/* Atalhos de baixa rápida coerentes com a unidade: kg/litro nunca
+   têm 1 como primeiro toque; os botões só preenchem a quantidade,
+   a baixa acontece na confirmação. */
+function quickUseOptions(unit){
+  if(unit==='kg')return [0.1,0.25,0.5];
+  if(unit==='g')return [50,100,200,500];
+  if(unit==='L')return [0.25,0.5,1];
+  if(unit==='ml')return [100,250,500];
+  return [1,2,3];
+}
+function wasteSummary(){
+  var byReason={},total=0;
+  (db.movements||[]).forEach(function(m){
+    if(m.reason!=='descartado'||m.reverts)return;
+    total++;
+    var key=validWasteReason(m.wasteReason)||'sem-motivo';
+    if(!byReason[key])byReason[key]={reason:key,label:key==='sem-motivo'?'Sem motivo informado':wasteReasonLabel(key),count:0,qtyByUnit:{}};
+    byReason[key].count++;
+    var u=m.unit||'un';
+    byReason[key].qtyByUnit[u]=round2((byReason[key].qtyByUnit[u]||0)+num(m.qty));
+  });
+  return {total:total,byReason:byReason};
+}
 
 /* --- DESFAZER: restaura o lote de origem da última movimentação --- */
 function lastMovementFor(name){
@@ -2607,6 +2779,9 @@ function undoMovement(movementId){
   for(var j=0;j<db.stockLots.length;j++)if(db.stockLots[j].id===m.lotId){lot=db.stockLots[j];break;}
   var lotCreated=false;
   if(m.reason==='compra'||m.reason==='entrada'){
+    if(lot&&num(lot.qty)<num(m.qty)-1e-9){
+      return {ok:false,error:'Parte dessa entrada já foi usada, então não dá para desfazer a entrada inteira. Desfaça primeiro a baixa, ou ajuste a quantidade no estoque.'};
+    }
     if(lot){
       lot.qty=round2(num(lot.qty)-num(m.qty));
       if(lot.qty<=0){var k=db.stockLots.indexOf(lot);if(k>=0)db.stockLots.splice(k,1);lot=null;}
@@ -2622,14 +2797,21 @@ function undoMovement(movementId){
       lot.qty=m.lotBeforeQty;
     }
   }
+  if(m.reason==='acabou'){
+    var prodUndo=productByName(m.productName);
+    if(prodUndo)prodUndo.reorder=false;
+  }
+  var description='Desfeito: '+movementLabel(m.reason).toLowerCase()+' de '+fmtQty(m.qty,m.unit)+' de '+m.productName
+    +(m.reason==='descartado'&&m.wasteReason?' ('+wasteReasonLabel(m.wasteReason).toLowerCase()+')':'')
+    +((m.reason==='compra'||m.reason==='entrada')?' — a entrada saiu do estoque':' — a quantidade voltou ao lote de origem')+'.';
   db.movements.splice(idx,1);
-  db.movements.push({id:uid(),productId:m.productId,productName:m.productName,lotId:lot?lot.id:(m.lotId||null),qty:m.qty,unit:m.unit,reason:'ajuste',date:todayISO(),lotBeforeQty:null,reverts:m.id,note:'Desfeito: '+movementLabel(m.reason)+' de '+fmtQty(m.qty,m.unit)});
+  db.movements.push({id:uid(),productId:m.productId,productName:m.productName,lotId:lot?lot.id:(m.lotId||null),qty:m.qty,unit:m.unit,reason:'ajuste',date:todayISO(),lotBeforeQty:null,reverts:m.id,wasteReason:'',source:'',note:description});
   if(!saveData()){
     db=loadData();
     return {ok:false,error:'Não consegui salvar o desfazer.'};
   }
   refreshExpiryNotifications();
-  return {ok:true,lot:lot,undone:m};
+  return {ok:true,lot:lot,undone:m,description:description};
 }
 function undoLastMovement(name){
   var m=lastMovementFor(name);
@@ -2662,6 +2844,227 @@ function consumedTotal(name){
     if((m.reason==='uso'||m.reason==='acabou')&&(!n||normText(m.productName)===n))s+=num(m.qty);
   });
   return round2(s);
+}
+
+
+/* ===== Evolução etapa 2 — validade lembrada + previsão de consumo =====
+   Validade lembrada: quando a pessoa confirma/ajusta a validade de um
+   produto num local, guardamos quantos dias aquilo dura (db.expiryMemory,
+   vai no backup). Na próxima vez a sugestão é essa escolha — sinalizada
+   como sugestão, nunca como dado da nota/embalagem. Produto parecido
+   (mesma família pelo casamento de nomes) reaproveita a escolha.
+   Previsão: consumo médio das baixas de uso/acabou/receita dos últimos
+   90 dias (descarte não é consumo e fica fora). É estimativa: a tela
+   sempre diz "previsão" e com quanto histórico ela foi feita. Pouco
+   histórico não vira número confiável: avisa que faltam dados e usa
+   janela mínima de 7 dias para não inflar o consumo médio. */
+function normalizeExpiryMemory(list){
+  if(!Array.isArray(list))return [];
+  var byKey={},order=[];
+  list.forEach(function(rec){
+    if(!rec||typeof rec!=='object')return;
+    var name=String(rec.name||'').trim();
+    var place=STOCK_PLACES[rec.place]?rec.place:'despensa';
+    var days=Math.round(num(rec.days));
+    if(!name||!(days>0)||days>3650)return;
+    var key=normText(name)+'|'+place;
+    var entry={key:key,name:name,place:place,days:days,updatedAt:String(rec.updatedAt||'')};
+    if(!byKey[key]){byKey[key]=entry;order.push(key);}
+    else if(entry.updatedAt>=byKey[key].updatedAt)byKey[key]=entry;
+  });
+  return order.map(function(k){return byKey[k];});
+}
+function rememberExpiryChoice(name,place,days){
+  name=String(name||'').trim();
+  place=STOCK_PLACES[place]?place:'despensa';
+  days=Math.round(num(days));
+  if(!name||!(days>0)||days>3650)return false;
+  db.expiryMemory=normalizeExpiryMemory(db.expiryMemory);
+  var key=normText(name)+'|'+place;
+  var entry={key:key,name:name,place:place,days:days,updatedAt:new Date().toISOString()};
+  for(var i=0;i<db.expiryMemory.length;i++){
+    if(db.expiryMemory[i].key===key){db.expiryMemory[i]=entry;return true;}
+  }
+  db.expiryMemory.push(entry);
+  return true;
+}
+function learnedExpiryDays(name,place){
+  place=STOCK_PLACES[place]?place:'despensa';
+  var list=normalizeExpiryMemory(db.expiryMemory);
+  var n=normText(name);
+  var i;
+  for(i=0;i<list.length;i++){
+    if(list[i].place===place&&normText(list[i].name)===n){
+      return {days:list[i].days,source:'lembrado',fromName:list[i].name};
+    }
+  }
+  /* Produto semelhante: mesmo local e nome bem parecido. */
+  var best=null;
+  for(i=0;i<list.length;i++){
+    if(list[i].place!==place)continue;
+    var score=(typeof nfceMatchScore==='function')?nfceMatchScore(name,list[i].name):0;
+    if(score>=0.6&&(!best||score>best.score||(score===best.score&&list[i].updatedAt>best.entry.updatedAt))){
+      best={score:score,entry:list[i]};
+    }
+  }
+  if(best)return {days:best.entry.days,source:'lembrado-parecido',fromName:best.entry.name};
+  return null;
+}
+function suggestedExpiryFor(name,place,fromISO){
+  place=STOCK_PLACES[place]?place:'despensa';
+  var learned=learnedExpiryDays(name,place);
+  if(learned){
+    return {date:addDaysISO(fromISO||todayISO(),learned.days),days:learned.days,
+      source:learned.source,fromName:learned.fromName,place:place};
+  }
+  var days=suggestShelfDays(name,place);
+  if(!days)return null;
+  return {date:addDaysISO(fromISO||todayISO(),days),days:days,source:'regra',fromName:'',place:place};
+}
+function expirySuggestionLabel(sug){
+  if(!sug)return '';
+  if(sug.source==='lembrado')return 'sugestão pelo que você confirmou antes ('+sug.days+' dias)';
+  if(sug.source==='lembrado-parecido')return 'sugestão pelo que você confirmou para '+sug.fromName+' ('+sug.days+' dias)';
+  return 'sugestão de '+sug.days+' dias neste local';
+}
+function setForecastSettings(name,opts){
+  opts=opts||{};
+  var p=productByName(name)||upsertProduct({name:name,unit:refUnitFor(name)});
+  if(!p)return {ok:false,error:'Produto não encontrado.'};
+  normalizeProductFields(p);
+  if(typeof opts.enabled==='boolean')p.forecastEnabled=opts.enabled;
+  if(opts.dailyQty!==undefined){
+    if(opts.dailyQty===''||opts.dailyQty===null||num(opts.dailyQty)<=0)p.forecastDailyQty='';
+    else p.forecastDailyQty=num(opts.dailyQty);
+  }
+  p.updatedAt=todayISO();
+  if(!saveData())return {ok:false,error:'Não consegui salvar a previsão.'};
+  return {ok:true,product:p,forecast:consumptionForecast(name)};
+}
+function consumptionForecast(name,refISO){
+  var ref=refISO||todayISO();
+  var unit=refUnitFor(name);
+  var kind=unitKind(unit);
+  var stock=stockTotal(name);
+  var prod=productByName(name);
+  if(prod)normalizeProductFields(prod);
+  var enabled=!prod||prod.forecastEnabled!==false;
+  var manualDaily=(prod&&num(prod.forecastDailyQty)>0)?num(prod.forecastDailyQty):0;
+  var windowStart=addDaysISO(ref,-89);
+  var n=normText(name);
+  var total=0,count=0,firstDate='',lastDate='';
+  (db.movements||[]).forEach(function(m){
+    if(normText(m.productName)!==n||m.reverts)return;
+    if(['uso','acabou','receita'].indexOf(m.reason)<0)return;
+    var d=String(m.date||'');
+    if(!d||d<windowStart||d>ref)return;
+    if(unitKind(m.unit||'un')!==kind)return;
+    var q=fromBase(toBase(num(m.qty),m.unit||'un'),unit);
+    if(!(q>0))return;
+    total+=q;count++;
+    if(!firstDate||d<firstDate)firstDate=d;
+    if(!lastDate||d>lastDate)lastDate=d;
+  });
+  total=round2(total);
+  var spanDays=firstDate?(daysUntil(ref,firstDate)+1):0;
+  /* Compras recentes entram na conta da sugestão: última compra e
+     quantidade típica ajudam a dizer se precisa comprar de novo. */
+  var lastPurchaseDate='',lastPurchaseQty=0,purchaseCount=0;
+  (db.purchases||[]).forEach(function(pu){
+    (pu.items||[]).forEach(function(it){
+      if(normText(it.name)!==n)return;
+      purchaseCount++;
+      var d=String(pu.date||'');
+      if(d>=lastPurchaseDate){lastPurchaseDate=d;lastPurchaseQty=num(it.qty);}
+    });
+  });
+  var lots=stockLotsFor(name);
+  var earliestLot=lots.length?lots[0]:null;
+  var out={
+    name:name,unit:unit,enabled:enabled,stockQty:stock.qty,
+    totalConsumed:total,movementCount:count,firstDate:firstDate,lastDate:lastDate,
+    historyDays:spanDays,lastPurchaseDate:lastPurchaseDate,
+    lastPurchaseQty:lastPurchaseQty,purchaseCount:purchaseCount,
+    earliestExpiry:earliestLot?(earliestLot.expires||''):'' ,
+    earliestLotQty:earliestLot?num(earliestLot.qty):0,
+    earliestLotUnit:earliestLot?earliestLot.unit:unit,
+    dailyQty:null,daysLeft:null,runOutDate:'',reorderDate:'',
+    reliability:'sem-dados',source:'',manualDailyQty:manualDaily||''
+  };
+  if(!enabled){out.reliability='desligada';return out;}
+  var daily=0;
+  if(manualDaily>0){
+    daily=manualDaily;out.reliability='ajustada';out.source='ajustado por você';
+  }else if(count>0&&total>0){
+    if(count>=3&&spanDays>=7){
+      daily=total/spanDays;out.reliability='ok';out.source='suas baixas';
+    }else{
+      /* Pouco histórico: janela mínima de 7 dias (regra conservadora
+         identificada) e aviso de que ainda faltam dados. */
+      daily=total/Math.max(spanDays,7);
+      out.reliability='pouco-historico';out.source='poucas baixas ainda';
+    }
+  }else{
+    return out;
+  }
+  daily=Math.round(daily*10000)/10000;
+  out.dailyQty=daily;
+  if(daily>0){
+    out.daysLeft=Math.round((stock.qty/daily)*10)/10;
+    out.runOutDate=addDaysISO(ref,Math.max(0,Math.round(out.daysLeft)));
+    /* Comprar de novo: quando bater no mínimo ou 3 dias antes de
+       acabar — o que vier primeiro, nunca no passado. */
+    var min=minStockFor(name);
+    var daysToMin=stock.qty>min?(stock.qty-min)/daily:0;
+    var buyIn=Math.min(daysToMin,Math.max(0,out.daysLeft-3));
+    if(stock.qty<=min||out.daysLeft<=3)buyIn=0;
+    out.reorderDate=addDaysISO(ref,Math.max(0,Math.round(buyIn)));
+    out.buyNow=buyIn<=0;
+    if(out.earliestExpiry){
+      var du=daysUntil(out.earliestExpiry,ref);
+      out.earliestDaysLeft=du;
+      if(du!=null&&du>=0&&out.daysLeft>du){
+        var lotInUnit=unitKind(out.earliestLotUnit)===kind
+          ?fromBase(toBase(out.earliestLotQty,out.earliestLotUnit),unit):out.earliestLotQty;
+        out.expiryRiskQty=round2(Math.max(0,lotInUnit-daily*Math.max(du,0)));
+      }
+    }
+  }
+  return out;
+}
+function forecastText(name,refISO){
+  var f=consumptionForecast(name,refISO);
+  if(!f.enabled)return '';
+  if(f.reliability==='sem-dados'){
+    return 'Previsão: ainda faltam dados de uso para estimar quanto dura.';
+  }
+  var daysTxt=f.daysLeft<=0?'já acabou pela previsão'
+    :f.daysLeft<1?'dura menos de 1 dia'
+    :'dura cerca de '+(Math.round(f.daysLeft*10)/10).toString().replace('.',',')+' dia(s)';
+  var base='Previsão: '+daysTxt
+    +(f.runOutDate&&f.daysLeft>0?' (até ~'+fmtDateBR(f.runOutDate)+')':'')
+    +' · uso médio de '+fmtQty(Math.round(f.dailyQty*100)/100,f.unit)+'/dia';
+  if(f.reliability==='ajustada')base+=' (ajustado por você)';
+  else if(f.reliability==='pouco-historico')base+=' — ainda é cedo: só '+f.movementCount+' baixa(s) em '+f.historyDays+' dia(s), trate como chute inicial';
+  else base+=' (base: '+f.movementCount+' baixas em '+f.historyDays+' dias)';
+  if(f.buyNow&&f.stockQty>0)base+=' · comprar de novo na próxima compra';
+  else if(f.reorderDate&&f.daysLeft>3)base+=' · comprar de novo por volta de '+fmtDateBR(f.reorderDate);
+  if(f.expiryRiskQty>0){
+    base+=' · atenção: o lote que vence primeiro ('+fmtDateBR(f.earliestExpiry)+') pode sobrar ~'+fmtQty(f.expiryRiskQty,f.unit)+' — use ele primeiro';
+  }
+  return base+'.';
+}
+function forecastUrgentProducts(maxDays,refISO){
+  var limit=maxDays==null?7:maxDays;
+  var out=[];
+  stockProducts().forEach(function(name){
+    var f=consumptionForecast(name,refISO);
+    if(!f.enabled||f.daysLeft==null)return;
+    if(f.reliability!=='ok'&&f.reliability!=='ajustada')return;
+    if(f.stockQty>0&&f.daysLeft<=limit)out.push({name:name,qty:f.stockQty,unit:f.unit,forecast:f});
+  });
+  out.sort(function(a,b){return a.forecast.daysLeft-b.forecast.daysLeft;});
+  return out;
 }
 
 /* --- ALERTAS DE VALIDADE 3/1/0 dias às 9h --- */
@@ -2776,14 +3179,30 @@ function refreshExpiryNotifications(){
 /* --- "JOGAR NA LISTA": itens acabando que ainda não estão na lista --- */
 function addLowStockToList(){
   var lows=lowStockProducts();
+  /* Evolução etapa 2: quem a previsão (com histórico suficiente ou
+     ajuste seu) diz que acaba em até 7 dias também entra, mesmo
+     acima do mínimo. Pouco histórico não joga nada na lista. */
+  var seen={};
+  lows.forEach(function(item){seen[normText(item.name)]=true;});
+  forecastUrgentProducts(7).forEach(function(item){
+    if(seen[normText(item.name)])return;
+    seen[normText(item.name)]=true;
+    lows.push({name:item.name,qty:item.qty,unit:item.unit,belowMin:false,zero:false,forecast:item.forecast});
+  });
   var added=0,skipped=0;
   lows.forEach(function(item){
     var exists=db.lists.some(function(it){return normText(it.name)===normText(item.name);});
     if(exists){skipped++;return;}
     var min=minStockFor(item.name);
     var need=round2(min-item.qty);
+    if(item.forecast&&item.forecast.dailyQty){
+      need=Math.max(need,round2(item.forecast.dailyQty*14-item.qty));
+    }
     if(need<=0)need=1;
-    var r=addListItem({name:item.name,qty:need,unit:item.unit,listType:'mercado',part:'mes'});
+    var prod=productByName(item.name);
+    var r=addListItem({name:item.name,qty:need,unit:item.unit,
+      listType:(prod&&prod.listType)?prod.listType:'mercado',
+      subgroup:prod?prod.subgroup:'',part:'mes'});
     if(r.ok){
       added++;
       var p=productByName(item.name);
@@ -2816,20 +3235,24 @@ function saveStockSettings(){
 /* --- INTERFACE DA ETAPA 3 --- */
 function addStockFromForm(){
   var name=$('stockName'),qty=$('stockQty'),unit=$('stockUnit'),place=$('stockPlace'),exp=$('stockExpiry');
-  var r=addStockLot({name:name?name.value:'',qty:qty?qty.value:1,unit:unit?unit.value:'un',place:place?place.value:'despensa',expires:exp?exp.value:''});
+  var source=$('stockSource'),brand=$('stockBrand'),type=$('stockListType');
+  var r=addStockLot({name:name?name.value:'',qty:qty?qty.value:1,unit:unit?unit.value:'un',
+    place:place?place.value:'despensa',expires:exp?exp.value:'',
+    source:source?source.value:'manual',brand:brand?brand.value:'',
+    listType:type?type.value:'',rememberExpiry:true});
   if(!r.ok){showToast(r.error||'Não consegui guardar o produto.');return;}
-  if(name)name.value='';if(qty)qty.value='1';if(exp)exp.value='';
+  if(name)name.value='';if(qty)qty.value='1';if(exp)exp.value='';if(brand)brand.value='';
   render();
-  showToast(itemIcon(r.lot.productName)+' '+r.lot.productName+' guardado no estoque.');
+  showToast(itemIcon(r.lot.productName)+' '+r.lot.productName+' guardado no estoque ('+entrySourceLabel(r.lot.source).toLowerCase()+').');
 }
 function fillSuggestedExpiry(){
   var name=$('stockName'),place=$('stockPlace'),exp=$('stockExpiry'),hint=$('stockExpiryHint');
   var n=name?name.value:'';
   var p=place?place.value:'despensa';
-  var sug=suggestExpiryDate(n,p,todayISO());
+  var sug=suggestedExpiryFor(n,p,todayISO());
   if(sug){
-    if(exp)exp.value=sug;
-    if(hint)hint.textContent='Sugestão: '+suggestShelfDays(n,p)+' dias — validade '+fmtDateBR(sug)+'. Confira ou ajuste.';
+    if(exp)exp.value=sug.date;
+    if(hint)hint.textContent='Validade '+fmtDateBR(sug.date)+' — '+expirySuggestionLabel(sug)+'. É sugestão: confira na embalagem ou ajuste.';
   }else if(hint){
     hint.textContent='Sem sugestão de validade para este produto — digite a data da embalagem.';
   }
@@ -2849,12 +3272,19 @@ function openUseModal(name){
       :kind==='volume'
       ?'Quanto você usou? O padrão é '+fmtQty(useModalQty,unit)+' — ajuste antes de confirmar.'
       :'Quantas porções você usou? O padrão é 1 '+unit+' — ajuste antes de confirmar.';
-    b.innerHTML='<p class="sub">'+esc(hint)+'</p><div class="formgrid"><div class="field"><label>Quantidade ('+esc(unit)+')</label><input id="useModalQty" type="number" min="0" step="any" value="'+useModalQty+'"></div></div><div id="useModalMsg"></div>';
+    var shortcuts=quickUseOptions(unit).map(function(q){
+      return '<button type="button" class="btn secondary" onclick="setUseModalQty('+q+')">'+esc(fmtQty(q,unit))+'</button>';
+    }).join('');
+    b.innerHTML='<p class="sub">'+esc(hint)+' Os atalhos só preenchem a quantidade — a baixa é na confirmação, do lote que vence antes.</p>'
+      +'<div class="quick-qty" aria-label="Quantidades rápidas">'+shortcuts+'</div>'
+      +'<div class="formgrid"><div class="field"><label>Quantidade ('+esc(unit)+')</label><input id="useModalQty" type="number" min="0" step="any" value="'+useModalQty+'"></div></div><div id="useModalMsg"></div>';
   }
   var m=$('useModal');if(m)m.classList.add('open');
   document.body.classList.add('modal-open');
 }
 function closeUseModal(){var m=$('useModal');if(m)m.classList.remove('open');document.body.classList.remove('modal-open');}
+function setUseModalQty(q){var inp=$('useModalQty');if(inp){inp.value=q;inp.focus();}}
+function openUseModalUi(enc){openUseModal(decodeURIComponent(enc));}
 function confirmUseModal(){
   var inp=$('useModalQty');
   var qty=inp?num(inp.value):0;
@@ -2889,20 +3319,63 @@ function confirmFinishUi(enc){
     else showToast(r.error||'Não consegui zerar o estoque.');
   });
 }
+var discardModalName='',discardModalUnit='';
 function confirmDiscardUi(enc){
   var name=decodeURIComponent(enc);
   var t=stockTotal(name);
-  openConfirm('Jogar fora '+name+'?','<p>Isso zera todo o estoque de <b>'+esc(name)+'</b> ('+fmtQty(t.qty,t.unit)+') com motivo <b>descartado</b> (vencido/estragado). Conta separado de “acabou” no histórico, para você ver quanto foi perdido.</p>',function(){
-    var r=discardStock(name);
-    if(r.ok){render();showToast(name+' jogado fora e registrado como perda.');}
-    else showToast(r.error||'Não consegui zerar o estoque.');
-  });
+  if(!(t.qty>0)){showToast('Não há '+name+' no estoque.');return;}
+  discardModalName=name;discardModalUnit=t.unit;
+  var title=$('discardModalTitle');if(title)title.textContent='Joguei fora — '+name;
+  var b=$('discardModalBody');
+  if(b){
+    b.innerHTML='<p class="sub">Quanto foi jogado fora? O padrão é tudo ('+esc(fmtQty(t.qty,t.unit))+'), do lote que vence antes. Conta separado de “acabou”, para você ver quanto foi perdido. O motivo é opcional e fica guardado para os relatórios.</p>'
+      +'<div class="formgrid"><div class="field"><label>Quantidade ('+esc(t.unit)+')</label><input id="discardQty" type="number" min="0" step="any" value="'+t.qty+'"></div>'
+      +'<div class="field"><label>Motivo (opcional)</label><select id="discardReason"><option value="">Não informar</option>'
+      +WASTE_REASONS.map(function(r){return '<option value="'+r.id+'">'+esc(r.label)+'</option>';}).join('')
+      +'</select></div></div><div id="discardMsg"></div>';
+  }
+  var m=$('discardModal');if(m)m.classList.add('open');
+  document.body.classList.add('modal-open');
+}
+function closeDiscardModal(){var m=$('discardModal');if(m)m.classList.remove('open');document.body.classList.remove('modal-open');}
+function confirmDiscardModal(){
+  var qtyInp=$('discardQty'),reasonInp=$('discardReason'),msg=$('discardMsg');
+  var qty=qtyInp?num(qtyInp.value):0;
+  var t=stockTotal(discardModalName);
+  var r=(qty>0&&qty<t.qty-1e-9)
+    ?discardStock(discardModalName,{qty:qty,unit:discardModalUnit,wasteReason:reasonInp?reasonInp.value:''})
+    :discardStock(discardModalName,{wasteReason:reasonInp?reasonInp.value:''});
+  if(r.ok){
+    closeDiscardModal();render();
+    showToast(discardModalName+' jogado fora e registrado como perda'
+      +(reasonInp&&reasonInp.value?' ('+wasteReasonLabel(reasonInp.value).toLowerCase()+')':'')+'.');
+    return r;
+  }
+  if(r.error==='over'&&msg){
+    msg.innerHTML='<p class="notice">Só há '+esc(fmtQty(r.available,r.availableUnit))+' no estoque. Ajustei a quantidade — confirme para jogar tudo fora.</p>';
+    if(qtyInp)qtyInp.value=r.available;
+    return r;
+  }
+  showToast(r.error||'Não consegui registrar o descarte.');
+  return r;
 }
 function undoLastUi(enc){
   var name=decodeURIComponent(enc);
   var r=undoLastMovement(name);
-  if(r.ok){render();showToast('Última movimentação de '+name+' desfeita.');}
+  if(r.ok){render();showToast(r.description||('Última movimentação de '+name+' desfeita.'));}
   else showToast(r.error||'Nada para desfazer.');
+}
+function toggleForecastUi(enc,checked){
+  var name=decodeURIComponent(enc);
+  var r=setForecastSettings(name,{enabled:!!checked});
+  render();
+  showToast(r.ok?(checked?'Previsão de '+name+' ligada.':'Previsão de '+name+' desligada.'):(r.error||'Não consegui salvar.'));
+}
+function setForecastDailyUi(enc,value){
+  var name=decodeURIComponent(enc);
+  var r=setForecastSettings(name,{dailyQty:value});
+  render();
+  showToast(r.ok?(num(value)>0?'Uso médio de '+name+' ajustado por você.':'Uso médio de '+name+' voltou a ser calculado pelas baixas.'):(r.error||'Não consegui salvar.'));
 }
 function setMinStockUi(enc,value){
   var name=decodeURIComponent(enc);
@@ -2933,8 +3406,9 @@ function applyStockFilter(){
   var anyVisible=false;
   document.querySelectorAll('[data-stock-card]').forEach(function(card){
     var name=normText(card.getAttribute('data-stock-name')||'');
+    var codes=String(card.getAttribute('data-stock-barcodes')||'');
     var places=String(card.getAttribute('data-stock-places')||'').split(',');
-    var okName=!q||name.indexOf(q)>=0;
+    var okName=!q||name.indexOf(q)>=0||codes.indexOf(q.replace(/\s/g,''))>=0;
     var okPlace=stockPlaceFilter==='todos'||places.indexOf(stockPlaceFilter)>=0;
     var show=okName&&okPlace;
     card.style.display=show?'':'none';
@@ -2955,17 +3429,21 @@ function stockCardHtml(name){
   var belowMin=t.qty<min;
   var lastMov=lastMovementFor(name);
   var enc=encodeURIComponent(name);
+  var prod=productByName(name);
+  if(prod)normalizeProductFields(prod);
+  var brandTxt=prod&&prod.brand?' · '+esc(prod.brand):'';
+  var packTxt=prod&&prod.packQty?' · embalagem '+esc(fmtQty(prod.packQty,prod.packUnit||t.unit)):'';
   var head='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">'
     +'<span class="lic" style="font-size:26px">'+itemIconHtml(name)+'</span>'
-    +'<span style="flex:1 1 120px;min-width:0"><b>'+esc(name)+'</b><br><span class="sub">Total: '+fmtQty(t.qty,t.unit)+(belowMin?' · <span class="badge">Abaixo do mínimo</span>':'')+'</span></span>'
+    +'<span style="flex:1 1 120px;min-width:0"><b>'+esc(name)+'</b><br><span class="sub">Total: '+fmtQty(t.qty,t.unit)+brandTxt+packTxt+(belowMin?' · <span class="badge">Abaixo do mínimo</span>':'')+'</span></span>'
     +'<label class="sub" style="font-size:11px">Mínimo <input class="min-stock-input" type="number" min="0" step="any" value="'+min+'" onchange="setMinStockUi(\''+enc+'\',this.value)" aria-label="Estoque mínimo de '+esc(name)+'"> '+esc(t.unit)+'</label>'
     +'</div>';
   var lotsHtml=lots.map(function(l){
     var du=l.expires?daysUntil(l.expires):null;
     var expTxt='';
     if(!l.expires){
-      var sug=suggestExpiryDate(l.productName,l.place,l.date);
-      expTxt='<span class="sub">Sem validade'+(sug?' — sugestão: '+fmtDateBR(sug):'')+'</span> '+(sug?'<button type="button" class="rowbtn" onclick="applySuggestionUi(\''+l.id+'\')">Usar sugestão</button>':'');
+      var sug=suggestedExpiryFor(l.productName,l.place,l.date);
+      expTxt='<span class="sub">Sem validade'+(sug?' — sugestão: '+fmtDateBR(sug.date)+' ('+esc(expirySuggestionLabel(sug))+')':'')+'</span> '+(sug?'<button type="button" class="rowbtn" onclick="applySuggestionUi(\''+l.id+'\')">Usar sugestão</button>':'');
     }else if(du<0){
       expTxt='<span class="expired">Vencido há '+Math.abs(du)+' dia(s) — '+fmtDateBR(l.expires)+'</span>';
     }else if(du===0){
@@ -2982,14 +3460,27 @@ function stockCardHtml(name){
       +'<label class="sub">Validade <input type="date" value="'+esc(l.expires||'')+'" onchange="updateLotExpiryUi(\''+l.id+'\',this.value)" aria-label="Validade do lote de '+esc(l.productName)+'"></label>'
       +'</div>';
   }).join('');
+  var forecast=consumptionForecast(name);
+  var forecastHtml='';
+  if(forecast.enabled){
+    forecastHtml='<div class="forecast-line">📈 '+esc(forecastText(name))
+      +'<span class="sub">É estimativa pelo seu uso, não promessa. Ajuste ou desligue aqui embaixo se não fizer sentido para este produto.</span></div>';
+  }
+  var forecastSettings='<details class="more-details"><summary>Ajustar previsão</summary><div class="more-details-body">'
+    +'<label class="checkline"><input type="checkbox" '+(forecast.enabled?'checked':'')+' onchange="toggleForecastUi(\''+enc+'\',this.checked)"><span>Mostrar previsão de consumo deste produto</span></label>'
+    +'<div class="formgrid"><div class="field"><label>Uso médio por dia ('+esc(t.unit)+') — vazio = calcular pelas baixas</label>'
+    +'<input type="number" min="0" step="any" value="'+esc(forecast.manualDailyQty||'')+'" placeholder="'+(forecast.dailyQty?esc(String(forecast.dailyQty).replace('.',',')):'ex.: 0,5')+'" onchange="setForecastDailyUi(\''+enc+'\',this.value)" aria-label="Uso médio por dia de '+esc(name)+'"></div></div>'
+    +(prod&&prod.barcodes.length?'<p class="sub">Código de barras conhecido: '+esc(prod.barcodes.join(', '))+' — ler de novo reconhece este produto.</p>':'')
+    +'</div></details>';
   var actions='<div class="stock-actions">'
     +'<button type="button" class="btn" onclick="useOneUi(\''+enc+'\')">Usei 1</button>'
+    +'<button type="button" class="btn secondary" onclick="openUseModalUi(\''+enc+'\')">Outra quantidade</button>'
     +'<button type="button" class="btn secondary" onclick="confirmFinishUi(\''+enc+'\')">Acabou</button>'
     +'<button type="button" class="btn secondary" onclick="confirmDiscardUi(\''+enc+'\')">Joguei fora</button>'
     +'</div>'
     +(lastMov?'<div class="undo-line"><button type="button" class="textbtn" onclick="undoLastUi(\''+enc+'\')">Desfazer última baixa</button></div>':'');
-  return '<div class="card" data-stock-card data-stock-name="'+esc(name)+'" data-stock-places="'+places.join(',')+'" style="margin-bottom:12px">'
-    +head+lotsHtml+actions+'</div>';
+  return '<div class="card" data-stock-card data-stock-name="'+esc(name)+'" data-stock-places="'+places.join(',')+'" data-stock-barcodes="'+esc(prod?prod.barcodes.join(','):'')+'" style="margin-bottom:12px">'
+    +head+lotsHtml+forecastHtml+actions+forecastSettings+'</div>';
 }
 function movementHistoryHtml(){
   var hist=movementHistory().slice(0,60);
@@ -2998,6 +3489,8 @@ function movementHistoryHtml(){
     var parts=[esc(m.date)];
     if(m.lotSnap&&m.lotSnap.expires)parts.push('lote validade '+fmtDateBR(m.lotSnap.expires));
     else if(m.lotSnap&&m.lotSnap.place)parts.push((STOCK_PLACES[m.lotSnap.place]||{}).label||m.lotSnap.place);
+    if(m.source&&entrySourceLabel(m.source))parts.push(entrySourceLabel(m.source));
+    if(m.reason==='descartado'&&m.wasteReason)parts.push('motivo: '+wasteReasonLabel(m.wasteReason));
     if(m.note)parts.push(m.note);
     return '<div class="list-row"><span class="lic">'+itemIconHtml(m.productName)+'</span><span class="lname">'+esc(m.productName)+'<small>'+parts.join(' · ')+'</small></span><span><b>'+fmtQty(m.qty,m.unit)+'</b></span><span class="badge">'+esc(movementLabel(m.reason))+'</span></div>';
   }).join('');
@@ -3044,10 +3537,20 @@ function inicioStockSectionsHtml(){
       }).join('')+'</section>';
   }
   var low=lowStockProducts();
+  var lowSeen={};
+  low.forEach(function(it){lowSeen[normText(it.name)]=true;});
+  forecastUrgentProducts(7).forEach(function(it){
+    if(lowSeen[normText(it.name)])return;
+    lowSeen[normText(it.name)]=true;
+    low.push({name:it.name,qty:it.qty,unit:it.unit,belowMin:false,zero:false,forecast:it.forecast});
+  });
   if(low.length){
-    html+='<section class="panel"><h3>⚠️ Está acabando</h3><p class="sub">Pouco estoque ou abaixo do mínimo — jogue na lista para repor.</p>'
+    html+='<section class="panel"><h3>⚠️ Está acabando</h3><p class="sub">Pouco estoque, abaixo do mínimo ou acabando pela previsão de uso — jogue na lista para repor.</p>'
       +low.map(function(it){
-        return '<div class="list-row"><span class="lic">'+itemIconHtml(it.name)+'</span><span class="lname">'+esc(it.name)+(it.belowMin?' <span class="badge">Abaixo do mínimo</span>':'')+'<small>'+(it.zero?'Sem estoque':('Restam '+fmtQty(it.qty,it.unit)))+'</small></span></div>';
+        var f=it.forecast||consumptionForecast(it.name);
+        var fTxt=(f&&f.enabled&&f.daysLeft!=null&&(f.reliability==='ok'||f.reliability==='ajustada'))
+          ?' · previsão: dura cerca de '+(Math.round(f.daysLeft*10)/10).toString().replace('.',',')+' dia(s)':'';
+        return '<div class="list-row"><span class="lic">'+itemIconHtml(it.name)+'</span><span class="lname">'+esc(it.name)+(it.belowMin?' <span class="badge">Abaixo do mínimo</span>':'')+(it.forecast?' <span class="badge">Pela previsão</span>':'')+'<small>'+(it.zero?'Sem estoque':('Restam '+fmtQty(it.qty,it.unit)))+esc(fTxt)+'</small></span></div>';
       }).join('')
       +'<div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="addLowStockToListUi()">Jogar na lista</button></div></section>';
   }
@@ -4226,7 +4729,7 @@ function renderEstoque(){
     html+=emptyPanel('📦','Seu estoque está vazio','Quando fizer a primeira compra, o que for para casa aparece aqui, com validade e local — geladeira, congelador ou despensa. Chegou do mercado? Leia o QR code da nota aqui em cima e guarde a compra toda de uma vez, ou guarde um produto agora no botão abaixo.');
   }else{
     html+='<section class="panel"><h3>🔎 Buscar no estoque</h3>'
-      +'<div class="formgrid"><div class="field full"><label>Buscar por nome</label><input id="stockSearchInput" type="search" placeholder="Ex.: tomate" value="'+esc(stockSearch)+'" oninput="stockSearch=this.value;applyStockFilter();"></div></div>'
+      +'<div class="formgrid"><div class="field full"><label>Buscar por nome ou código de barras</label><input id="stockSearchInput" type="search" placeholder="Ex.: tomate" value="'+esc(stockSearch)+'" oninput="stockSearch=this.value;applyStockFilter();"></div></div>'
       +'<div class="subtabs" style="margin-top:12px">'
       +['todos','geladeira','congelador','despensa'].map(function(p){
           var label=p==='todos'?'Todos':(STOCK_PLACES[p].icon+' '+STOCK_PLACES[p].label);
@@ -4242,6 +4745,8 @@ function renderEstoque(){
   html+='<details class="panel collapse" id="stockFormPanel"'+(stockFormOpen?' open':'')+'>'
     +'<summary onclick="stockFormOpen=!stockFormOpen">➕ Guardar um produto à mão</summary>'
     +'<div class="collapse-body"><h3 style="margin:0 0 14px">➕ Guardar em casa</h3>'
+    +'<p class="sub">Chegou sem nota, ganhou de presente ou recebeu de alguém? Guarde aqui rapidinho. Se o produto tiver código de barras, leia o código: se você já guardou esse produto antes, o app reconhece e preenche; se for a primeira vez, você cadastra uma vez e ele reconhece depois. O reconhecimento é só do seu histórico, neste aparelho — sem internet e sem base externa de produtos.</p>'
+    +'<div class="actions" style="justify-content:flex-start;margin-bottom:14px"><button type="button" class="btn secondary" onclick="openBarcodeModal()">📷 Ler código de barras</button></div>'
     +'<div class="formgrid">'
     +'<div class="field"><label>Produto *</label><input id="stockName" type="text" maxlength="80" placeholder="Ex.: tomate, leite, frango" oninput="fillSuggestedExpiry()"></div>'
     +'<div class="field"><label>Quantidade</label><input id="stockQty" type="number" min="0" step="any" value="1"></div>'
@@ -4249,7 +4754,14 @@ function renderEstoque(){
     +'<div class="field"><label>Local</label><select id="stockPlace" onchange="fillSuggestedExpiry()"><option value="geladeira">Geladeira</option><option value="congelador">Congelador</option><option value="despensa" selected>Despensa</option></select></div>'
     +'<div class="field"><label>Validade</label><input id="stockExpiry" type="date"></div>'
     +'<div class="field"><label>&nbsp;</label><button type="button" class="btn secondary" onclick="fillSuggestedExpiry()">Sugerir validade</button></div>'
-    +'</div><p class="sub" id="stockExpiryHint">Sem data, o app sugere quantos dias o produto dura naquele local — você só confirma ou ajusta.</p>'
+    +'<div class="field"><label>Como chegou</label><select id="stockSource">'
+    +ENTRY_SOURCES.map(function(x){return '<option value="'+x.id+'"'+(x.id==='compra-sem-nota'?' selected':'')+'>'+esc(x.label)+'</option>';}).join('')
+    +'</select></div>'
+    +'<div class="field"><label>Marca (opcional)</label><input id="stockBrand" type="text" maxlength="40" placeholder="Ex.: marca do pacote"></div>'
+    +'<div class="field"><label>Tipo/categoria</label><select id="stockListType"><option value="">Não informar</option>'
+    +LIST_TYPE_IDS.map(function(id){return '<option value="'+id+'">'+LIST_TYPES[id].icon+' '+LIST_TYPES[id].label+'</option>';}).join('')
+    +'</select></div>'
+    +'</div><p class="sub" id="stockExpiryHint">A validade sugerida é só sugestão (pelo local ou pelo que você confirmou antes) — confira na embalagem ou ajuste.</p>'
     +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="addStockFromForm()">Guardar no estoque</button></div></div></details>';
   html+='<details class="panel collapse" id="stockHistoryPanel"'+(stockHistoryOpen?' open':'')+'>'
     +'<summary onclick="stockHistoryOpen=!stockHistoryOpen">📋 Histórico de movimentações</summary>'
@@ -4743,6 +5255,7 @@ function normalizeProduct(p){
   if(p.subgroup!=='casa'&&p.subgroup!=='higiene')p.subgroup='';
   if(p.minStock==null)p.minStock='';
   if(typeof p.reorder!=='boolean')p.reorder=false;
+  normalizeProductFields(p);
   if(!p.updatedAt)p.updatedAt=todayISO();
   return p;
 }
@@ -4797,6 +5310,10 @@ function buildBackupData(){
      próxima nota do mesmo mercado já vir com o nome ajustado
      também em outro aparelho. */
   data.marketNames=JSON.parse(JSON.stringify(normalizeMarketNames(db.marketNames)));
+  /* Evolução etapa 2: memória de validade vai no backup (marca,
+     embalagem, códigos de barras e ajuste de previsão vão dentro de
+     products; origem/motivo vão dentro de movements). */
+  data.expiryMemory=JSON.parse(JSON.stringify(normalizeExpiryMemory(db.expiryMemory)));
   return data;
 }
 function buildBackupFile(){
@@ -4831,6 +5348,7 @@ function validateBackupData(data){
   });
   if(Array.isArray(data.preList))data.preList.forEach(function(rec){if(!rec||typeof rec!=='object'||Array.isArray(rec))badRecords=true;});
   if(Array.isArray(data.marketNames))data.marketNames.forEach(function(rec){if(!rec||typeof rec!=='object'||Array.isArray(rec))badRecords=true;});
+  if(Array.isArray(data.expiryMemory))data.expiryMemory.forEach(function(rec){if(!rec||typeof rec!=='object'||Array.isArray(rec))badRecords=true;});
   if(Array.isArray(data.importedNfceKeys))data.importedNfceKeys.forEach(function(rec){if(typeof rec!=='string'&&(!rec||typeof rec!=='object'||Array.isArray(rec)))badRecords=true;});
   if(badRecords)return {ok:false,error:'bad-records'};
   if(data.settings!=null&&(typeof data.settings!=='object'||Array.isArray(data.settings)))return {ok:false,error:'bad-settings'};
@@ -4841,6 +5359,7 @@ function validateBackupData(data){
   /* Backup antigo (antes da v1.5.0) não tem marketNames — é válido;
      se vier, tem que ser lista. */
   if(data.marketNames!=null&&!Array.isArray(data.marketNames))return {ok:false,error:'bad-market-names'};
+  if(data.expiryMemory!=null&&!Array.isArray(data.expiryMemory))return {ok:false,error:'bad-expiry-memory'};
   return {ok:true};
 }
 function importErrorText(err){
@@ -4855,6 +5374,7 @@ function importErrorText(err){
     case 'bad-prelist':return 'Esse backup tem uma pré-lista inválida. Nada foi alterado.';
     case 'bad-nfce-keys':return 'Esse backup tem notas importadas inválidas. Nada foi alterado.';
     case 'bad-market-names':return 'Esse backup tem nomes de mercado inválidos. Nada foi alterado.';
+    case 'bad-expiry-memory':return 'Esse backup tem validades lembradas inválidas. Nada foi alterado.';
     case 'bad-records':return 'Esse backup está corrompido (há registros quebrados dentro dele). Nada foi alterado.';
     case 'bad-exported-at':return 'Esse backup tem uma data inválida — pode estar corrompido. Nada foi alterado.';
     case 'bad-weekly-menu':return 'Esse backup tem um cardápio inválido. Nada foi alterado.';
@@ -5866,6 +6386,8 @@ function countBackupItems(data){
   total+=c.importedNfceKeys;
   c.marketNames=Array.isArray(data.marketNames)?data.marketNames.length:0;
   total+=c.marketNames;
+  c.expiryMemory=Array.isArray(data.expiryMemory)?data.expiryMemory.length:0;
+  total+=c.expiryMemory;
   c.total=total;
   return c;
 }
@@ -6043,6 +6565,10 @@ function mergeBackupData(data,opts){
     next.marketNames=Array.isArray(incoming.marketNames)
       ?normalizeMarketNames(JSON.parse(JSON.stringify(incoming.marketNames)))
       :normalizeMarketNames(JSON.parse(JSON.stringify(db.marketNames||[])));
+    /* Evolução etapa 2: idem para a memória de validade. */
+    next.expiryMemory=Array.isArray(incoming.expiryMemory)
+      ?normalizeExpiryMemory(JSON.parse(JSON.stringify(incoming.expiryMemory)))
+      :normalizeExpiryMemory(JSON.parse(JSON.stringify(db.expiryMemory||[])));
     var old=db;db=next;db=normalize(db);
     if(!saveData()){db=old;return {ok:false,error:'save-failed'};}
     refreshExpiryNotifications();
@@ -6051,20 +6577,38 @@ function mergeBackupData(data,opts){
   var next2=JSON.parse(JSON.stringify(db));
   var added=0,updated=0,skipped=0,mergedDuplicates=0;
   var remapProductId={};
+  /* Evolução etapa 2: mesmo quando o registro local vence o conflito,
+     códigos de barras se unem e campos novos vazios são preenchidos
+     pelo backup — reconhecer produto não se perde na mescla. */
+  function mergeProductExtras(target,incomingProd){
+    normalizeProductFields(target);normalizeProductFields(incomingProd);
+    var changed=false;
+    incomingProd.barcodes.forEach(function(c){
+      if(target.barcodes.indexOf(c)<0){target.barcodes.push(c);changed=true;}
+    });
+    if(!target.brand&&incomingProd.brand){target.brand=incomingProd.brand;changed=true;}
+    if(!target.packQty&&incomingProd.packQty){target.packQty=incomingProd.packQty;target.packUnit=incomingProd.packUnit;changed=true;}
+    if(!target.listType&&incomingProd.listType){target.listType=incomingProd.listType;changed=true;}
+    return changed;
+  }
   (incoming.products||[]).forEach(function(rec){
     var p=normalizeProduct(JSON.parse(JSON.stringify(rec)));
     if(!p)return;
     var existing=null,i;
     for(i=0;i<next2.products.length;i++)if(next2.products[i].id===p.id){existing=next2.products[i];break;}
     if(existing){
-      if(String(p.updatedAt||'')>String(existing.updatedAt||'')){next2.products[next2.products.indexOf(existing)]=p;updated++;}
-      else skipped++;
+      if(String(p.updatedAt||'')>String(existing.updatedAt||'')){
+        mergeProductExtras(p,existing);
+        next2.products[next2.products.indexOf(existing)]=p;updated++;
+      }else{
+        if(mergeProductExtras(existing,p))updated++;else skipped++;
+      }
       return;
     }
     var sameName=null;
     for(i=0;i<next2.products.length;i++)if(normText(next2.products[i].name)===normText(p.name)){sameName=next2.products[i];break;}
     if(sameName){
-      if(opts.mergeNameDuplicates){remapProductId[p.id]=sameName.id;mergedDuplicates++;skipped++;}
+      if(opts.mergeNameDuplicates){mergeProductExtras(sameName,p);remapProductId[p.id]=sameName.id;mergedDuplicates++;skipped++;}
       else{next2.products.push(p);added++;}
       return;
     }
@@ -6139,6 +6683,23 @@ function mergeBackupData(data,opts){
       if(!existing){next2.marketNames.push(entry);added++;}
       else if(String(entry.updatedAt||'')>=String(existing.updatedAt||'')){
         next2.marketNames[next2.marketNames.indexOf(existing)]=entry;updated++;
+      }
+      else skipped++;
+    });
+  }
+  /* Evolução etapa 2: mesclar une a memória de validade sem duplicar
+     (chave = produto + local); conflito: escolha mais recente vence,
+     empate vale a do backup. Backup antigo não apaga a atual. */
+  if(Array.isArray(incoming.expiryMemory)){
+    next2.expiryMemory=normalizeExpiryMemory(next2.expiryMemory);
+    normalizeExpiryMemory(incoming.expiryMemory).forEach(function(entry){
+      var existing=null;
+      for(var i=0;i<next2.expiryMemory.length;i++){
+        if(next2.expiryMemory[i].key===entry.key){existing=next2.expiryMemory[i];break;}
+      }
+      if(!existing){next2.expiryMemory.push(entry);added++;}
+      else if(String(entry.updatedAt||'')>=String(existing.updatedAt||'')){
+        next2.expiryMemory[next2.expiryMemory.indexOf(existing)]=entry;updated++;
       }
       else skipped++;
     });
@@ -6482,6 +7043,261 @@ async function exportExcel(){
    rótulos ("Valor a pagar", "Desconto", "Forma de pagamento"...).
    Se não reconhecer os itens, dá erro claro em vez de importar errado. */
 
+/* ===== Evolução etapa 2 — código de barras (ML Kit já embutido) =====
+   O reconhecimento é do histórico da própria pessoa, neste aparelho:
+   código já guardado num produto reconhece na hora; código nunca
+   visto NÃO ganha nome automático (sem internet, sem base externa) —
+   a pessoa cadastra uma vez, curto, e o app reconhece depois.
+   Nome parecido com produto existente vira sugestão de correspondência
+   para não duplicar o cadastro. */
+var barcodeState=null;
+var BARCODE_FORMATS=['EAN_13','EAN_8','UPC_A','UPC_E','CODE_128','CODE_39','ITF'];
+function barcodeCheckDigitValid(code){
+  var c=String(code||'');
+  if(!/^\d+$/.test(c)||[8,12,13,14].indexOf(c.length)<0)return false;
+  var sum=0;
+  for(var i=0;i<c.length-1;i++){
+    var d=parseInt(c.charAt(i),10);
+    /* Peso 3 nas posições pares a partir da direita (sem o dígito). */
+    var fromRight=(c.length-1)-i;
+    sum+=d*(fromRight%2===1?3:1);
+  }
+  var check=(10-(sum%10))%10;
+  return check===parseInt(c.charAt(c.length-1),10);
+}
+function isLikelyEan(code){
+  var c=normalizeBarcode(code);
+  return !!c&&barcodeCheckDigitValid(c);
+}
+function productByBarcode(code){
+  var c=normalizeBarcode(code);
+  if(!c)return null;
+  for(var i=0;i<db.products.length;i++){
+    var p=db.products[i];
+    normalizeProductFields(p);
+    if(p.barcodes.indexOf(c)>=0)return p;
+  }
+  return null;
+}
+function similarProductsForName(name){
+  var n=String(name||'').trim();
+  if(!n)return [];
+  var byKey={};
+  function consider(candidateName,source,listType,subgroup){
+    if(!candidateName||normText(candidateName)===normText(n))return;
+    var score=nfceMatchScore(n,candidateName);
+    if(score<0.5)return;
+    var key=normText(candidateName);
+    if(!byKey[key]||score>byKey[key].score){
+      byKey[key]={name:candidateName,source:source,listType:listType||'',subgroup:subgroup||'',score:Math.round(score*100)/100};
+    }
+  }
+  (db.products||[]).forEach(function(p){consider(p.name,'produto',p.listType,p.subgroup);});
+  stockProducts().forEach(function(nm){consider(nm,'estoque','','');});
+  (db.preList||[]).forEach(function(it){consider(it.name,'pré-lista',it.listType,it.subgroup);});
+  return Object.keys(byKey).map(function(k){return byKey[k];})
+    .sort(function(a,b){return b.score-a.score;}).slice(0,4);
+}
+function barcodeLookup(code){
+  var c=normalizeBarcode(code);
+  if(!c)return {ok:false,error:'invalid-code',message:'Esse código não parece um código de barras válido. Confira os números ou leia de novo.'};
+  var product=productByBarcode(c);
+  return {ok:true,code:c,known:!!product,product:product||null,
+    stockQty:product?stockTotal(product.name).qty:0,
+    stockUnit:product?stockTotal(product.name).unit:'un'};
+}
+function saveBarcodeProduct(code,fields,opts){
+  opts=opts||{};
+  var c=normalizeBarcode(code);
+  if(!c)return {ok:false,error:'Código de barras inválido.'};
+  fields=fields||{};
+  var owner=productByBarcode(c);
+  var targetName=String(opts.linkToName||fields.name||'').trim();
+  if(!targetName)return {ok:false,error:'Digite o nome do produto — é só isso que falta para reconhecer da próxima vez.'};
+  if(owner&&normText(owner.name)!==normText(targetName)){
+    return {ok:false,error:'Esse código já está guardado em "'+owner.name+'". Se for o mesmo produto, use aquele cadastro para não duplicar.'};
+  }
+  var product=upsertProduct({
+    name:targetName,unit:fields.unit||'un',brand:fields.brand,
+    packQty:fields.packQty,packUnit:fields.packUnit,
+    listType:fields.listType,subgroup:fields.subgroup,barcode:c
+  });
+  if(!product)return {ok:false,error:'Não consegui guardar o produto.'};
+  if(!saveData())return {ok:false,error:'Não consegui salvar o produto.'};
+  return {ok:true,product:product,code:c,linked:!!opts.linkToName};
+}
+function openBarcodeModal(errorMsg){
+  barcodeState=null;
+  renderBarcodeIntro(errorMsg||'');
+  var m=$('barcodeModal');if(m)m.classList.add('open');
+  document.body.classList.add('modal-open');
+}
+function closeBarcodeModal(){
+  if(nfceScanning&&scannerMode==='barcode')cancelBarcodeScan();
+  var m=$('barcodeModal');if(m)m.classList.remove('open');
+  document.body.classList.remove('modal-open');
+  barcodeState=null;
+}
+function renderBarcodeIntro(errorMsg){
+  var b=$('barcodeBody');if(!b)return;
+  b.innerHTML=(errorMsg?'<p class="notice" style="margin:0 0 12px">⚠ '+esc(errorMsg)+'</p>':'')
+    +'<p class="sub">Aponte para o código de barras da embalagem. Se você já guardou esse produto antes, o app reconhece e preenche nome, marca e embalagem. Se for a primeira vez, você cadastra uma vez — rapidinho — e ele reconhece depois.</p>'
+    +'<p class="sub">O reconhecimento é só do seu histórico, neste aparelho: sem internet e sem base externa de produtos. Produto nunca visto não ganha nome sozinho.</p>'
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="scanBarcode()">📷 Abrir a câmera</button></div>'
+    +'<h4 style="margin:18px 0 8px">Sem câmera? Digite o código</h4>'
+    +'<div class="formgrid"><div class="field full"><label>Números do código de barras</label>'
+    +'<input id="barcodeManualInput" type="text" inputmode="numeric" autocomplete="off" placeholder="Ex.: 7891234567890"></div></div>'
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn secondary" onclick="barcodeManualSubmit()">Procurar código</button></div>';
+}
+function barcodeManualSubmit(){
+  var inp=$('barcodeManualInput');
+  var value=inp?String(inp.value||'').trim():'';
+  if(!value){showToast('Digite os números do código de barras.');return {ok:false};}
+  return handleBarcodeValue(value);
+}
+function handleBarcodeValue(code){
+  var look=barcodeLookup(code);
+  if(!look.ok){renderBarcodeIntro(look.message);return look;}
+  barcodeState=look;
+  renderBarcodeResult();
+  var m=$('barcodeModal');if(m)m.classList.add('open');
+  document.body.classList.add('modal-open');
+  return look;
+}
+function barcodePlaceOptions(sel){
+  return ['geladeira','congelador','despensa'].map(function(p){
+    return '<option value="'+p+'"'+(sel===p?' selected':'')+'>'+STOCK_PLACES[p].icon+' '+STOCK_PLACES[p].label+'</option>';
+  }).join('');
+}
+function barcodeTypeOptions(sel){
+  return '<option value="">Não informar</option>'+LIST_TYPE_IDS.map(function(id){
+    return '<option value="'+id+'"'+(sel===id?' selected':'')+'>'+LIST_TYPES[id].icon+' '+LIST_TYPES[id].label+'</option>';
+  }).join('');
+}
+function renderBarcodeResult(){
+  var b=$('barcodeBody');
+  if(!b||!barcodeState)return;
+  var look=barcodeState;
+  if(look.known){
+    var p=look.product;
+    normalizeProductFields(p);
+    var sug=suggestedExpiryFor(p.name,'despensa',todayISO());
+    b.innerHTML='<p><b>'+esc(p.name)+'</b>'+(p.brand?' · '+esc(p.brand):'')+'</p>'
+      +'<p class="sub">Código '+esc(look.code)+' reconhecido do seu histórico.'
+      +(p.packQty?' Embalagem: '+esc(fmtQty(p.packQty,p.packUnit||p.unit))+'.':'')
+      +(p.listType?' Tipo: '+esc(LIST_TYPES[p.listType].label)+'.':'')
+      +' No estoque agora: '+esc(fmtQty(look.stockQty,look.stockUnit))+'.</p>'
+      +'<div class="formgrid">'
+      +'<div class="field"><label>Quantidade para guardar</label><input id="barcodeQty" type="number" min="0" step="any" value="1"></div>'
+      +'<div class="field"><label>Unidade</label><select id="barcodeUnit">'+unitOptions(p.unit||'un')+'</select></div>'
+      +'<div class="field"><label>Local</label><select id="barcodePlace">'+barcodePlaceOptions('despensa')+'</select></div>'
+      +'<div class="field"><label>Validade</label><input id="barcodeExpiry" type="date" value="'+esc(sug?sug.date:'')+'"></div>'
+      +'<div class="field"><label>Como chegou</label><select id="barcodeSource">'
+      +ENTRY_SOURCES.map(function(x){return '<option value="'+x.id+'"'+(x.id==='compra-sem-nota'?' selected':'')+'>'+esc(x.label)+'</option>';}).join('')
+      +'</select></div></div>'
+      +(sug?'<p class="sub">Validade '+fmtDateBR(sug.date)+' é '+esc(expirySuggestionLabel(sug))+' — confira na embalagem ou ajuste.</p>':'')
+      +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="barcodeStoreKnownUi()">Guardar no estoque</button>'
+      +'<button type="button" class="btn secondary" onclick="barcodeGoToProductUi()">Ver no estoque</button></div>';
+    return;
+  }
+  b.innerHTML='<p><b>Código novo por aqui:</b> '+esc(look.code)+'</p>'
+    +'<p class="sub">Você ainda não guardou esse código, então o app não sabe o nome dele (sem internet e sem base externa). Cadastre uma vez, só com o necessário — dá para completar depois. Da próxima vez ele reconhece sozinho.</p>'
+    +'<div class="formgrid">'
+    +'<div class="field full"><label>Nome do produto *</label><input id="barcodeName" type="text" maxlength="80" placeholder="Ex.: leite, arroz, sabão em pó" oninput="barcodeNameChanged()"></div>'
+    +'<div class="field"><label>Marca (opcional)</label><input id="barcodeBrand" type="text" maxlength="40"></div>'
+    +'<div class="field"><label>Tipo/categoria</label><select id="barcodeListType">'+barcodeTypeOptions('')+'</select></div>'
+    +'<div class="field"><label>Embalagem — quantidade</label><input id="barcodePackQty" type="number" min="0" step="any" placeholder="Ex.: 500"></div>'
+    +'<div class="field"><label>Embalagem — unidade</label><select id="barcodePackUnit">'+unitOptions('un')+'</select></div>'
+    +'<div class="field"><label>Guardar agora — quantidade</label><input id="barcodeQty" type="number" min="0" step="any" value="1"></div>'
+    +'<div class="field"><label>Unidade</label><select id="barcodeUnit">'+unitOptions('un')+'</select></div>'
+    +'<div class="field"><label>Local</label><select id="barcodePlace">'+barcodePlaceOptions('despensa')+'</select></div>'
+    +'<div class="field"><label>Validade</label><input id="barcodeExpiry" type="date"></div>'
+    +'</div><div id="barcodeSimilar"></div>'
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="barcodeSaveNewUi(true)">Cadastrar e guardar no estoque</button>'
+    +'<button type="button" class="btn secondary" onclick="barcodeSaveNewUi(false)">Só cadastrar o código</button></div>';
+}
+function barcodeNameChanged(){
+  var inp=$('barcodeName'),box=$('barcodeSimilar');
+  if(!inp||!box)return;
+  var sims=similarProductsForName(inp.value);
+  if(!sims.length){box.innerHTML='';return;}
+  box.innerHTML='<p class="sub">Parece com algo que você já tem — se for o mesmo produto, ligue o código nele para não duplicar:</p>'
+    +'<div class="barcode-similar">'+sims.map(function(s){
+      return '<button type="button" class="btn secondary" onclick="barcodeLinkSimilarUi(\''+encodeURIComponent(s.name)+'\')">É este: '+esc(s.name)+'</button>';
+    }).join('')+'</div>';
+}
+function barcodeFieldsFromDom(){
+  function v(id){var e=$(id);return e?e.value:'';}
+  return {
+    name:v('barcodeName'),brand:v('barcodeBrand'),listType:v('barcodeListType'),
+    packQty:v('barcodePackQty'),packUnit:v('barcodePackUnit'),unit:v('barcodeUnit')||'un'
+  };
+}
+function barcodeStoreLot(productName){
+  function v(id){var e=$(id);return e?e.value:'';}
+  return addStockLot({
+    name:productName,qty:num(v('barcodeQty'))>0?num(v('barcodeQty')):1,
+    unit:v('barcodeUnit')||'un',place:v('barcodePlace')||'despensa',
+    expires:v('barcodeExpiry'),source:v('barcodeSource')||'compra-sem-nota',
+    barcode:barcodeState?barcodeState.code:'',rememberExpiry:true
+  });
+}
+function barcodeStoreKnownUi(){
+  if(!barcodeState||!barcodeState.known)return {ok:false};
+  var name=barcodeState.product.name;
+  var r=barcodeStoreLot(name);
+  if(!r.ok){showToast(r.error||'Não consegui guardar.');return r;}
+  closeBarcodeModal();page='estoque';stockFormOpen=false;render();
+  showToast(name+' guardado no estoque.');
+  return r;
+}
+function barcodeGoToProductUi(){
+  if(!barcodeState||!barcodeState.known)return;
+  var name=barcodeState.product.name;
+  closeBarcodeModal();
+  page='estoque';stockSearch=name;stockPlaceFilter='todos';render();
+}
+function barcodeSaveNewUi(storeNow){
+  if(!barcodeState)return {ok:false};
+  var fields=barcodeFieldsFromDom();
+  var r=saveBarcodeProduct(barcodeState.code,fields);
+  if(!r.ok){showToast(r.error);return r;}
+  if(storeNow){
+    var lot=barcodeStoreLot(r.product.name);
+    if(!lot.ok){showToast('Código cadastrado, mas não consegui guardar: '+(lot.error||''));return lot;}
+  }
+  var name=r.product.name;
+  closeBarcodeModal();page='estoque';render();
+  showToast(storeNow?name+' cadastrado e guardado no estoque. Da próxima vez o código reconhece sozinho.'
+    :name+' cadastrado. Da próxima vez o código reconhece sozinho.');
+  return r;
+}
+function barcodeLinkSimilarUi(enc){
+  if(!barcodeState)return {ok:false};
+  var name=decodeURIComponent(enc);
+  var fields=barcodeFieldsFromDom();
+  var r=saveBarcodeProduct(barcodeState.code,fields,{linkToName:name});
+  if(!r.ok){showToast(r.error);return r;}
+  barcodeState=barcodeLookup(barcodeState.code);
+  renderBarcodeResult();
+  showToast('Código ligado a '+name+' — sem duplicar o cadastro.');
+  return r;
+}
+async function cancelBarcodeScan(){
+  await nfceStopScanner();
+  renderBarcodeIntro('');
+}
+async function scanBarcode(){
+  return startCameraScan({
+    mode:'barcode',formats:BARCODE_FORMATS,
+    overlayText:'Aponte a câmera para o código de barras da embalagem.',
+    purpose:'ler o código de barras',
+    onValue:function(value){handleBarcodeValue(value);},
+    onEmpty:function(){renderBarcodeIntro('Não consegui ler esse código. Tente de novo, com a embalagem bem iluminada e sem amassar o código — ou digite os números aqui embaixo.');},
+    onError:function(message){renderBarcodeIntro(message);}
+  });
+}
+
 var NFCE_UF={11:'RO',12:'AC',13:'AM',14:'RR',15:'PA',16:'AP',17:'TO',21:'MA',22:'PI',23:'CE',24:'RN',25:'PB',26:'PE',27:'AL',28:'SE',29:'BA',31:'MG',32:'ES',33:'RJ',35:'SP',41:'PR',42:'SC',43:'RS',50:'MS',51:'MT',52:'GO',53:'DF'};
 var nfceReview=null;
 var nfceBusy=false;
@@ -6678,7 +7494,7 @@ function nfceMapUnit(raw){
 function nfceCleanName(name){
   return String(name||'').replace(/\s+/g,' ').replace(/^[\s\-–—|]+|[\s\-–—|]+$/g,'').trim();
 }
-function nfceItemFromParts(name,qty,unitRaw,unitPrice,total){
+function nfceItemFromParts(name,qty,unitRaw,unitPrice,total,code){
   name=nfceCleanName(name);
   qty=nfceParseNumber(qty);
   unitPrice=nfceParseNumber(unitPrice);
@@ -6692,7 +7508,13 @@ function nfceItemFromParts(name,qty,unitRaw,unitPrice,total){
   if(Math.abs(round2(qty*unitPrice)-total)>0.01&&qty>0){
     price=Math.round((total/qty)*10000)/10000;
   }
-  return {name:name,qty:qty,unit:nfceMapUnit(unitRaw),unitRaw:String(unitRaw||'UN').trim().toUpperCase(),unitPrice:unitPrice,price:price,total:round2(total)};
+  /* O "(Código: x)" da nota costuma ser código interno da loja.
+     Só tratamos como código de barras quando parece EAN/UPC de
+     verdade (tamanho e dígito verificador conferem) — assim código
+     interno nunca casa com produto errado. */
+  var rawCode=String(code||'').trim();
+  return {name:name,qty:qty,unit:nfceMapUnit(unitRaw),unitRaw:String(unitRaw||'UN').trim().toUpperCase(),unitPrice:unitPrice,price:price,total:round2(total),
+    code:rawCode,barcode:isLikelyEan(rawCode)?normalizeBarcode(rawCode):''};
 }
 function nfceDocText(doc){
   var out=[];
@@ -6731,7 +7553,7 @@ function nfceParseItemsFromRows(doc){
       }
     }
     if(m){
-      var it=nfceItemFromParts(m[1],m[3],m[4],m[5],m[6]||m[7]);
+      var it=nfceItemFromParts(m[1],m[3],m[4],m[5],m[6]||m[7],m[2]);
       if(it)items.push(it);
     }
   }
@@ -6739,10 +7561,10 @@ function nfceParseItemsFromRows(doc){
 }
 function nfceParseItemsFromText(text){
   var items=[];
-  var re=/(?:^|\n)\s*([^\n|]{2,120}?)\s*\(C[oó]digo:\s*[^)]*\)\s*Qtde\.?:?\s*([\d.,]+)\s*UN:?\s*([A-Za-zÀ-ÿ]+)\s*Vl\.?\s*Unit\.?:?\s*([\d.,]+)(?:\s*\|\s*Vl\.?\s*Total\s*:?\s*([\d.,]+))?/gi;
+  var re=/(?:^|\n)\s*([^\n|]{2,120}?)\s*\(C[oó]digo:\s*([^)]*)\)\s*Qtde\.?:?\s*([\d.,]+)\s*UN:?\s*([A-Za-zÀ-ÿ]+)\s*Vl\.?\s*Unit\.?:?\s*([\d.,]+)(?:\s*\|\s*Vl\.?\s*Total\s*:?\s*([\d.,]+))?/gi;
   var m;
   while((m=re.exec(text))!==null){
-    var it=nfceItemFromParts(m[1],m[2],m[3],m[4],m[5]);
+    var it=nfceItemFromParts(m[1],m[3],m[4],m[5],m[6],m[2]);
     if(it)items.push(it);
   }
   return items;
@@ -6764,6 +7586,7 @@ function nfceParseItemsFromGenericTable(doc){
     var cUnit=col(['unidade','un']);
     var cPrice=col(['vl unit','valor unitario','preco unitario','unitario']);
     var cTotal=col(['vl total','valor total','total']);
+    var cCode=col(['ean','codigo de barras','cod barras','gtin']);
     if(cName<0||cQty<0||(cPrice<0&&cTotal<0))continue;
     if(cTotal===cPrice)cTotal=-1;
     var items=[];
@@ -6771,12 +7594,13 @@ function nfceParseItemsFromGenericTable(doc){
       var cells=rows[r].querySelectorAll('td,th');
       if(cells.length<=Math.max(cName,cQty))continue;
       function cellText(idx){return idx>=0&&cells[idx]?String(cells[idx].textContent||'').replace(/\s+/g,' ').trim():'';}
+      var codeMatch=cellText(cName).match(/\(C[oó]digo:\s*([^)]*)\)/i);
       var name=cellText(cName).replace(/\s*\(C[oó]digo:[^)]*\)\s*/i,'');
       var qty=nfceParseNumber(cellText(cQty));
       var price=cPrice>=0?nfceParseNumber(cellText(cPrice)):0;
       var total=cTotal>=0?nfceParseNumber(cellText(cTotal)):null;
       if(total!=null&&price===0&&qty>0)price=total/qty;
-      var it=nfceItemFromParts(name,qty,cellText(cUnit)||'UN',price,total);
+      var it=nfceItemFromParts(name,qty,cellText(cUnit)||'UN',price,total,cCode>=0?cellText(cCode):(codeMatch?codeMatch[1]:''));
       if(it)items.push(it);
     }
     if(items.length)return items;
@@ -7016,14 +7840,38 @@ async function nfceFetchNote(extracted){
 }
 
 /* --- Conferência e confirmação --- */
+function nfceSuggestedPlace(name,match){
+  var lots=stockLotsFor(name);
+  if(lots.length)return lots[lots.length-1].place;
+  var type=match?match.listType:'';
+  if(type==='feira'||type==='frios')return 'geladeira';
+  if(type==='acougue')return 'congelador';
+  if(suggestShelfDays(name,'geladeira')>0&&suggestShelfDays(name,'despensa')===0)return 'geladeira';
+  return 'despensa';
+}
 function nfceBuildReview(note,key,url){
+  var noteDate=note.date||todayISO();
   var items=note.items.map(function(it,idx){
-    var match=nfceMatchItem(it.name);
+    /* Código de barras da nota (quando é EAN de verdade) casa com o
+       produto conhecido antes do casamento por nome abreviado. */
+    var barcode=isLikelyEan(it.barcode||it.code)?normalizeBarcode(it.barcode||it.code):'';
+    var barcodeProduct=barcode?productByBarcode(barcode):null;
+    var match=barcodeProduct
+      ?{name:barcodeProduct.name,listType:barcodeProduct.listType||'mercado',subgroup:barcodeProduct.subgroup||'',source:'codigo-barras',listItemId:null,score:1}
+      :nfceMatchItem(it.name);
+    var name=match?match.name:nfceCleanName(it.name);
+    var place=nfceSuggestedPlace(name,match);
+    var sug=suggestedExpiryFor(name,place,noteDate);
     return {
       idx:idx,selected:true,
-      name:match?match.name:nfceCleanName(it.name),
+      name:name,
       originalName:it.name,qty:it.qty,unit:it.unit,unitRaw:it.unitRaw,
-      price:it.price,total:it.total,match:match
+      price:it.price,total:it.total,match:match,
+      code:it.code||'',barcode:barcode,
+      place:place,expires:sug?sug.date:'',
+      expirySuggested:!!sug,expirySource:sug?sug.source:'',
+      expiryDays:sug?sug.days:0,expiryFromName:sug?sug.fromName:'',
+      expiryEdited:false
     };
   });
   var payments=(note.payments||[]).filter(function(p){return p.method;})
@@ -7068,6 +7916,7 @@ function confirmNfceImport(review){
     if(!String(selected[i].name||'').trim())return {ok:false,error:'Um item está sem nome. Dê um nome a ele ou desmarque.'};
     if(num(selected[i].qty)<=0)return {ok:false,error:'Confira a quantidade de "'+selected[i].name+'".'};
     if(num(selected[i].price)<0)return {ok:false,error:'Confira o preço de "'+selected[i].name+'".'};
+    if(selected[i].expires&&!parseISODate(selected[i].expires))return {ok:false,error:'Confira a validade de "'+selected[i].name+'".'};
   }
   var totals=nfceReviewTotals(review);
   if(totals.toPay<0)return {ok:false,error:'O desconto ficou maior que o total dos itens marcados. Confira o desconto.'};
@@ -7112,6 +7961,22 @@ function confirmNfceImport(review){
   var finalMarket=chosenMarket||noteMarket;
   var marketNamesBefore=JSON.parse(JSON.stringify(db.marketNames||[]));
   if(chosenMarket)rememberMarketName(review.note?review.note.cnpj:'',noteMarket,chosenMarket);
+  /* Evolução etapa 2: local + validade confirmada + código de barras
+     de cada item vão para o lote criado no fechamento; a validade
+     confirmada/ajustada fica lembrada para o produto naquele local.
+     Tudo no mesmo salvamento; se falhar, volta atrás junto. */
+  var expiryMemoryBefore=JSON.parse(JSON.stringify(db.expiryMemory||[]));
+  var lotQueue={};
+  selected.forEach(function(it){
+    var place=STOCK_PLACES[it.place]?it.place:'despensa';
+    var key=normText(it.name);
+    if(!lotQueue[key])lotQueue[key]=[];
+    lotQueue[key].push({place:place,expires:it.expires||'',barcode:isLikelyEan(it.barcode)?it.barcode:''});
+    if(it.expires){
+      var days=daysUntil(it.expires,review.date||todayISO());
+      if(days!=null&&days>=0)rememberExpiryChoice(String(it.name).trim(),place,days);
+    }
+  });
   var r=closePurchase({
     listType:review.listType,onlyItemIds:onlyItemIds,realPrices:realPrices,
     extras:extras,receiptTotal:totals.gross,discount:totals.discount,
@@ -7119,10 +7984,11 @@ function confirmNfceImport(review){
     payments:review.payments.filter(function(p){return num(p.amount)>0;}),
     market:finalMarket,date:review.date,
     source:'nfce',nfceKey:review.key,nfceCnpj:review.note?review.note.cnpj:'',
-    packContents:packContents,notFound:[]
+    packContents:packContents,notFound:[],lotQueue:lotQueue
   });
   if(!r.ok){
     db.marketNames=marketNamesBefore;
+    db.expiryMemory=expiryMemoryBefore;
     snapshots.forEach(function(sn){
       sn.item.qty=sn.qty;sn.item.unit=sn.unit;sn.item.price=sn.price;
       sn.item.state=sn.state;sn.item.checkedAt=sn.checkedAt;
@@ -7202,9 +8068,11 @@ function nfceScannerPlugin(){
   try{return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.BarcodeScanner;}
   catch(e){return null;}
 }
+var scannerMode='';
 async function nfceStopScanner(){
   var P=nfceScannerPlugin();
   nfceScanning=false;
+  scannerMode='';
   document.body.classList.remove('barcode-scanner-active');
   document.documentElement.classList.remove('barcode-scanner-active');
   var ov=$('nfceScannerOverlay');if(ov)ov.classList.remove('open');
@@ -7217,61 +8085,123 @@ async function nfceCancelScan(){
   await nfceStopScanner();
   renderNfceIntro('');
 }
-async function nfceScanQr(){
+function scannerCancelUi(){
+  if(scannerMode==='barcode')cancelBarcodeScan();
+  else nfceCancelScan();
+}
+/* Leitor único (ML Kit embutido) para QR code da nota e código de
+   barras: mesma permissão, mesma tela de leitura, formatos e
+   destino diferentes. Erro nunca finge leitura: volta para a tela
+   de origem com a alternativa manual. */
+async function startCameraScan(opts){
+  opts=opts||{};
   var P=nfceScannerPlugin();
+  var onError=opts.onError||function(){};
   if(!P||!P.startScan){
-    renderNfceIntro('A leitura pela câmera não está disponível neste aparelho. Cole o link do QR code ou digite os 44 números da chave do cupom aqui embaixo.');
+    onError('A leitura pela câmera não está disponível neste aparelho. Use a alternativa manual aqui embaixo.','no-scanner');
     return {ok:false,error:'no-scanner'};
   }
   try{
     if(P.isSupported){
       var sup=await P.isSupported();
       if(sup&&sup.supported===false){
-        renderNfceIntro('Este aparelho não tem câmera para ler o QR code. Cole o link ou digite a chave do cupom aqui embaixo.');
+        onError('Este aparelho não tem câmera para esta leitura. Use a alternativa manual aqui embaixo.','unsupported');
         return {ok:false,error:'unsupported'};
       }
     }
     var perm=null;
     if(P.checkPermissions)perm=await P.checkPermissions();
     if(!perm||perm.camera!=='granted'){
-      showToast('O app precisa da câmera só para ler o QR code do cupom.');
+      showToast('O app precisa da câmera só para '+(opts.purpose||'ler o código')+'.');
       if(P.requestPermissions)perm=await P.requestPermissions();
     }
     if(perm&&perm.camera!=='granted'){
-      renderNfceIntro('Sem permissão da câmera eu não consigo ler o QR code. Você pode liberar a câmera nas configurações do celular (Aplicativos → Minha Despensa → Permissões) ou colar o link / digitar a chave do cupom aqui embaixo.');
+      onError('Sem permissão da câmera eu não consigo ler. Você pode liberar a câmera nas configurações do celular (Aplicativos → Minha Despensa → Permissões) ou usar a alternativa manual aqui embaixo.','permission-denied');
       return {ok:false,error:'permission-denied'};
     }
   }catch(e){
-    renderNfceIntro('Não consegui preparar a câmera. Cole o link do QR code ou digite a chave do cupom aqui embaixo.');
+    onError('Não consegui preparar a câmera. Use a alternativa manual aqui embaixo.','camera-error');
     return {ok:false,error:'camera-error'};
   }
   nfceScanning=true;
+  scannerMode=opts.mode||'';
   document.body.classList.add('barcode-scanner-active');
   document.documentElement.classList.add('barcode-scanner-active');
   var ov=$('nfceScannerOverlay');if(ov)ov.classList.add('open');
+  var ovText=$('scannerOverlayText');
+  if(ovText&&opts.overlayText)ovText.textContent=opts.overlayText;
   try{
     nfceScanListener=await P.addListener('barcodesScanned',async function(event){
       var codes=(event&&event.barcodes)||[];
-      var value=codes.length?(codes[0].rawValue||codes[0].displayValue||''):'';
+      var value=codes.length?(codes[0].rawValue||codes[0].displayValue||''):'' ;
       await nfceStopScanner();
-      if(value)nfceProcessText(String(value));
-      else renderNfceIntro('Não consegui ler esse QR code. Tente de novo, com o cupom bem iluminado e sem dobrar o papel.');
+      if(value&&opts.onValue)opts.onValue(String(value));
+      else if(opts.onEmpty)opts.onEmpty();
     });
     if(P.addListener){
       try{
         await P.addListener('scanError',async function(){
           await nfceStopScanner();
-          renderNfceIntro('A câmera deu um erro durante a leitura. Tente de novo ou cole o link / digite a chave do cupom.');
+          onError('A câmera deu um erro durante a leitura. Tente de novo ou use a alternativa manual aqui embaixo.','camera-error');
         });
       }catch(e){}
     }
-    await P.startScan({formats:['QR_CODE']});
+    await P.startScan({formats:opts.formats||['QR_CODE']});
     return {ok:true,scanning:true};
   }catch(e){
     await nfceStopScanner();
-    renderNfceIntro('Não consegui abrir a câmera. Cole o link do QR code ou digite a chave do cupom aqui embaixo.');
+    onError('Não consegui abrir a câmera. Use a alternativa manual aqui embaixo.','camera-error');
     return {ok:false,error:'camera-error'};
   }
+}
+async function nfceScanQr(){
+  var P=nfceScannerPlugin();
+  if(!P||!P.startScan){
+    renderNfceIntro('A leitura pela câmera não está disponível neste aparelho. Cole o link do QR code ou digite os 44 números da chave do cupom aqui embaixo.');
+    return {ok:false,error:'no-scanner'};
+  }
+  return startCameraScan({
+    mode:'nfce',formats:['QR_CODE'],
+    overlayText:'Aponte a câmera para o QR code do cupom fiscal.',
+    purpose:'ler o QR code do cupom',
+    onValue:function(value){nfceProcessText(value);},
+    onEmpty:function(){renderNfceIntro('Não consegui ler esse QR code. Tente de novo, com o cupom bem iluminado e sem dobrar o papel.');},
+    onError:function(message,code){
+      if(code==='unsupported')renderNfceIntro('Este aparelho não tem câmera para ler o QR code. Cole o link ou digite a chave do cupom aqui embaixo.');
+      else if(code==='permission-denied')renderNfceIntro('Sem permissão da câmera eu não consigo ler o QR code. Você pode liberar a câmera nas configurações do celular (Aplicativos → Minha Despensa → Permissões) ou colar o link / digitar a chave do cupom aqui embaixo.');
+      else renderNfceIntro(message.replace('a alternativa manual aqui embaixo','o link / a chave do cupom aqui embaixo'));
+    }
+  });
+}
+function nfceApplySuggestedExpiryAll(review){
+  review=review||nfceReview;
+  if(!review)return {ok:false,count:0};
+  var count=0;
+  review.items.forEach(function(it){
+    if(!it.selected)return;
+    var sug=suggestedExpiryFor(it.name,it.place||'despensa',review.date||todayISO());
+    if(!sug)return;
+    it.expires=sug.date;it.expirySuggested=true;it.expirySource=sug.source;
+    it.expiryDays=sug.days;it.expiryFromName=sug.fromName;it.expiryEdited=false;
+    count++;
+  });
+  return {ok:true,count:count};
+}
+function nfceApplyPlaceAll(review,place){
+  review=review||nfceReview;
+  if(!review||!STOCK_PLACES[place])return {ok:false,count:0};
+  var count=0;
+  review.items.forEach(function(it){
+    if(!it.selected)return;
+    it.place=place;count++;
+    if(!it.expiryEdited){
+      var sug=suggestedExpiryFor(it.name,place,review.date||todayISO());
+      it.expires=sug?sug.date:'';it.expirySuggested=!!sug;
+      it.expirySource=sug?sug.source:'';it.expiryDays=sug?sug.days:0;
+      it.expiryFromName=sug?sug.fromName:'';
+    }
+  });
+  return {ok:true,count:count};
 }
 function nfceSyncReviewFromDom(){
   if(!nfceReview)return;
@@ -7281,11 +8211,15 @@ function nfceSyncReviewFromDom(){
     var qty=document.querySelector('[data-nfce-qty="'+idx+'"]');
     var unit=document.querySelector('[data-nfce-unit="'+idx+'"]');
     var price=document.querySelector('[data-nfce-price="'+idx+'"]');
+    var place=document.querySelector('[data-nfce-place="'+idx+'"]');
+    var expiry=document.querySelector('[data-nfce-expiry="'+idx+'"]');
     if(chk)it.selected=!!chk.checked;
     if(name)it.name=name.value;
     if(qty)it.qty=num(qty.value);
     if(unit)it.unit=unit.value;
     if(price)it.price=num(price.value);
+    if(place)it.place=place.value;
+    if(expiry)it.expires=expiry.value;
   });
   var type=$('nfceListType');if(type)nfceReview.listType=type.value;
   var market=$('nfceMarket');if(market)nfceReview.market=market.value;
@@ -7316,6 +8250,41 @@ function nfceRemovePayment(idx){
   nfceReview.payments.splice(idx,1);
   renderNfceReview();
 }
+function nfceExpiryEditedUi(idx){
+  nfceSyncReviewFromDom();
+  if(nfceReview&&nfceReview.items[idx]){
+    nfceReview.items[idx].expiryEdited=true;
+    nfceReview.items[idx].expirySuggested=false;
+  }
+  renderNfceReview();
+}
+function nfcePlaceChangedUi(idx){
+  nfceSyncReviewFromDom();
+  if(nfceReview&&nfceReview.items[idx]&&!nfceReview.items[idx].expiryEdited){
+    var it=nfceReview.items[idx];
+    var sug=suggestedExpiryFor(it.name,it.place||'despensa',nfceReview.date||todayISO());
+    it.expires=sug?sug.date:'';it.expirySuggested=!!sug;
+    it.expirySource=sug?sug.source:'';it.expiryDays=sug?sug.days:0;
+    it.expiryFromName=sug?sug.fromName:'';
+  }
+  renderNfceReview();
+}
+function nfceApplySuggestedExpiryAllUi(){
+  nfceSyncReviewFromDom();
+  var r=nfceApplySuggestedExpiryAll(nfceReview);
+  renderNfceReview();
+  showToast(r.count?'Validade sugerida aplicada a '+r.count+' item(ns) marcado(s). Confira antes de confirmar — é sugestão, não veio da nota.'
+    :'Nenhum item marcado tem sugestão de validade.');
+  return r;
+}
+function nfceApplyPlaceAllUi(){
+  nfceSyncReviewFromDom();
+  var sel=$('nfceBulkPlace');
+  var r=nfceApplyPlaceAll(nfceReview,sel?sel.value:'despensa');
+  renderNfceReview();
+  if(r.count)showToast('Local aplicado a '+r.count+' item(ns) marcado(s); a validade sugerida foi recalculada onde você não tinha ajustado.');
+  return r;
+}
 function renderNfceReview(){
   var review=nfceReview;
   var b=$('nfceBody');
@@ -7328,7 +8297,9 @@ function renderNfceReview(){
   var rows=review.items.map(function(it,idx){
     var sub=round2(num(it.qty)*num(it.price));
     var matchTxt='';
-    if(it.match){
+    if(it.match&&it.match.source==='codigo-barras'){
+      matchTxt='<span class="nfce-orig">Na nota: '+esc(it.originalName)+' · código de barras '+esc(it.barcode)+' reconhecido: <b>'+esc(it.match.name)+'</b> do seu histórico</span>';
+    }else if(it.match){
       matchTxt='<span class="nfce-orig">Na nota: '+esc(it.originalName)+' · parece ser <b>'+esc(it.match.name)+'</b> da sua '+(it.match.source==='lista'?'lista do mês':'pré-lista')+'</span>';
     }else if(normText(it.name)!==normText(it.originalName)){
       matchTxt='<span class="nfce-orig">Na nota: '+esc(it.originalName)+'</span>';
@@ -7342,6 +8313,13 @@ function renderNfceReview(){
       +'<input class="mini price" type="number" min="0" step="any" inputmode="decimal" value="'+it.price+'" data-nfce-price="'+idx+'" onchange="nfceReviewChanged(true)" aria-label="Preço por unidade de '+esc(it.name)+'">'
       +'<span class="nfce-total">'+fmtBRL(sub)+'</span>'
       +matchTxt
+      +'<span class="nfce-expiry"><label>Guardar em <select data-nfce-place="'+idx+'" onchange="nfcePlaceChangedUi('+idx+')" aria-label="Local de '+esc(it.name)+'">'+barcodePlaceOptions(it.place||'despensa')+'</select></label>'
+      +'<label>Validade <input type="date" value="'+esc(it.expires||'')+'" data-nfce-expiry="'+idx+'" onchange="nfceExpiryEditedUi('+idx+')" aria-label="Validade de '+esc(it.name)+'"></label>'
+      +'<span class="sub">'+(it.expires
+          ?(it.expirySuggested
+            ?'Validade sugerida ('+esc(expirySuggestionLabel({source:it.expirySource,days:it.expiryDays,fromName:it.expiryFromName}))+') — não veio da nota; confira na embalagem ou ajuste.'
+            :'Validade que você ajustou — o app lembra para este produto neste local.')
+          :'Sem sugestão de validade — se quiser, digite a data da embalagem.')+'</span></span>'
       +'</div>';
   }).join('');
   var payHtml=review.payments.map(function(p,idx){
@@ -7354,10 +8332,13 @@ function renderNfceReview(){
   var payWarn=Math.abs(totals.payDiff)>0.01
     ?'<p class="notice">⚠ O pagamento soma '+fmtBRL(totals.paidSum)+' e o valor a pagar é '+fmtBRL(totals.toPay)+' — ajuste os valores para fechar.</p>':'';
   var noteMarketTxt=review.noteMarket||note.market||'';
-  b.innerHTML='<p class="sub">Confira o que vai entrar no estoque. Desmarque o que não quer guardar, corrija o nome (na nota vem abreviado), a quantidade e o preço. Nada é salvo até você confirmar.</p>'
+  b.innerHTML='<p class="sub">Confira o que vai entrar no estoque. Desmarque o que não quer guardar, corrija o nome (na nota vem abreviado), a quantidade, o preço, o local e a validade. A validade é sugestão do app (não vem da nota) — confira na embalagem. Nada é salvo até você confirmar.</p>'
     +'<p><b>'+esc(noteMarketTxt||'Loja sem nome na nota')+'</b>'
     +(note.cnpj?' · CNPJ '+esc(note.cnpj):'')
     +(dateTxt?' · '+dateTxt:'')+'</p>'
+    +'<div class="formgrid" style="margin-bottom:12px"><div class="field"><label>Local para todos os marcados</label><select id="nfceBulkPlace">'+barcodePlaceOptions('despensa')+'</select></div>'
+    +'<div class="field"><label>&nbsp;</label><button type="button" class="btn secondary" onclick="nfceApplyPlaceAllUi()">Aplicar local aos marcados</button></div>'
+    +'<div class="field"><label>&nbsp;</label><button type="button" class="btn secondary" onclick="nfceApplySuggestedExpiryAllUi()">Usar validade sugerida nos marcados</button></div></div>'
     +rows
     +'<div class="formgrid" style="margin-top:14px">'
     +'<div class="field"><label>Tipo da compra</label><select id="nfceListType" onchange="nfceReviewChanged(false)">'
@@ -7377,7 +8358,7 @@ function renderNfceReview(){
     +(totals.surcharge>0?'<div><div class="sub">Acréscimo</div>'+fmtBRL(totals.surcharge)+'</div>':'')
     +'<div><div class="sub">Valor a pagar</div>'+fmtBRL(totals.toPay)+'</div></div>'
     +payWarn
-    +'<p class="sub">Ao confirmar: os itens marcados entram no estoque, a compra fecha junto (com a data da nota, entrando no orçamento do mês) e os preços vão para a aba Preços.</p>';
+    +'<p class="sub">Ao confirmar: os itens marcados entram no estoque, a compra fecha junto (com a data da nota, entrando no orçamento do mês) e os preços vão para a aba Preços. Cada item entra no local e com a validade que você conferiu, e a validade confirmada fica lembrada para sugerir igual depois.</p>';
 }
 function nfceConfirmUi(){
   nfceSyncReviewFromDom();
@@ -7511,10 +8492,28 @@ function buildNextMonthSuggestion(){
       entry.typicalQty=entry.qty;
     }
   });
+  /* (d) Evolução etapa 2: previsão de consumo — quem acaba em até
+     10 dias pela previsão (histórico suficiente ou ajuste da pessoa)
+     entra na sugestão mesmo sem compra recente. Pouco histórico não
+     inventa sugestão. */
+  forecastUrgentProducts(10).forEach(function(item){
+    var match=nfceMatchItem(item.name);
+    var name=match?match.name:item.name;
+    var prod=productByName(item.name);
+    var entry=ensure(name,match?match.listType:((prod&&prod.listType)?prod.listType:'mercado'),
+      match?(match.subgroup||''):(prod?prod.subgroup:''));
+    if(!entry)return;
+    entry.sources.previsao=true;
+    if(!(entry.qty>0)){
+      entry.unit=item.unit;
+      entry.qty=Math.max(1,round2(item.forecast.dailyQty*14));
+      entry.typicalQty=entry.qty;
+    }
+  });
   var items=[];
   Object.keys(byKey).forEach(function(k){
     var e=byKey[k];
-    if(!e.sources.recente&&!e.sources.regular&&!e.sources.estoque)return;
+    if(!e.sources.recente&&!e.sources.regular&&!e.sources.estoque&&!e.sources.previsao)return;
     var stockQty=stockQtyIn(e.name,e.unit);
     var typical=e.typicalQty>0?e.typicalQty:e.qty;
     var status;
@@ -7526,12 +8525,17 @@ function buildNextMonthSuggestion(){
     var already=(db.lists||[]).some(function(it){
       return it.listType===e.listType&&normText(it.name)===normText(e.name);
     });
+    var forecast=consumptionForecast(e.name);
+    var forecastSoon=forecast.enabled&&forecast.daysLeft!=null&&forecast.daysLeft<=10
+      &&(forecast.reliability==='ok'||forecast.reliability==='ajustada');
     items.push({
       name:e.name,qty:e.qty>0?e.qty:1,unit:e.unit,listType:e.listType,
       subgroup:validSubgroup(e.listType,e.subgroup),
-      selected:!already&&status!=='abastecido',
+      /* Bem abastecido continua desmarcado — salvo se a previsão diz
+         que acaba logo (aí marcar é o certo, com o motivo na tela). */
+      selected:!already&&(status!=='abastecido'||forecastSoon),
       already:already,stockStatus:status,stockQty:stockQty,
-      sources:e.sources,frequency:e.frequency||0
+      sources:e.sources,frequency:e.frequency||0,forecast:forecast
     });
   });
   var rank={acabou:0,acabando:1,tem:2,desconhecido:2,abastecido:3};
@@ -7557,7 +8561,16 @@ function nextMonthReasonText(it){
   }
   if(it.sources.regular)parts.push('você compra todo mês ('+it.frequency+' meses de compra)');
   else if(it.sources.recente)parts.push('nas suas compras recentes');
-  if(it.stockStatus==='abastecido'&&it.stockQty!=null){
+  if(it.forecast&&it.forecast.enabled&&it.forecast.daysLeft!=null
+     &&(it.forecast.reliability==='ok'||it.forecast.reliability==='ajustada')
+     &&it.forecast.daysLeft<=30){
+    parts.push('previsão: dura cerca de '+(Math.round(it.forecast.daysLeft*10)/10).toString().replace('.',',')+' dia(s)');
+  }else if(it.sources.previsao){
+    parts.push('pela previsão de consumo');
+  }
+  if(it.stockStatus==='abastecido'&&it.stockQty!=null&&it.selected){
+    parts.push('ainda tem no estoque ('+fmtQty(it.stockQty,it.unit)+'), mas a previsão diz que acaba logo — marcado');
+  }else if(it.stockStatus==='abastecido'&&it.stockQty!=null){
     parts.push('ainda tem no estoque ('+fmtQty(it.stockQty,it.unit)+') — desmarcado para não comprar dobrado');
   }else if(it.stockStatus==='tem'&&it.stockQty!=null){
     parts.push('ainda tem '+fmtQty(it.stockQty,it.unit)+' no estoque');
@@ -7907,6 +8920,39 @@ window.__md={
   renderNextMonthBody:renderNextMonthBody,nextMonthChanged:nextMonthChanged,
   confirmNextMonthList:confirmNextMonthList,confirmNextMonthListUi:confirmNextMonthListUi,
   get nextMonthReview(){return nextMonthReview;},set nextMonthReview(v){nextMonthReview=v;},
+  /* Evolução etapa 2 — estoque inteligente e consumo */
+  ENTRY_SOURCES:ENTRY_SOURCES,WASTE_REASONS:WASTE_REASONS,
+  entrySourceLabel:entrySourceLabel,wasteReasonLabel:wasteReasonLabel,
+  normalizeProductFields:normalizeProductFields,normalizeBarcode:normalizeBarcode,
+  barcodeCheckDigitValid:barcodeCheckDigitValid,isLikelyEan:isLikelyEan,
+  productByBarcode:productByBarcode,similarProductsForName:similarProductsForName,
+  barcodeLookup:barcodeLookup,saveBarcodeProduct:saveBarcodeProduct,
+  openBarcodeModal:openBarcodeModal,closeBarcodeModal:closeBarcodeModal,
+  renderBarcodeIntro:renderBarcodeIntro,handleBarcodeValue:handleBarcodeValue,
+  barcodeManualSubmit:barcodeManualSubmit,barcodeNameChanged:barcodeNameChanged,
+  barcodeStoreKnownUi:barcodeStoreKnownUi,barcodeSaveNewUi:barcodeSaveNewUi,
+  barcodeLinkSimilarUi:barcodeLinkSimilarUi,barcodeGoToProductUi:barcodeGoToProductUi,
+  scanBarcode:scanBarcode,cancelBarcodeScan:cancelBarcodeScan,
+  startCameraScan:startCameraScan,scannerCancelUi:scannerCancelUi,
+  BARCODE_FORMATS:BARCODE_FORMATS,
+  get barcodeState(){return barcodeState;},set barcodeState(v){barcodeState=v;},
+  get scannerMode(){return scannerMode;},
+  normalizeExpiryMemory:normalizeExpiryMemory,rememberExpiryChoice:rememberExpiryChoice,
+  learnedExpiryDays:learnedExpiryDays,suggestedExpiryFor:suggestedExpiryFor,
+  expirySuggestionLabel:expirySuggestionLabel,
+  consumptionForecast:consumptionForecast,forecastText:forecastText,
+  setForecastSettings:setForecastSettings,forecastUrgentProducts:forecastUrgentProducts,
+  toggleForecastUi:toggleForecastUi,setForecastDailyUi:setForecastDailyUi,
+  quickUseOptions:quickUseOptions,setUseModalQty:setUseModalQty,openUseModalUi:openUseModalUi,
+  wasteSummary:wasteSummary,closeDiscardModal:closeDiscardModal,
+  confirmDiscardModal:confirmDiscardModal,
+  nfceSuggestedPlace:nfceSuggestedPlace,
+  nfceApplySuggestedExpiryAll:nfceApplySuggestedExpiryAll,
+  nfceApplyPlaceAll:nfceApplyPlaceAll,
+  nfceApplySuggestedExpiryAllUi:nfceApplySuggestedExpiryAllUi,
+  nfceApplyPlaceAllUi:nfceApplyPlaceAllUi,
+  nfceExpiryEditedUi:nfceExpiryEditedUi,nfcePlaceChangedUi:nfcePlaceChangedUi,
+  nfceItemFromParts:nfceItemFromParts,nextMonthReasonText:nextMonthReasonText,
   initApp:initApp
 };
 
