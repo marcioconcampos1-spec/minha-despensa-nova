@@ -1,3 +1,55 @@
+# Minha Despensa (novo) — Entrega v2.2.1 (topo de Receitas organizado + rodapé com a organização do Minhas Finanças)
+
+Data: 17/12/2026. Duas alterações pedidas pelo Marcio a partir de prints (tema Feira). Mesma chave `minhaDespensa_v1`, instala por cima da v2.2.0 sem perder dados; nenhum dado, cálculo ou função mudou — só apresentação. Testes automatizados (mock/fixture, **não** no aparelho real): **2.003 checks, 100% verde** (`npm test` exit 0, 27 suítes, incluindo a nova `test/test-v221.js` com 36 checks).
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v30.apk`
+- **Tamanho:** 12.603.575 bytes (~12,0 MB) · **MD5:** `9561e703a8c994e91c146b6f1d4c1470` (conferido igual no Drive)
+- **Versão:** 2.2.1 · **versionCode:** 30 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v29; assinatura v2 conferida com androguard — o `apksigner` do ambiente não roda sem Java, o `aapt` foi usado para o badging), instala por cima da v2.2.0 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1fxulOH98h4IA7Wsclp-VwhZkO5p78Ir2/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50170840055 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v2.2.1`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 30, versionName 2.2.1, label "Minha Despensa"), mesma chave da v29, 6 plugins em `capacitor.plugins.json`, permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `c012f9d3eb9d3bc91e6885fe526a17d8`, com a fileira de chips e a assinatura novas dentro), Client ID do projeto Google próprio presente 1× e igual ao da v29 (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (igual ao da v29), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## O que mudou
+
+### 1) Topo da tela Receitas organizado (ele achou "muito bagunçado")
+Antes empilhava: abas Todas/Dieta/Favoritas, depois "Refeição:" com os chips quebrando em 3 fileiras, depois os botões. Agora são **3 fileiras limpas**:
+- **Abas** Todas/Dieta/Favoritas (com contagens) numa fileira só.
+- **Refeição:** rótulo fixo à esquerda e os chips Todas/☕ Café/🍽️ Almoço/🌙 Janta/🥪 Lanche/🍰 Sobremesa (com contagens) numa **fileira única rolável na horizontal** — deslizar para o lado mostra os que não cabem, sem barra de rolagem feia e sem quebrar em várias linhas. O chip ativo é rolado para a vista automaticamente (ex.: ao filtrar Sobremesa, ela aparece na fileira).
+- **Ações** "＋ Nova receita" e "⬆️ Importar receitas" (secundários, como já eram) numa fileira própria, lado a lado, metade para cada um.
+- Nada escondido em menu, nenhuma função removida, toque de pelo menos 44px, filtro por refeição combinável com as abas e contagens exatamente como antes (checks automatizados cobrem Dieta/Favoritas × refeição).
+- **Telas vizinhas conferidas pelo mesmo empilhamento:** a Lista (6 tipos de compra) e o Preços > Mercado mais barato (6 tipos) quebravam as sub-abas em 2–3 fileiras, e o Estoque tinha os 4 filtros de local na mesma classe — as sub-abas de todas viraram a mesma fileira única rolável, com o item ativo rolado para a vista. Onde já estava limpo (blocos "Montar a lista"/"No mercado" da Lista, busca do Estoque/Preços), nada foi mexido.
+
+### 2) Rodapé com a ORGANIZAÇÃO do Minhas Finanças (correção dele: a cor segue o tema)
+Correção verbatim do Marcio: *"não é a cor que é pra você seguir, é a organização do texto. A cor ela está seguindo o padrão do tema"*. Então **nada de cor fixa/laranja fixo**: o que ficou igual ao Minhas Finanças é a organização/tipografia do texto.
+- Antes, no Despensa, a linha inteira estava em negrito na cor do tema: "**Criado por Márcio ConCampos • 2026**". Agora é como no Minhas Finanças: "Criado por" em texto comum, "**Márcio ConCampos**" em destaque (negrito) e "• 2026" em texto comum. A linha "Seus dados ficam salvos neste aparelho." continua acima, como estava.
+- **Valores lidos do código do Minhas Finanças** (`~/workspace/meu-financeiro-capacitor/www/index.html`, só leitura, nada alterado lá): HTML `Criado por <strong>Márcio ConCampos</strong> • 2026`; `.signature` com `font-size:13px`, `color:var(--muted)`, `padding:20px 12px 28px`, `margin-top:26px`, `border-top:1px solid var(--line)`, texto centralizado; `.signature strong` com `color:var(--accent2)` e o negrito do `<strong>` (peso 700); fonte Inter (body `15px Inter,system-ui,...`). O Despensa já tinha esse mesmo CSS e a mesma fonte — o que estava diferente era só o `<strong>` cobrindo a linha inteira, e foi isso que foi corrigido.
+- **A cor segue o tema atual do Despensa** (sem cor hardcoded na assinatura): texto em `--muted` e nome em `--accent2` do tema — no Padrão o nome sai laranja (`#ffa14d`), no Feira sai no marrom/dourado do Feira (`#8A6100`), no Horta `#FF8A3D` e no Fresco `#C93A26`, como já era.
+- **Outros lugares conferidos:** a assinatura aparece uma vez só no app (rodapé). Relatórios PDF não têm assinatura (só "Minha Despensa • Relatório gerado no aparelho • Página N"), começo guiado e tela de bloqueio também não — nada para uniformizar sem mudar texto, então ficaram como estavam.
+
+## Verificação visual
+
+- Capturas em `capturas-v221/` (Chromium headless via CDP, largura de celular 412px, receitas de exemplo semeadas): `receitas-feira.png` e `receitas-padrao.png` (topo em 3 fileiras, chip Sobremesa ativo visível na fileira rolada, ações lado a lado sem cortar), `rodape-feira.png` e `rodape-padrao.png` (só o nome em negrito; cor do nome mudando com o tema; "Versão 2.2.1 (v30)"), `lista-feira.png` (6 tipos numa fileira rolável). Medido na renderização: os 6 chips e as 3 abas todos na mesma altura (fileira única), botões de ação sem estourar o texto, sem rolagem lateral da página.
+- **Limite honesto:** é renderização em navegador de computador, **não** o aparelho real — fonte de emoji, tamanho de tela e WebView do celular do Marcio podem variar um pouco.
+
+## Limites honestos (v2.2.1)
+
+- **Nada foi testado no aparelho real nesta entrega** — os 2.003 checks são automatizados (jsdom) e as capturas são de navegador de computador. A validação que falta é instalar por cima da v2.2.0 no celular e usar (checklist abaixo).
+- Nas fileiras roláveis, os itens que não cabem ficam para o lado (deslizar): é de propósito, para não empilhar — o item cortado na borda indica que dá para deslizar, e o ativo sempre é trazido para a vista.
+- Só apresentação: dados, receitas, categorias, filtro, contagens e todas as funções continuam exatamente como na v2.2.0.
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da v2.2.0** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.2.1 (v30)".
+2. **Abrir Receitas:** o topo deve estar em 3 fileiras — abas, "Refeição:" com os chips numa fileira só (deslizar para o lado para ver Café→Sobremesa) e os dois botões lado a lado. Tocar em cada chip e ver o filtro; tocar em Sobremesa e conferir que ela fica visível na fileira; combinar com as abas Dieta/Favoritas.
+3. **Rolar até o rodapé e comparar com o Minhas Finanças:** "Criado por" comum, só "**Márcio ConCampos**" em destaque (negrito) e "• 2026" comum — com a cor seguindo o tema que estiver usando (trocar o tema em Ajustes e ver a cor do nome acompanhar).
+4. **Lista e Preços:** os tipos de compra (Mercado/Feira/Farmácia/Açougue/Frios/Limpeza) numa fileira só, deslizando para o lado; tocar em Limpeza e conferir que ela aparece na fileira.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.2.0 (categorias de refeição + receita elaborada)
 
 Data: 17/12/2026. Pedido do Marcio: adicionar categorias tipo café, almoço, sobremesa e janta nas receitas e montar uma estrutura para receber receitas mais elaboradas do ChatGPT seguindo o padrão. Entrou também **lanche** como categoria natural do dia. Mesma chave `minhaDespensa_v1`, instala por cima da v2.1.0 sem perder dados; receita antiga sem categoria continua funcionando e aparece em "Todas". Testes automatizados (mock/fixture, **não** no aparelho real): **1.967 checks, 100% verde** (`npm test` exit 0, incluindo a nova `test/test-v220.js` com 50 checks).
