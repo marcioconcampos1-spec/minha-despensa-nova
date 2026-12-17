@@ -59,7 +59,7 @@ function touch(el, type, x, y) {
     check('rodapé: dados salvos neste aparelho', doc.body.textContent.includes('Seus dados ficam salvos neste aparelho.'));
     check('rodapé: Criado por Márcio ConCampos • 2026', doc.body.textContent.includes('Criado por Márcio ConCampos • 2026'));
     check('logo do cabeçalho é a arte aprovada (img transparente, mesma do launcher)', doc.querySelector('.logo img') !== null && doc.querySelector('.logo img').getAttribute('src') === 'img/app-icon.png' && HTML.includes('carrinho de compras com sacola de papel, cenouras, maçã e pão'));
-    check('marcador de versão 2.2.2', doc.body.textContent.includes('Versão 2.2.2'));
+    check('marcador de versão 2.3.0', doc.body.textContent.includes('Versão 2.3.0'));
     check('nunca referencia a chave do Minhas Finanças', !HTML.includes('meuFinanceiro_v1'));
     check('nunca referencia o pacote antigo', !HTML.includes('com.marcioconcampos.minhadespensa"') && !HTML.includes('minhadespensa"'));
     window.close();

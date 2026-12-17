@@ -250,19 +250,19 @@ const BIBLIOTECA = {
     check('nomes/quantidades/unidades/categorias preservados',
       md.db.preList.length === 169 && antes.includes('"Mandarina",1,"kg","feira"')
       && antes.includes('"Ovos",30,"un","mercado"')
-      && antes.includes('"Creme dental",1,"un","limpeza","higiene"'));
+      && antes.includes('"Creme dental",1,"bisnaga","limpeza","higiene"'));
     window.close();
   }
 
-  console.log('== 7) Versão 2.2.2 / v31 ==');
+  console.log('== 7) Versão 2.3.0 / v32 ==');
   {
-    check('rodapé marca Versão 2.2.2 (v31)', HTML.includes('Versão 2.2.2 (v31)'));
-    check('APP_VERSION 2.2.2', /var APP_VERSION='2\.2\.2'/.test(HTML));
+    check('rodapé marca Versão 2.3.0 (v32)', HTML.includes('Versão 2.3.0 (v32)'));
+    check('APP_VERSION 2.3.0', /var APP_VERSION='2\.3\.0'/.test(HTML));
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    check('package.json versão 2.2.2', pkg.version === '2.2.2');
+    check('package.json versão 2.3.0', pkg.version === '2.3.0');
     const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
-    check('build.gradle versionCode 31', /versionCode 31\b/.test(gradle));
-    check('build.gradle versionName 2.2.2', /versionName "2\.2\.2"/.test(gradle));
+    check('build.gradle versionCode 32', /versionCode 32\b/.test(gradle));
+    check('build.gradle versionName 2.3.0', /versionName "2\.3\.0"/.test(gradle));
   }
 
   console.log('\n' + pass + ' passaram, ' + fail + ' falharam');

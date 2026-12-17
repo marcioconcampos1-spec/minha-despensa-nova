@@ -378,14 +378,14 @@ console.log('== v1.6.0 versão consistente ==');
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-  check('rodapé marca Versão 2.2.2 (v31)', HTML.includes('Versão 2.2.2 (v31)'));
-  check('APP_VERSION 2.2.2', /var APP_VERSION='2\.2\.2'/.test(HTML));
-  check('package.json versão 2.2.2', pkg.version === '2.2.2');
+  check('rodapé marca Versão 2.3.0 (v32)', HTML.includes('Versão 2.3.0 (v32)'));
+  check('APP_VERSION 2.3.0', /var APP_VERSION='2\.3\.0'/.test(HTML));
+  check('package.json versão 2.3.0', pkg.version === '2.3.0');
   check('npm test inclui test-v160.js', pkg.scripts.test.includes('test-v160.js'));
-  check('build.gradle versionCode 31 / versionName 2.2.2',
-    /versionCode 31/.test(gradle) && /versionName "2\.2\.2"/.test(gradle));
-  check('artefato do workflow minha-despensa-nova-v2.2.2',
-    workflow.includes('name: minha-despensa-nova-v2.2.2'));
+  check('build.gradle versionCode 32 / versionName 2.3.0',
+    /versionCode 32/.test(gradle) && /versionName "2\.3\.0"/.test(gradle));
+  check('artefato do workflow minha-despensa-nova-v2.3.0',
+    workflow.includes('name: minha-despensa-nova-v2.3.0'));
 }
 
 console.log('\nv1.6.0: ' + pass + ' passaram, ' + fail + ' falharam.');

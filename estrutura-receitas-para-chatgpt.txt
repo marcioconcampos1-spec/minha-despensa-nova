@@ -1,8 +1,19 @@
-ESTRUTURA DE RECEITAS DO MINHA DESPENSA (v2.2.0)
+ESTRUTURA DE RECEITAS DO MINHA DESPENSA (v2.3.0)
 Para pedir receitas ao ChatGPT já no padrão do app e alimentar o banco de receitas.
-Agora cada receita tem categoria de refeição (café, almoço, janta, lanche ou
-sobremesa) e pode vir mais elaborada: descrição curta, dificuldade, dicas e
+Cada receita tem categoria de refeição (café, almoço, janta, lanche ou
+sobremesa) e pode vir elaborada: descrição curta, dificuldade, dicas e
 observação em cada ingrediente (ex.: "picado", "em cubos").
+
+NOVIDADE DA v2.3.0 — UNIDADES COM NOMES DO COTIDIANO
+Acabaram as duplicidades: é "pacote" (não "pct"), "caixinha" (não "cx") e
+"colher de sopa" (não "colher" sozinha). Entraram as embalagens do dia a
+dia — caixinha, garrafa, sachê, bisnaga, bandeja, cartela, barra, rolo
+(pote já existia) — e as medidas de cozinha: colher de chá, colher de
+sobremesa, colher de sopa, xícara e copo.
+NÃO use "frasco" (use garrafa ou sachê), "vidro" (use pote) nem "envelope"
+(use sachê).
+Receita antiga, com "pct", "cx" ou "colher", continua importando: o app
+traduz sozinho para pacote, caixinha e colher de sopa.
 
 COMO O APP GUARDA UMA RECEITA
 Cada receita tem estes campos:
@@ -27,19 +38,50 @@ Cada receita tem estes campos:
   ser fração com ponto: 0.5), unit e, se quiser, note (observação curta, até
   80 letras: "picado", "em cubos", "em temperatura ambiente")
 
-Todos os campos novos (meal, description, difficulty, tips e o note do
+Todos os campos elaborados (meal, description, difficulty, tips e o note do
 ingrediente) são opcionais: receita antiga, sem eles, continua importando e
 funcionando igual — só fica sem categoria.
 
 UNIDADES ACEITAS (exatamente assim):
-un, kg, g, L, ml, pacote, pct, cx, lata, pote, maço, dúzia, porção, fatia, colher
+un, kg, g, L, ml, pacote, caixinha, garrafa, sachê, bisnaga, bandeja,
+cartela, barra, rolo, lata, pote, maço, dúzia, porção, fatia,
+colher de chá, colher de sobremesa, colher de sopa, xícara, copo
+
+EMBALAGEM DE CADA COISA (o nome que se usa no dia a dia)
+- Garrafa: Azeite, Óleo de soja, Vinagre, Mel, Refrigerante, Água com gás
+  (e molhos líquidos em geral).
+- Caixinha: Leite, Leite condensado, Creme de leite, Suco, Chá.
+- Bisnaga: Ketchup, Mostarda, Maionese.
+- Sachê: Gelatina, Molho de tomate, Fermento e temperos/misturas em pó
+  (Canela, Colorau, Cominho, Orégano, Pimenta-do-reino).
+- Pote: Azeitona, Extrato de tomate, Margarina, Requeijão, Iogurte,
+  Whey protein (geleias e conservas em geral).
+- Pacote: Café, Aveia, Pão, Biscoito, macarrões, farinhas em pacote,
+  Leite em pó, Lentilha, Tapioca (goma) e afins.
+- Barra: Chocolate, Goiabada, Manteiga.
+- Bandeja: Morango. Lata: Ervilha, Milho verde, Atum em lata,
+  Sardinha em lata.
+
+CONTEÚDO DA EMBALAGEM (para a baixa sair certa)
+No app dá para cadastrar quanto vem dentro de cada embalagem — por
+exemplo, garrafa de Azeite de 500 ml, caixinha de Leite de 1 L, sachê de
+Gelatina de 50 g, bisnaga de 200 g (no Estoque, em "Conteúdo da
+embalagem", ou na pré-lista no modo de edição). Com o conteúdo
+cadastrado, a receita pode pedir em medida de cozinha ou em ml/g que o
+app converte e baixa só a fração da embalagem: 1 colher de sopa de
+Azeite (15 ml) baixa 0,03 de uma garrafa de 500 ml.
+Medidas de cozinha valem: colher de chá = 5 ml, colher de sobremesa =
+10 ml, colher de sopa = 15 ml, xícara = 240 ml, copo = 200 ml.
+Sem o conteúdo cadastrado, o app não inventa equivalência: ele avisa que
+falta cadastrar o conteúdo. Por isso, nas receitas, prefira pedir
+líquidos e temperos em colher de sopa/chá, xícara, copo ou ml, e sólidos
+em g/kg — é assim que a conta com o estoque fecha.
 
 REGRA MAIS IMPORTANTE — NOME DO INGREDIENTE
 O app casa o ingrediente com o estoque pelo nome EXATO (ignora acento e maiúscula, mas não aceita plural nem sinônimo: "Tomates" não casa com "Tomate", "Ovo" não casa com "Ovos", "Peito de frango" não casa com "Frango").
-Por isso os ingredientes devem usar os nomes da pré-lista do app (lista completa no texto para o ChatGPT abaixo).
+Por isso os ingredientes devem usar os nomes da pré-lista do app (lista completa, já com a embalagem de cada item, no texto para o ChatGPT abaixo).
 O preparo do ingrediente vai no note, NUNCA no nome: name "Cebola" com note
 "picada" casa com o estoque; name "Cebola picada" não casa.
-Item comprado por unidade (garrafa, pote, pacote) usa a unidade de compra com fração se for pouco: um fio de azeite = 0.03 un. Se pedir em ml e o estoque estiver em un, o app acha que falta tudo.
 
 EXEMPLO DE RECEITA NO PADRÃO
 {
@@ -54,7 +96,7 @@ EXEMPLO DE RECEITA NO PADRÃO
   "noFry": true,
   "freeze": true,
   "favorite": false,
-  "instructions": "1. Tempere o peito de frango com o alho amassado, o limão e o sal. Deixe descansar 10 minutos fora da geladeira.\n2. Aqueça bem uma frigideira antiaderente com um fio de azeite e grelhe o frango 5 a 6 minutos de cada lado, sem mexer, até dourar e cozinhar por dentro.\n3. Retire o frango para um prato e, na mesma frigideira, salteie a abobrinha e a cenoura em cubos por 5 minutos, mexendo de vez em quando, até ficarem macias mas ainda firmes.\n4. Fatie o frango, volte para a frigideira com os legumes, misture por 1 minuto para pegar o sabor e sirva na hora.",
+  "instructions": "1. Tempere o peito de frango com o alho amassado, o limão e o sal. Deixe descansar 10 minutos fora da geladeira.\n2. Aqueça bem uma frigideira antiaderente com o azeite e grelhe o frango 5 a 6 minutos de cada lado, sem mexer, até dourar e cozinhar por dentro.\n3. Retire o frango para um prato e, na mesma frigideira, salteie a abobrinha e a cenoura em cubos por 5 minutos, mexendo de vez em quando, até ficarem macias mas ainda firmes.\n4. Fatie o frango, volte para a frigideira com os legumes, misture por 1 minuto para pegar o sabor e sirva na hora.",
   "tips": "Deixe o frango descansar 5 minutos antes de fatiar para não perder o suco. Se a frigideira não estiver bem quente, o frango solta água e cozinha em vez de dourar. Para marmita, guarde o frango e os legumes juntos e esquente com uma colher de água.",
   "ingredients": [
     { "name": "Peito de frango", "qty": 400, "unit": "g", "note": "em filés de espessura parecida" },
@@ -62,8 +104,8 @@ EXEMPLO DE RECEITA NO PADRÃO
     { "name": "Cenoura", "qty": 200, "unit": "g", "note": "em cubos pequenos" },
     { "name": "Alho", "qty": 2, "unit": "un", "note": "amassado" },
     { "name": "Limão", "qty": 1, "unit": "un", "note": "só o suco" },
-    { "name": "Azeite", "qty": 0.03, "unit": "un", "note": "um fio, para untar a frigideira" },
-    { "name": "Sal", "qty": 5, "unit": "g" }
+    { "name": "Azeite", "qty": 1, "unit": "colher de sopa", "note": "para untar a frigideira" },
+    { "name": "Sal", "qty": 1, "unit": "colher de chá" }
   ]
 }
 
@@ -89,7 +131,8 @@ Você vai gerar receitas para o meu aplicativo Minha Despensa. Responda SOMENTE 
   "instructions": "1. Passo um...\n2. Passo dois...",
   "tips": "Dicas curtas e úteis da receita",
   "ingredients": [
-    { "name": "Peito de frango", "qty": 400, "unit": "g", "note": "em filés" }
+    { "name": "Peito de frango", "qty": 400, "unit": "g", "note": "em filés" },
+    { "name": "Azeite", "qty": 1, "unit": "colher de sopa" }
   ]
 }
 
@@ -100,12 +143,12 @@ Regras obrigatórias:
 4. "servings" = porções que a receita rende; as quantidades dos ingredientes são para esse número de porções. "prepTime" em minutos, contando o preparo todo. "calories" = kcal POR PORÇÃO (estimativa realista, arredondada; se não tiver base, use 0 em vez de inventar número preciso). "diet": true só para receita leve de emagrecimento. "noFry": true se não usa fritura. "freeze": true se dá para congelar como marmita. "favorite": sempre false.
 5. "instructions": texto puro com passos numerados separados por \n, elaborados o bastante para quem nunca fez: ordem certa, tempos, sinais de ponto ("até dourar", "até o garfo entrar fácil") e o que fazer enquanto espera. Sem HTML.
 6. Cada ingrediente tem "name", "qty" (número, ponto decimal, pode ser fração como 0.5), "unit" e, quando ajudar, "note" com o preparo ou observação curta (ex.: "picado", "em cubos", "em temperatura ambiente", "só o suco"). O preparo vai SEMPRE no "note", nunca no nome: name "Cebola" com note "picada", e não name "Cebola picada".
-7. Unidades permitidas, exatamente assim: un, kg, g, L, ml, pacote, pct, cx, lata, pote, maço, dúzia, porção, fatia, colher. Prefira g/kg para sólidos e ml/L para líquidos vendidos a granel. ATENÇÃO: itens comprados por unidade (garrafa, pote, pacote) devem usar a unidade de compra com fração se for pouco: Azeite, Óleo de soja, Vinagre, Leite, Molho de tomate, Extrato de tomate, Creme de leite, Leite condensado, Maionese, Ketchup, Mostarda, Requeijão, Margarina, Manteiga, Iogurte usam "un" (ex.: um fio de azeite = 0.03 un). Pão, Aveia, Café, Farinhas em pacote usam "pct" com fração se for pouco. Não use "colher", "fatia" nem "porção" para ingrediente principal.
-8. Nomes de ingredientes: use EXATAMENTE estes nomes quando o ingrediente for um deles (o app casa pelo nome exato, sem plural nem sinônimo — "Tomates" não casa com "Tomate", "Ovo" não casa com "Ovos"):
-Feira: Aipim, Alface, Alho, Banana, Batata-doce, Batata inglesa, Cenoura, Cebola, Cheiro-verde, Couve, Laranja, Limão, Mandarina, Mamão, Manga, Morango congelado, Pimentão, Tomate, Uva, Abacaxi, Abóbora, Abobrinha, Berinjela, Beterraba, Brócolis, Chuchu, Coentro, Couve-flor, Gengibre, Goiaba, Inhame, Kiwi, Maçã, Melancia, Melão, Morango, Pepino, Pera, Quiabo, Repolho, Salsa, Vagem.
-Açougue: Asinha de frango, Bisteca suína, Camarão, Costela bovina, Coxa e sobrecoxa de frango, Cupim, Linguiça calabresa, Linguiça toscana, Peixe, Peito de frango, Pernil suíno, Picanha, Ponta de agulha, Acém, Alcatra, Contrafilé, Costelinha suína, Fígado, Fraldinha, Frango inteiro, Lombo suíno, Maminha, Músculo, Patinho.
-Frios: Margarina, Queijo, Queijo ralado, Requeijão, Salsicha, Bacon, Iogurte, Manteiga, Mortadela, Mussarela, Presunto, Queijo coalho, Queijo minas, Salame.
-Mercado: Achocolatado, Açúcar, Água com gás, Azeite, Azeitona, Arroz, Aveia, Café, Carvão, Creme de leite, Ervilha, Extrato de tomate, Farinha de mandioca, Farinha de trigo, Feijão, Flocão de milho (cuscuz), Ketchup, Leite condensado, Macarrão para lasanha, Macarrão para sopa, Macarrão tradicional, Maionese, Milho verde, Mostarda, Óleo de soja, Ovos, Pão, Proteína de soja, Sal, Whey protein, Atum em lata, Biscoito, Canela, Chá, Chocolate, Coco ralado, Colorau, Cominho, Farinha de rosca, Fermento, Gelatina, Goiabada, Leite, Leite em pó, Lentilha, Mel, Milho de pipoca, Molho de tomate, Orégano, Pimenta-do-reino, Polvilho, Refrigerante, Sardinha em lata, Suco, Tapioca (goma), Vinagre.
+7. Unidades permitidas, exatamente assim: un, kg, g, L, ml, pacote, caixinha, garrafa, sachê, bisnaga, bandeja, cartela, barra, rolo, lata, pote, maço, dúzia, porção, fatia, colher de chá, colher de sobremesa, colher de sopa, xícara, copo. NUNCA use "pct" (use pacote), "cx" (use caixinha), "colher" sozinha (use colher de sopa, de sobremesa ou de chá), "frasco" (use garrafa ou sachê), "vidro" (use pote) nem "envelope" (use sachê). Prefira g/kg para sólidos e ml/L ou medida de cozinha (colher de chá = 5 ml, colher de sobremesa = 10 ml, colher de sopa = 15 ml, xícara = 240 ml, copo = 200 ml) para líquidos e temperos: ex.: Azeite 1 colher de sopa, Leite 1 xícara, Vinagre 2 colheres de sopa, Sal 1 colher de chá, Açúcar 1 xícara, Farinha de trigo 2 xícaras (ou em g). Quando a receita usar a embalagem inteira ou metade dela, use a embalagem do item com fração: ex.: Creme de leite 1 caixinha, Leite condensado 1 caixinha, Gelatina 1 sachê, Molho de tomate 1 sachê, Chocolate 0.5 barra. Embalagem de cada item: garrafa = Azeite, Óleo de soja, Vinagre, Mel, Refrigerante, Água com gás; caixinha = Leite, Leite condensado, Creme de leite, Suco, Chá; bisnaga = Ketchup, Mostarda, Maionese; sachê = Gelatina, Molho de tomate, Fermento, Canela, Colorau, Cominho, Orégano, Pimenta-do-reino; pote = Azeitona, Extrato de tomate, Margarina, Requeijão, Iogurte; pacote = Café, Aveia, Pão, Biscoito, macarrões; barra = Chocolate, Goiabada, Manteiga; bandeja = Morango; lata = Ervilha, Milho verde, Atum em lata, Sardinha em lata. Não use "fatia" nem "porção" para ingrediente principal.
+8. Nomes de ingredientes: use EXATAMENTE estes nomes quando o ingrediente for um deles (o app casa pelo nome exato, sem plural nem sinônimo — "Tomates" não casa com "Tomate", "Ovo" não casa com "Ovos"). Entre parênteses vai a embalagem/unidade de compra daquele item na pré-lista do app, para você saber como ele é comprado:
+Feira: Aipim (kg), Alface (maço), Alho (un), Banana (kg), Batata-doce (kg), Batata inglesa (kg), Cenoura (kg), Cebola (kg), Cheiro-verde (maço), Couve (kg), Laranja (kg), Limão (kg), Mandarina (kg), Mamão (kg), Manga (kg), Morango congelado (pacote), Pimentão (un), Tomate (kg), Uva (kg), Abacaxi (un), Abóbora (un), Abobrinha (kg), Berinjela (kg), Beterraba (kg), Brócolis (un), Chuchu (kg), Coentro (maço), Couve-flor (un), Gengibre (un), Goiaba (kg), Inhame (kg), Kiwi (kg), Maçã (kg), Melancia (un), Melão (un), Morango (bandeja), Pepino (kg), Pera (kg), Quiabo (kg), Repolho (un), Salsa (maço), Vagem (kg).
+Açougue: Asinha de frango (kg), Bisteca suína (kg), Camarão (kg), Costela bovina (kg), Coxa e sobrecoxa de frango (kg), Cupim (kg), Linguiça calabresa (kg), Linguiça toscana (kg), Peixe (kg), Peito de frango (kg), Pernil suíno (kg), Picanha (kg), Ponta de agulha (kg), Acém (kg), Alcatra (kg), Contrafilé (kg), Costelinha suína (kg), Fígado (kg), Fraldinha (kg), Frango inteiro (un), Lombo suíno (kg), Maminha (kg), Músculo (kg), Patinho (kg).
+Frios: Margarina (pote), Queijo (kg), Queijo ralado (pacote), Requeijão (pote), Salsicha (kg), Bacon (pacote), Iogurte (pote), Manteiga (barra), Mortadela (kg), Mussarela (kg), Presunto (kg), Queijo coalho (pacote), Queijo minas (un), Salame (un).
+Mercado: Achocolatado (pacote), Açúcar (kg), Água com gás (garrafa), Azeite (garrafa), Azeitona (pote), Arroz (kg), Aveia (pacote), Café (pacote), Carvão (pacote), Creme de leite (caixinha), Ervilha (lata), Extrato de tomate (pote), Farinha de mandioca (kg), Farinha de trigo (kg), Feijão (kg), Flocão de milho (cuscuz) (pacote), Ketchup (bisnaga), Leite condensado (caixinha), Macarrão para lasanha (pacote), Macarrão para sopa (pacote), Macarrão tradicional (pacote), Maionese (bisnaga), Milho verde (lata), Mostarda (bisnaga), Óleo de soja (garrafa), Ovos (un), Pão (pacote), Proteína de soja (kg), Sal (kg), Whey protein (pote), Atum em lata (lata), Biscoito (pacote), Canela (sachê), Chá (caixinha), Chocolate (barra), Coco ralado (pacote), Colorau (sachê), Cominho (sachê), Farinha de rosca (pacote), Fermento (sachê), Gelatina (sachê), Goiabada (barra), Leite (caixinha), Leite em pó (pacote), Lentilha (pacote), Mel (garrafa), Milho de pipoca (pacote), Molho de tomate (sachê), Orégano (sachê), Pimenta-do-reino (sachê), Polvilho (pacote), Refrigerante (garrafa), Sardinha em lata (lata), Suco (caixinha), Tapioca (goma) (pacote), Vinagre (garrafa).
 Se um ingrediente não estiver na lista, use um nome simples e genérico no singular (ex.: "Cebola roxa"), sabendo que ele só casa com o estoque se for comprado com esse mesmo nome.
 9. Receitas brasileiras, com ingredientes baratos e fáceis de achar no Nordeste, mas elaboradas: descrição, passos completos, dicas e observação nos ingredientes. Varie: frango, peixe, ovos, legumes, sopas, saladas e marmitas. Café da manhã e lanche devem ser práticos para o dia a dia; sobremesa pode ser simples, sem ingredientes caros. Quando eu pedir dieta, foque em emagrecimento: grelhado/assado/cozido, sem fritura, com calorias por porção estimadas com honestidade.
 10. Não repita receita que você já me mandou nesta conversa.

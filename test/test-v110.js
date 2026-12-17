@@ -61,8 +61,8 @@ function curMonth() {
     check('tipos terminam com limpeza', md.LIST_TYPE_IDS.join(',') === 'mercado,feira,farmacia,acougue,frios,limpeza',
       md.LIST_TYPE_IDS.join(','));
     check('Limpeza tem rótulo e ícone 🧴', md.LIST_TYPES.limpeza.label === 'Limpeza' && md.LIST_TYPES.limpeza.icon === '🧴');
-    check('unidades novas: maço, pct, lata, pote',
-      ['maço', 'pct', 'lata', 'pote'].every((u) => md.UNITS.includes(u)), md.UNITS.join(','));
+    check('unidades: maço, pacote (canônico, sem pct), lata, pote',
+      ['maço', 'pacote', 'lata', 'pote'].every((u) => md.UNITS.includes(u)) && !md.UNITS.includes('pct'), md.UNITS.join(','));
     add(md, 'Arroz', { listType: 'mercado' });
     add(md, 'Detergente', { listType: 'limpeza', subgroup: 'casa', qty: 2, unit: 'un', price: 3 });
     add(md, 'Sabonete', { listType: 'limpeza', subgroup: 'higiene', qty: 4, unit: 'un', price: 2 });
@@ -91,7 +91,7 @@ function curMonth() {
     // Cadastro rápido na Limpeza: subdivisão inferida do catálogo.
     const qr = md.quickAddItems('1 pct papel higiênico\n2 un esponja', 'limpeza', 'mes');
     check('cadastro rápido entra na Limpeza com unidades novas', qr.added.length === 2
-      && qr.added[0].unit === 'pct');
+      && qr.added[0].unit === 'pacote');
     check('papel higiênico cai em Higiene pessoal (catálogo)', qr.added[0].subgroup === 'higiene');
     check('esponja cai em Limpeza da casa (catálogo)', qr.added[1].subgroup === 'casa');
     check('compartilhar Limpeza tem título e os dois grupos',
@@ -171,7 +171,7 @@ function curMonth() {
     md.db.settings.monthlyBudget = 100;
     md.goPage('inicio');
     const txt = window.document.getElementById('main').textContent;
-    check('Início mostra os 6 tipos com nome e valor juntos, Limpeza incluída (v2.2.2)',
+    check('Início mostra os 6 tipos com nome e valor juntos, Limpeza incluída (v2.3.0)',
       ['🛒 Mercado', '🥬 Feira', '💊 Farmácia', '🥩 Açougue', '🧀 Frios', '🧴 LimpezaR$ 14,00']
         .every((t) => txt.includes(t)));
     check('relatório por tipo inclui Limpeza', md.spendingHtml().includes('🧴') && md.spendingHtml().includes('Limpeza'));
@@ -231,7 +231,7 @@ function curMonth() {
     check('quantidades/unidades da lista dele (ovos 30 un, alface 1 maço, ervilha 1 lata, whey 1 pote, morango 1 pct)',
       byName('Ovos').qty === 30 && byName('Ovos').unit === 'un'
       && byName('Alface').unit === 'maço' && byName('Ervilha').unit === 'lata'
-      && byName('Whey protein').unit === 'pote' && byName('Morango congelado').unit === 'pct'
+      && byName('Whey protein').unit === 'pote' && byName('Morango congelado').unit === 'pacote'
       && byName('Papel higiênico').subgroup === 'higiene'
       && byName('Água sanitária').subgroup === 'casa'
       && byName('Flocão de milho (cuscuz)').listType === 'mercado'
@@ -477,8 +477,8 @@ function curMonth() {
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 2.2.2 (v31)', HTML.includes('Versão 2.2.2 (v31)'));
-    check('APP_VERSION 2.2.2', /var APP_VERSION='2\.2\.2'/.test(HTML));
+    check('rodapé marca Versão 2.3.0 (v32)', HTML.includes('Versão 2.3.0 (v32)'));
+    check('APP_VERSION 2.3.0', /var APP_VERSION='2\.3\.0'/.test(HTML));
   }
 
   console.log('');

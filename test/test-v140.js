@@ -119,8 +119,8 @@ async function main() {
     check('dígito verificador errado recusado', !i.ok && i.error === 'bad-digit');
     check('número pt-BR 1.234,56', md.nfceParseNumber('1.234,56') === 1234.56);
     check('número pt-BR 0,79', md.nfceParseNumber('0,79') === 0.79);
-    check('unidade LT vira L, PCT vira pct, DZ vira dúzia',
-      md.nfceMapUnit('LT') === 'L' && md.nfceMapUnit('PCT') === 'pct' && md.nfceMapUnit('DZ') === 'dúzia');
+    check('unidade LT vira L, PCT vira pacote, DZ vira dúzia',
+      md.nfceMapUnit('LT') === 'L' && md.nfceMapUnit('PCT') === 'pacote' && md.nfceMapUnit('DZ') === 'dúzia');
     window.close();
   }
 
@@ -336,10 +336,10 @@ async function main() {
     md.goPage('lista');
     check('sem botão de QR code na tela Lista (v1.4.1)',
       !window.document.getElementById('main').innerHTML.includes('Ler QR code da nota'));
-    check('rodapé marca Versão 2.2.2 (v31)', HTML.includes('Versão 2.2.2 (v31)'));
+    check('rodapé marca Versão 2.3.0 (v32)', HTML.includes('Versão 2.3.0 (v32)'));
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    check('package.json versão 2.2.2 + plugin ML Kit 9.x',
-      pkg.version === '2.2.2' && /^\^9\./.test(pkg.dependencies['@capacitor-mlkit/barcode-scanning'] || ''));
+    check('package.json versão 2.3.0 + plugin ML Kit 9.x',
+      pkg.version === '2.3.0' && /^\^9\./.test(pkg.dependencies['@capacitor-mlkit/barcode-scanning'] || ''));
     check('npm test inclui test-v140.js', (pkg.scripts.test || '').includes('node test/test-v140.js'));
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     check('manifesto com permissão CAMERA e meta-data do ML Kit',

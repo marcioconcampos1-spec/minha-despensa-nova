@@ -319,7 +319,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.2.2 (v31)</p>
+<p class="footer">Minha Despensa • Versão 2.3.0 (v32)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -365,7 +365,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.2.2';
+var APP_VERSION='2.3.0';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -390,7 +390,63 @@ var PAGES=[
 ];
 
 var LIST_TYPE_IDS=['mercado','feira','farmacia','acougue','frios','limpeza'];
-var UNITS=['un','kg','g','L','ml','pacote','pct','cx','lata','pote','maço','dúzia','porção','fatia','colher'];
+/* v2.3.0 — unidades com nomes do cotidiano, sem duplicidade.
+   Canônicos (os únicos que aparecem nos seletores e são gravados):
+   pacote (não "pct"), caixinha (não "cx") e colher de sopa como a
+   colher padrão (não "colher" genérica). Embalagens novas: caixinha,
+   garrafa, sachê, bisnaga, bandeja, cartela, barra, rolo (pote já
+   existia). Medidas culinárias: colher de chá, colher de sobremesa,
+   colher de sopa, xícara, copo. "Frasco", "vidro" e "envelope" NÃO
+   são unidades do app (usar garrafa/sachê, pote e sachê); se vierem
+   de fora (importação/dado antigo), o alias abaixo traduz uma vez
+   para o nome do cotidiano, sem aparecer em seletor nenhum.
+   Dado antigo gravado com pct/cx/colher continua válido: na leitura
+   ele é normalizado para o canônico, sem mudar a quantidade. */
+var UNITS=['un','kg','g','L','ml','pacote','caixinha','garrafa','sachê','bisnaga','bandeja','cartela','barra','rolo','lata','pote','maço','dúzia','porção','fatia','colher de chá','colher de sobremesa','colher de sopa','xícara','copo'];
+var PACKAGE_UNITS=['un','pacote','caixinha','garrafa','sachê','bisnaga','bandeja','cartela','barra','rolo','lata','pote'];
+/* Medidas culinárias em ml (valores padrão de cozinha brasileira):
+   colher de chá 5 ml, de sobremesa 10 ml, de sopa 15 ml,
+   xícara 240 ml, copo (americano) 200 ml. */
+var CULINARY_ML={'colher de chá':5,'colher de sobremesa':10,'colher de sopa':15,'xícara':240,'copo':200};
+var UNIT_ALIASES={
+  'un':'un','und':'un','unid':'un','unidade':'un','unidades':'un','peca':'un','pecas':'un',
+  'kg':'kg','kgs':'kg','quilo':'kg','quilos':'kg',
+  'g':'g','gr':'g','grama':'g','gramas':'g',
+  'l':'L','lt':'L','lts':'L','litro':'L','litros':'L',
+  'ml':'ml','mililitro':'ml','mililitros':'ml',
+  'pacote':'pacote','pacotes':'pacote','pct':'pacote','pcts':'pacote',
+  'caixinha':'caixinha','caixinhas':'caixinha','cx':'caixinha','caixa':'caixinha','caixas':'caixinha',
+  'garrafa':'garrafa','garrafas':'garrafa','frasco':'garrafa','frascos':'garrafa',
+  'sache':'sachê','saches':'sachê','envelope':'sachê','envelopes':'sachê',
+  'bisnaga':'bisnaga','bisnagas':'bisnaga',
+  'bandeja':'bandeja','bandejas':'bandeja',
+  'cartela':'cartela','cartelas':'cartela',
+  'barra':'barra','barras':'barra',
+  'rolo':'rolo','rolos':'rolo',
+  'lata':'lata','latas':'lata',
+  'pote':'pote','potes':'pote','vidro':'pote','vidros':'pote',
+  'maco':'maço','macos':'maço',
+  'duzia':'dúzia','duzias':'dúzia','dz':'dúzia',
+  'porcao':'porção','porcoes':'porção',
+  'fatia':'fatia','fatias':'fatia',
+  'colher':'colher de sopa','colheres':'colher de sopa',
+  'colher de sopa':'colher de sopa','colheres de sopa':'colher de sopa','colher sopa':'colher de sopa',
+  'colher de cha':'colher de chá','colheres de cha':'colher de chá','colher cha':'colher de chá',
+  'colher de sobremesa':'colher de sobremesa','colheres de sobremesa':'colher de sobremesa','colher sobremesa':'colher de sobremesa',
+  'xicara':'xícara','xicaras':'xícara',
+  'copo':'copo','copos':'copo'
+};
+/* Nome canônico da unidade; aceita o nome antigo/abreviado/plural e
+   devolve sempre um nome só. Desconhecido/vazio devolve o fallback
+   (padrão 'un'; fallback '' mantém vazio, p.ex. conteúdo opcional). */
+function normalizeUnit(v,fallback){
+  if(v!=null&&UNITS.indexOf(v)>=0)return v;
+  var key=normText(v);
+  if(key&&UNIT_ALIASES[key])return UNIT_ALIASES[key];
+  return fallback===undefined?'un':fallback;
+}
+function isPackageUnit(u){return PACKAGE_UNITS.indexOf(normalizeUnit(u,''))>=0;}
+function isCulinaryUnit(u){return Object.prototype.hasOwnProperty.call(CULINARY_ML,normalizeUnit(u,''));}
 /* v2.2.0 — categorias de refeição e dificuldade das receitas.
    Ficam AQUI, antes da carga dos dados: normalize() roda na abertura
    (db=loadData()) e normalizeRecipe valida meal/difficulty salvos.
@@ -530,12 +586,12 @@ function priorityLabel(id){
    preListRepairV111); depois disso, apagar tudo no modo de edição
    deixa a pré-lista vazia de verdade (não semeia de novo). */
 var PRELIST_SEED={
-  feira:[['Aipim',1,'kg'],['Alface',1,'maço'],['Alho',1,'un'],['Banana',1,'kg'],['Batata-doce',1,'kg'],['Batata inglesa',1,'kg'],['Cenoura',1,'kg'],['Cebola',1,'kg'],['Cheiro-verde',1,'maço'],['Couve',1,'kg'],['Laranja',1,'kg'],['Limão',1,'kg'],['Mandarina',1,'kg'],['Mamão',1,'kg'],['Manga',1,'kg'],['Morango congelado',1,'pct'],['Pimentão',1,'un'],['Tomate',1,'kg'],['Uva',1,'kg']],
+  feira:[['Aipim',1,'kg'],['Alface',1,'maço'],['Alho',1,'un'],['Banana',1,'kg'],['Batata-doce',1,'kg'],['Batata inglesa',1,'kg'],['Cenoura',1,'kg'],['Cebola',1,'kg'],['Cheiro-verde',1,'maço'],['Couve',1,'kg'],['Laranja',1,'kg'],['Limão',1,'kg'],['Mandarina',1,'kg'],['Mamão',1,'kg'],['Manga',1,'kg'],['Morango congelado',1,'pacote'],['Pimentão',1,'un'],['Tomate',1,'kg'],['Uva',1,'kg']],
   acougue:[['Asinha de frango',1,'kg'],['Bisteca suína',1,'kg'],['Camarão',1,'kg'],['Costela bovina',1,'kg'],['Coxa e sobrecoxa de frango',1,'kg'],['Cupim',1,'kg'],['Linguiça calabresa',1,'kg'],['Linguiça toscana',1,'kg'],['Peixe',1,'kg'],['Peito de frango',1,'kg'],['Pernil suíno',1,'kg'],['Picanha',1,'kg'],['Ponta de agulha',1,'kg']],
-  frios:[['Margarina',1,'un'],['Queijo',1,'kg'],['Queijo ralado',1,'pct'],['Requeijão',1,'un'],['Salsicha',1,'kg']],
-  mercado:[['Achocolatado',1,'pct'],['Açúcar',1,'kg'],['Água com gás',1,'un'],['Azeite',1,'un'],['Azeitona',1,'un'],['Arroz',1,'kg'],['Aveia',1,'pct'],['Café',1,'pct'],['Carvão',1,'pct'],['Creme de leite',1,'un'],['Ervilha',1,'lata'],['Extrato de tomate',1,'un'],['Farinha de mandioca',1,'kg'],['Farinha de trigo',1,'kg'],['Feijão',1,'kg'],['Flocão de milho (cuscuz)',1,'pct'],['Ketchup',1,'un'],['Leite condensado',1,'un'],['Macarrão para lasanha',1,'pct'],['Macarrão para sopa',1,'pct'],['Macarrão tradicional',1,'pct'],['Maionese',1,'un'],['Milho verde',1,'lata'],['Mostarda',1,'un'],['Óleo de soja',1,'un'],['Ovos',30,'un'],['Pão',1,'pct'],['Proteína de soja',1,'kg'],['Sal',1,'kg'],['Whey protein',1,'pote']],
-  limpeza_casa:[['Álcool',1,'un'],['Amaciante',1,'un'],['Água sanitária',1,'un'],['Desinfetante',1,'un'],['Detergente',1,'un'],['Esponja',1,'un'],['Pano de chão',1,'un'],['Sabão em barra',1,'pct'],['Sabão em pó',1,'pct'],['Vassoura',1,'un']],
-  limpeza_higiene:[['Creme dental',1,'un'],['Papel higiênico',1,'pct'],['Sabonete',1,'un'],['Shampoo',1,'un']]
+  frios:[['Margarina',1,'pote'],['Queijo',1,'kg'],['Queijo ralado',1,'pacote'],['Requeijão',1,'pote'],['Salsicha',1,'kg']],
+  mercado:[['Achocolatado',1,'pacote'],['Açúcar',1,'kg'],['Água com gás',1,'garrafa'],['Azeite',1,'garrafa'],['Azeitona',1,'pote'],['Arroz',1,'kg'],['Aveia',1,'pacote'],['Café',1,'pacote'],['Carvão',1,'pacote'],['Creme de leite',1,'caixinha'],['Ervilha',1,'lata'],['Extrato de tomate',1,'pote'],['Farinha de mandioca',1,'kg'],['Farinha de trigo',1,'kg'],['Feijão',1,'kg'],['Flocão de milho (cuscuz)',1,'pacote'],['Ketchup',1,'bisnaga'],['Leite condensado',1,'caixinha'],['Macarrão para lasanha',1,'pacote'],['Macarrão para sopa',1,'pacote'],['Macarrão tradicional',1,'pacote'],['Maionese',1,'bisnaga'],['Milho verde',1,'lata'],['Mostarda',1,'bisnaga'],['Óleo de soja',1,'garrafa'],['Ovos',30,'un'],['Pão',1,'pacote'],['Proteína de soja',1,'kg'],['Sal',1,'kg'],['Whey protein',1,'pote']],
+  limpeza_casa:[['Álcool',1,'garrafa'],['Amaciante',1,'garrafa'],['Água sanitária',1,'garrafa'],['Desinfetante',1,'garrafa'],['Detergente',1,'garrafa'],['Esponja',1,'un'],['Pano de chão',1,'un'],['Sabão em barra',1,'barra'],['Sabão em pó',1,'caixinha'],['Vassoura',1,'un']],
+  limpeza_higiene:[['Creme dental',1,'bisnaga'],['Papel higiênico',1,'pacote'],['Sabonete',1,'barra'],['Shampoo',1,'garrafa']]
 };
 /* v1.3.0 — EXPANSÃO da pré-lista (permissão expressa de Marcio:
    "você pode adicionar outras frutas. aumente essa lista. Como coentro,
@@ -548,13 +604,13 @@ var PRELIST_SEED={
    roda uma vez; depois exclusões explícitas são respeitadas). Os 81
    originais (PRELIST_SEED) ficam intactos. */
 var PRELIST_EXPANSION={
-  feira:[['Abacaxi',1,'un'],['Abóbora',1,'un'],['Abobrinha',1,'kg'],['Berinjela',1,'kg'],['Beterraba',1,'kg'],['Brócolis',1,'un'],['Chuchu',1,'kg'],['Coentro',1,'maço'],['Couve-flor',1,'un'],['Gengibre',1,'un'],['Goiaba',1,'kg'],['Inhame',1,'kg'],['Kiwi',1,'kg'],['Maçã',1,'kg'],['Melancia',1,'un'],['Melão',1,'un'],['Morango',1,'pct'],['Pepino',1,'kg'],['Pera',1,'kg'],['Quiabo',1,'kg'],['Repolho',1,'un'],['Salsa',1,'maço'],['Vagem',1,'kg']],
+  feira:[['Abacaxi',1,'un'],['Abóbora',1,'un'],['Abobrinha',1,'kg'],['Berinjela',1,'kg'],['Beterraba',1,'kg'],['Brócolis',1,'un'],['Chuchu',1,'kg'],['Coentro',1,'maço'],['Couve-flor',1,'un'],['Gengibre',1,'un'],['Goiaba',1,'kg'],['Inhame',1,'kg'],['Kiwi',1,'kg'],['Maçã',1,'kg'],['Melancia',1,'un'],['Melão',1,'un'],['Morango',1,'bandeja'],['Pepino',1,'kg'],['Pera',1,'kg'],['Quiabo',1,'kg'],['Repolho',1,'un'],['Salsa',1,'maço'],['Vagem',1,'kg']],
   acougue:[['Acém',1,'kg'],['Alcatra',1,'kg'],['Contrafilé',1,'kg'],['Costelinha suína',1,'kg'],['Fígado',1,'kg'],['Fraldinha',1,'kg'],['Frango inteiro',1,'un'],['Lombo suíno',1,'kg'],['Maminha',1,'kg'],['Músculo',1,'kg'],['Patinho',1,'kg']],
-  frios:[['Bacon',1,'pct'],['Iogurte',1,'un'],['Manteiga',1,'un'],['Mortadela',1,'kg'],['Mussarela',1,'kg'],['Presunto',1,'kg'],['Queijo coalho',1,'pct'],['Queijo minas',1,'un'],['Salame',1,'un']],
-  mercado:[['Atum em lata',1,'lata'],['Biscoito',1,'pct'],['Canela',1,'pct'],['Chá',1,'cx'],['Chocolate',1,'un'],['Coco ralado',1,'pct'],['Colorau',1,'pct'],['Cominho',1,'pct'],['Farinha de rosca',1,'pct'],['Fermento',1,'un'],['Gelatina',1,'un'],['Goiabada',1,'un'],['Leite',1,'un'],['Leite em pó',1,'pct'],['Lentilha',1,'pct'],['Mel',1,'un'],['Milho de pipoca',1,'pct'],['Molho de tomate',1,'un'],['Orégano',1,'pct'],['Pimenta-do-reino',1,'pct'],['Polvilho',1,'pct'],['Refrigerante',1,'un'],['Sardinha em lata',1,'lata'],['Suco',1,'un'],['Tapioca (goma)',1,'pct'],['Vinagre',1,'un']],
-  farmacia:[['Curativo adesivo',1,'cx'],['Gaze',1,'pct']],
-  limpeza_casa:[['Desengordurante',1,'un'],['Flanela',1,'un'],['Inseticida',1,'un'],['Limpa-vidros',1,'un'],['Palha de aço',1,'pct'],['Papel toalha',1,'pct'],['Saco de lixo',1,'pct']],
-  limpeza_higiene:[['Absorvente',1,'pct'],['Algodão',1,'pct'],['Condicionador',1,'un'],['Cotonete',1,'cx'],['Desodorante',1,'un'],['Escova de dentes',1,'un'],['Fio dental',1,'un'],['Hidratante',1,'un'],['Lenço umedecido',1,'pct'],['Protetor solar',1,'un']]
+  frios:[['Bacon',1,'pacote'],['Iogurte',1,'pote'],['Manteiga',1,'barra'],['Mortadela',1,'kg'],['Mussarela',1,'kg'],['Presunto',1,'kg'],['Queijo coalho',1,'pacote'],['Queijo minas',1,'un'],['Salame',1,'un']],
+  mercado:[['Atum em lata',1,'lata'],['Biscoito',1,'pacote'],['Canela',1,'sachê'],['Chá',1,'caixinha'],['Chocolate',1,'barra'],['Coco ralado',1,'pacote'],['Colorau',1,'sachê'],['Cominho',1,'sachê'],['Farinha de rosca',1,'pacote'],['Fermento',1,'sachê'],['Gelatina',1,'sachê'],['Goiabada',1,'barra'],['Leite',1,'caixinha'],['Leite em pó',1,'pacote'],['Lentilha',1,'pacote'],['Mel',1,'garrafa'],['Milho de pipoca',1,'pacote'],['Molho de tomate',1,'sachê'],['Orégano',1,'sachê'],['Pimenta-do-reino',1,'sachê'],['Polvilho',1,'pacote'],['Refrigerante',1,'garrafa'],['Sardinha em lata',1,'lata'],['Suco',1,'caixinha'],['Tapioca (goma)',1,'pacote'],['Vinagre',1,'garrafa']],
+  farmacia:[['Curativo adesivo',1,'caixinha'],['Gaze',1,'pacote']],
+  limpeza_casa:[['Desengordurante',1,'garrafa'],['Flanela',1,'un'],['Inseticida',1,'lata'],['Limpa-vidros',1,'garrafa'],['Palha de aço',1,'pacote'],['Papel toalha',1,'rolo'],['Saco de lixo',1,'rolo']],
+  limpeza_higiene:[['Absorvente',1,'pacote'],['Algodão',1,'pacote'],['Condicionador',1,'garrafa'],['Cotonete',1,'caixinha'],['Desodorante',1,'lata'],['Escova de dentes',1,'un'],['Fio dental',1,'un'],['Hidratante',1,'pote'],['Lenço umedecido',1,'pacote'],['Protetor solar',1,'bisnaga']]
 };
 function preListSeedItems(seed){
   var out=[];
@@ -562,7 +618,8 @@ function preListSeedItems(seed){
     (rows||[]).forEach(function(r){
       out.push({
         id:'pre-'+listType+(subgroup?'-'+subgroup:'')+'-'+normText(r[0]).replace(/\s+/g,'-'),
-        name:r[0],qty:r[1],unit:r[2],listType:listType,subgroup:subgroup||'',
+        name:r[0],qty:r[1],unit:normalizeUnit(r[2]),listType:listType,subgroup:subgroup||'',
+        contentQty:(r[3]&&num(r[3][0])>0)?num(r[3][0]):'',contentUnit:(r[3]&&num(r[3][0])>0)?normalizeUnit(r[3][1],''):'',
         priority:'necessario',
         updatedAt:todayISO()
       });
@@ -590,7 +647,13 @@ function normalizePreListItem(it){
   if(LIST_TYPE_IDS.indexOf(it.listType)<0)it.listType='mercado';
   it.subgroup=validSubgroup(it.listType,it.subgroup);
   it.qty=num(it.qty)>0?num(it.qty):1;
-  if(UNITS.indexOf(it.unit)<0)it.unit='un';
+  it.unit=normalizeUnit(it.unit);
+  /* v2.3.0: conteúdo da embalagem opcional do item da pré-lista
+     (ex.: garrafa de azeite de 500 ml). Sem conteúdo, fica vazio —
+     o app não inventa equivalência. */
+  it.contentQty=(it.contentQty==null||it.contentQty===''||num(it.contentQty)<=0)?'':num(it.contentQty);
+  it.contentUnit=it.contentQty?normalizeUnit(it.contentUnit,''):'';
+  if(!it.contentUnit)it.contentQty='';
   it.priority=validPriority(it.priority);
   if(!it.updatedAt)it.updatedAt=todayISO();
   return it;
@@ -638,6 +701,75 @@ function expandPreListV130(d){
   d.preListExpansionV130=true;
   return d;
 }
+/* v2.3.0 — UNIDADES DO COTIDIANO NA PRÉ-LISTA (migração única).
+   Item do catálogo que ainda está na unidade antiga da semente
+   (ex.: Azeite em "un", Café em "pct", Chá em "cx") recebe a
+   embalagem do cotidiano. Regra de respeito às customizações:
+   só troca quando a unidade atual é exatamente a antiga da
+   semente (ou o alias dela); se ele ajustou a unidade para outra
+   coisa, fica como ele deixou. Quantidade nunca muda, item
+   apagado não volta e nada duplica. O produto cadastrado com a
+   unidade antiga também acompanha (para o total do estoque falar
+   "garrafa"); lote antigo no estoque NÃO é reescrito — ele
+   continua casando por conversão 1 para 1 com a embalagem nova. */
+var PRELIST_UNIT_UPDATES_V230={
+  'feira|morango congelado':['pct','pacote'],'feira|morango':['pct','bandeja'],
+  'frios|margarina':['un','pote'],'frios|queijo ralado':['pct','pacote'],
+  'frios|requeijao':['un','pote'],'frios|bacon':['pct','pacote'],
+  'frios|iogurte':['un','pote'],'frios|manteiga':['un','barra'],
+  'frios|queijo coalho':['pct','pacote'],
+  'mercado|achocolatado':['pct','pacote'],'mercado|agua com gas':['un','garrafa'],
+  'mercado|azeite':['un','garrafa'],'mercado|azeitona':['un','pote'],
+  'mercado|aveia':['pct','pacote'],'mercado|cafe':['pct','pacote'],
+  'mercado|carvao':['pct','pacote'],'mercado|creme de leite':['un','caixinha'],
+  'mercado|extrato de tomate':['un','pote'],'mercado|flocao de milho cuscuz':['pct','pacote'],
+  'mercado|ketchup':['un','bisnaga'],'mercado|leite condensado':['un','caixinha'],
+  'mercado|macarrao para lasanha':['pct','pacote'],'mercado|macarrao para sopa':['pct','pacote'],
+  'mercado|macarrao tradicional':['pct','pacote'],'mercado|maionese':['un','bisnaga'],
+  'mercado|mostarda':['un','bisnaga'],'mercado|oleo de soja':['un','garrafa'],
+  'mercado|pao':['pct','pacote'],'mercado|biscoito':['pct','pacote'],
+  'mercado|canela':['pct','sachê'],'mercado|cha':['cx','caixinha'],
+  'mercado|chocolate':['un','barra'],'mercado|coco ralado':['pct','pacote'],
+  'mercado|colorau':['pct','sachê'],'mercado|cominho':['pct','sachê'],
+  'mercado|farinha de rosca':['pct','pacote'],'mercado|fermento':['un','sachê'],
+  'mercado|gelatina':['un','sachê'],'mercado|goiabada':['un','barra'],
+  'mercado|leite':['un','caixinha'],'mercado|leite em po':['pct','pacote'],
+  'mercado|lentilha':['pct','pacote'],'mercado|mel':['un','garrafa'],
+  'mercado|milho de pipoca':['pct','pacote'],'mercado|molho de tomate':['un','sachê'],
+  'mercado|oregano':['pct','sachê'],'mercado|pimenta do reino':['pct','sachê'],
+  'mercado|polvilho':['pct','pacote'],'mercado|refrigerante':['un','garrafa'],
+  'mercado|suco':['un','caixinha'],'mercado|tapioca goma':['pct','pacote'],
+  'mercado|vinagre':['un','garrafa'],
+  'farmacia|curativo adesivo':['cx','caixinha'],'farmacia|gaze':['pct','pacote'],
+  'limpeza|alcool':['un','garrafa'],'limpeza|amaciante':['un','garrafa'],
+  'limpeza|agua sanitaria':['un','garrafa'],'limpeza|desinfetante':['un','garrafa'],
+  'limpeza|detergente':['un','garrafa'],'limpeza|sabao em barra':['pct','barra'],
+  'limpeza|sabao em po':['pct','caixinha'],'limpeza|creme dental':['un','bisnaga'],
+  'limpeza|papel higienico':['pct','pacote'],'limpeza|sabonete':['un','barra'],
+  'limpeza|shampoo':['un','garrafa'],'limpeza|desengordurante':['un','garrafa'],
+  'limpeza|inseticida':['un','lata'],'limpeza|limpa vidros':['un','garrafa'],
+  'limpeza|palha de aco':['pct','pacote'],'limpeza|papel toalha':['pct','rolo'],
+  'limpeza|saco de lixo':['pct','rolo'],'limpeza|absorvente':['pct','pacote'],
+  'limpeza|algodao':['pct','pacote'],'limpeza|condicionador':['un','garrafa'],
+  'limpeza|cotonete':['cx','caixinha'],'limpeza|desodorante':['un','lata'],
+  'limpeza|hidratante':['un','pote'],'limpeza|lenco umedecido':['pct','pacote'],
+  'limpeza|protetor solar':['un','bisnaga']
+};
+function migratePreListUnitsV230(d){
+  (d.preList||[]).forEach(function(it){
+    var upd=PRELIST_UNIT_UPDATES_V230[it.listType+'|'+normText(it.name)];
+    if(upd&&normalizeUnit(it.unit)===normalizeUnit(upd[0]))it.unit=upd[1];
+  });
+  (d.products||[]).forEach(function(prod){
+    if(!prod||!prod.name)return;
+    Object.keys(PRELIST_UNIT_UPDATES_V230).forEach(function(key){
+      var upd=PRELIST_UNIT_UPDATES_V230[key];
+      if(key.split('|')[1]===normText(prod.name)&&normalizeUnit(prod.unit)===normalizeUnit(upd[0]))prod.unit=upd[1];
+    });
+  });
+  d.preListUnitsV230=true;
+  return d;
+}
 
 function defaults(){
   return {
@@ -655,6 +787,9 @@ function defaults(){
        para a expansão (defaultPreList já traz os itens novos). */
     preListRepairV111:true,
     preListExpansionV130:true,
+    /* v2.3.0: instalação nova já nasce com as embalagens do
+       cotidiano — a migração única não precisa rodar. */
+    preListUnitsV230:true,
     /* v1.4.0: chaves de acesso das notas (NFC-e) já importadas,
        para a mesma nota não entrar duas vezes. Vai no backup. */
     importedNfceKeys:[],
@@ -687,6 +822,9 @@ function normalize(d){
      sem duplicar e preservando o que ele já tinha (ver
      expandPreListV130). */
   if(d.preListExpansionV130!==true)expandPreListV130(d);
+  /* v2.3.0: embalagens do cotidiano na pré-lista (uma vez só,
+     respeitando unidade ajustada por ele — ver migratePreListUnitsV230). */
+  if(d.preListUnitsV230!==true)migratePreListUnitsV230(d);
   if(Array.isArray(d.lists))d.lists=d.lists.map(normalizeListItem).filter(function(x){return !!x;});
   if(Array.isArray(d.stockLots))d.stockLots=d.stockLots.map(normalizeStockLot).filter(function(x){return !!x;});
   if(Array.isArray(d.movements))d.movements=d.movements.map(normalizeMovement).filter(function(x){return !!x;});
@@ -720,7 +858,7 @@ function normalize(d){
     if(!p||typeof p!=='object')return;
     if(!p.id)p.id=uid();
     p.name=String(p.name||'').trim();
-    if(!p.unit)p.unit='un';
+    p.unit=normalizeUnit(p.unit);
     if(p.ceiling==null)p.ceiling='';
     if(p.qtyPerPerson==null)p.qtyPerPerson='';
     if(!p.corridor)p.corridor='';
@@ -1238,6 +1376,8 @@ function defaultPackFor(it){
   var u=it.unit||'un';
   if(u==='g'||u==='kg'||u==='ml'||u==='L'||u==='un')return {qty:1,unit:u};
   if(u==='dúzia')return {qty:12,unit:'un'};
+  var known=contentOf(it.name,null);
+  if(known)return {qty:known.qty,unit:known.unit};
   return {qty:'',unit:'g'};
 }
 function checkoutPackChanged(id){
@@ -1638,7 +1778,7 @@ function normalizeProductFields(p){
   if(!p||typeof p!=='object')return p;
   p.brand=String(p.brand||'').trim();
   p.packQty=(p.packQty==null||p.packQty===''||num(p.packQty)<=0)?'':num(p.packQty);
-  p.packUnit=UNITS.indexOf(p.packUnit)>=0?p.packUnit:'';
+  p.packUnit=normalizeUnit(p.packUnit,'');
   if(!p.packQty)p.packUnit='';
   p.listType=LIST_TYPE_IDS.indexOf(p.listType)>=0?p.listType:'';
   var seen={},codes=[];
@@ -1664,9 +1804,9 @@ function upsertProduct(fields){
   if(!fields||!normText(fields.name))return null;
   var p=productByName(fields.name);
   if(!p){
-    p={id:uid(),name:String(fields.name).trim(),unit:fields.unit||'un',category:fields.category||'',corridor:fields.corridor||'',subgroup:(fields.subgroup==='casa'||fields.subgroup==='higiene')?fields.subgroup:'',ceiling:(fields.ceiling==null?'':num(fields.ceiling)),qtyPerPerson:(fields.qtyPerPerson==null?'':num(fields.qtyPerPerson)),minStock:(fields.minStock==null||fields.minStock===''?'':num(fields.minStock)),reorder:false,updatedAt:todayISO(),
+    p={id:uid(),name:String(fields.name).trim(),unit:normalizeUnit(fields.unit),category:fields.category||'',corridor:fields.corridor||'',subgroup:(fields.subgroup==='casa'||fields.subgroup==='higiene')?fields.subgroup:'',ceiling:(fields.ceiling==null?'':num(fields.ceiling)),qtyPerPerson:(fields.qtyPerPerson==null?'':num(fields.qtyPerPerson)),minStock:(fields.minStock==null||fields.minStock===''?'':num(fields.minStock)),reorder:false,updatedAt:todayISO(),
       brand:String(fields.brand||'').trim(),packQty:(fields.packQty==null||fields.packQty===''||num(fields.packQty)<=0)?'':num(fields.packQty),
-      packUnit:UNITS.indexOf(fields.packUnit)>=0?fields.packUnit:'',listType:LIST_TYPE_IDS.indexOf(fields.listType)>=0?fields.listType:'',
+      packUnit:normalizeUnit(fields.packUnit,''),listType:LIST_TYPE_IDS.indexOf(fields.listType)>=0?fields.listType:'',
       barcodes:[],priority:validPriority(fields.priority),forecastEnabled:fields.forecastEnabled!==false,
       forecastDailyQty:(fields.forecastDailyQty==null||fields.forecastDailyQty===''||num(fields.forecastDailyQty)<=0)?'':num(fields.forecastDailyQty)};
     var _bc=normalizeBarcode(fields.barcode);
@@ -1675,7 +1815,7 @@ function upsertProduct(fields){
     normalizeProductFields(p);
     db.products.push(p);
   }else{
-    if(fields.unit)p.unit=fields.unit;
+    if(fields.unit)p.unit=normalizeUnit(fields.unit);
     if(fields.category!==undefined&&fields.category!=='')p.category=fields.category;
     if(fields.corridor!==undefined&&fields.corridor!=='')p.corridor=fields.corridor;
     if(fields.subgroup==='casa'||fields.subgroup==='higiene')p.subgroup=fields.subgroup;
@@ -1685,7 +1825,7 @@ function upsertProduct(fields){
     normalizeProductFields(p);
     if(fields.brand!==undefined&&String(fields.brand).trim())p.brand=String(fields.brand).trim();
     if(fields.packQty!==undefined&&fields.packQty!==''&&fields.packQty!==null&&num(fields.packQty)>0)p.packQty=num(fields.packQty);
-    if(fields.packUnit!==undefined&&UNITS.indexOf(fields.packUnit)>=0)p.packUnit=fields.packUnit;
+    if(fields.packUnit!==undefined&&normalizeUnit(fields.packUnit,''))p.packUnit=normalizeUnit(fields.packUnit,'');
     if(fields.listType!==undefined&&LIST_TYPE_IDS.indexOf(fields.listType)>=0)p.listType=fields.listType;
     var _bc2=normalizeBarcode(fields.barcode);
     if(_bc2&&p.barcodes.indexOf(_bc2)<0)p.barcodes.push(_bc2);
@@ -1749,10 +1889,10 @@ function normalizePriceRecord(h){
   h.month=String(h.month||h.date.slice(0,7));
   h.price=num(h.price);
   h.qty=num(h.qty)>0?num(h.qty):1;
-  if(UNITS.indexOf(h.unit)<0)h.unit='un';
+  h.unit=normalizeUnit(h.unit);
   h.packQty=(h.packQty==null||h.packQty===''||num(h.packQty)<=0)?null:num(h.packQty);
   h.packUnit=String(h.packUnit||'');
-  if(h.packUnit&&['g','kg','ml','L','un','pacote','cx','dúzia','porção','fatia','colher'].indexOf(h.packUnit)<0)h.packUnit='';
+  h.packUnit=normalizeUnit(h.packUnit,'');
   var ref=h.packQty&&h.packUnit?refPriceOf(h.price,h.packQty,h.packUnit):null;
   if(ref){h.refPrice=ref.refPrice;h.refUnit=ref.refUnit;}
   else{h.refPrice=(h.refPrice!=null&&num(h.refPrice)>0)?num(h.refPrice):null;h.refUnit=h.refPrice?String(h.refUnit||'un'):'';}
@@ -1928,12 +2068,19 @@ function qtyInRefFor(qty,unit,record){
     return fromBase(toBase(num(qty),unit),refAsUnit);
   }
   if(refUnit==='un'){
-    /* 1 pacote/caixa/porção vale 1 unidade; 1 dúzia vale 12. */
+    /* 1 embalagem vale 1 unidade; 1 dúzia vale 12. */
     if(unit==='dúzia')return num(qty)*12;
-    if(['pacote','pct','cx','lata','pote','maço','porção','fatia','colher'].indexOf(unit)>=0)return num(qty);
+    if(unitKind(unit)==='unit')return num(qty);
+    /* Pedido em ml/g/colher e preço por embalagem com conteúdo
+       conhecido: fração da embalagem (15 ml de garrafa de 500 ml
+       = 0,03 embalagem). */
+    if(num(record.packQty)>0&&record.packUnit&&unitKind(record.packUnit)===unitKind(unit)){
+      var perPack=fromBase(toBase(num(record.packQty),record.packUnit),unit);
+      if(perPack>0)return num(qty)/perPack;
+    }
     return null;
   }
-  if((refUnit==='kg'||refUnit==='L')&&['pacote','pct','cx','lata','pote','maço','dúzia','porção','fatia','colher'].indexOf(unit)>=0&&num(record.packQty)>0&&record.packUnit){
+  if((refUnit==='kg'||refUnit==='L')&&unitKind(unit)==='unit'&&num(record.packQty)>0&&record.packUnit){
     /* 1 pacote = o conteúdo da embalagem registrada naquele mercado. */
     var packInRef=(record.packUnit==='g'||record.packUnit==='ml')?num(record.packQty)/1000:num(record.packQty);
     if(record.packUnit==='dúzia')packInRef=num(record.packQty)*12;
@@ -1971,12 +2118,7 @@ function estimatedCostFor(name,qty,unit,refISO){
   }
   var last=lastPriceFor(name);
   if(last&&num(last.price)>0){
-    var qtyInRecordUnit=null;
-    if(unitKind(unit)===unitKind(last.unit||'un')){
-      qtyInRecordUnit=fromBase(toBase(qty,unit),last.unit||'un');
-    }else if(unit===(last.unit||'un')){
-      qtyInRecordUnit=qty;
-    }
+    var qtyInRecordUnit=convertQtyForProduct(name,qty,unit,last.unit||'un');
     if(qtyInRecordUnit!=null&&qtyInRecordUnit>0){
       return {cost:round2(num(last.price)*qtyInRecordUnit),source:'ultimo-preco-embalagem',
         refPrice:num(last.price),refUnit:last.unit||'un',
@@ -2473,7 +2615,7 @@ function normalizeListItem(it){
   it.subgroup=validSubgroup(it.listType,it.subgroup);
   if(it.part!=='resto')it.part='mes';
   it.qty=num(it.qty)>0?num(it.qty):1;
-  if(UNITS.indexOf(it.unit)<0)it.unit='un';
+  it.unit=normalizeUnit(it.unit);
   it.category=String(it.category||'');
   it.price=num(it.price)>=0?num(it.price):0;
   if(['pendente','pego','nao-tinha'].indexOf(it.state)<0)it.state='pendente';
@@ -2509,7 +2651,7 @@ function addListItem(data){
     listType:lt,subgroup:subgroup,
     part:data.part==='resto'?'resto':'mes',
     qty:num(data.qty)>0?num(data.qty):1,
-    unit:UNITS.indexOf(data.unit)>=0?data.unit:(p&&p.unit?p.unit:'un'),
+    unit:normalizeUnit(data.unit,normalizeUnit(p&&p.unit)),
     category:data.category||(p&&p.category?p.category:''),
     price:num(data.price)>=0?num(data.price):0,
     state:'pendente',checkedAt:null,
@@ -2519,7 +2661,7 @@ function addListItem(data){
        sozinha na próxima lista; item novo nasce "necessário". */
     priority:PRIORITIES.some(function(x){return x.id===data.priority;})?data.priority:validPriority(p&&p.priority)
   };
-  upsertProduct({name:name,unit:it.unit,category:it.category,corridor:it.corridor,subgroup:subgroup||undefined,ceiling:data.ceiling,qtyPerPerson:it.qtyPerPerson||undefined,priority:PRIORITIES.some(function(x){return x.id===data.priority;})?data.priority:undefined});
+  upsertProduct({name:name,unit:it.unit,category:it.category,corridor:it.corridor,subgroup:subgroup||undefined,ceiling:data.ceiling,qtyPerPerson:it.qtyPerPerson||undefined,packQty:num(data.contentQty)>0?num(data.contentQty):undefined,packUnit:normalizeUnit(data.contentUnit,'')||undefined,priority:PRIORITIES.some(function(x){return x.id===data.priority;})?data.priority:undefined});
   db.lists.push(it);
   if(!saveData()){db.lists.pop();return {ok:false,error:'Não consegui salvar o item.'};}
   var warnings=[];
@@ -2539,7 +2681,7 @@ function updateListItem(id,patch){
   if(!it)return {ok:false,error:'Item não encontrado.'};
   if(patch.name!==undefined)it.name=String(patch.name).trim()||it.name;
   if(patch.qty!==undefined)it.qty=num(patch.qty)>0?num(patch.qty):it.qty;
-  if(patch.unit!==undefined&&UNITS.indexOf(patch.unit)>=0)it.unit=patch.unit;
+  if(patch.unit!==undefined&&normalizeUnit(patch.unit,''))it.unit=normalizeUnit(patch.unit);
   if(patch.category!==undefined)it.category=String(patch.category);
   if(patch.price!==undefined)it.price=num(patch.price)>=0?num(patch.price):0;
   if(patch.corridor!==undefined)it.corridor=String(patch.corridor);
@@ -2708,11 +2850,11 @@ function restoreNotFound(){
 function parseQuickLine(line){
   var s=String(line||'').trim();
   if(!s)return null;
-  var m=s.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|un|pacote|pacotes|pct|cx|dz|duzia|litro|litros|maço|maco|lata|latas|pote|potes)?\s+(.+)$/i);
+  var m=s.match(/^(\d+(?:[.,]\d+)?)\s*(colheres?\s+de\s+sopa|colheres?\s+de\s+sobremesa|colheres?\s+de\s+chá|colher|kg|g|l|ml|un|pacotes?|pct|caixinhas?|cx|garrafas?|sachês?|saches?|bisnagas?|bandejas?|cartelas?|barras?|rolos?|xícaras?|xicaras?|copos?|dz|dúzias?|duzias?|litros?|maços?|macos?|latas?|potes?|fatias?|porções|porção|porcoes|porcao)?\s+(?:de\s+)?(.+)$/i);
   if(m){
     return {name:m[3].trim(),qty:num(m[1]),unit:quickUnit(m[2])};
   }
-  var m2=s.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|un|pacote|pacotes|pct|cx|dz|duzia|litro|litros|maço|maco|lata|latas|pote|potes)?$/i);
+  var m2=s.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(colheres?\s+de\s+sopa|colheres?\s+de\s+sobremesa|colheres?\s+de\s+chá|colher|kg|g|l|ml|un|pacotes?|pct|caixinhas?|cx|garrafas?|sachês?|saches?|bisnagas?|bandejas?|cartelas?|barras?|rolos?|xícaras?|xicaras?|copos?|dz|dúzias?|duzias?|litros?|maços?|macos?|latas?|potes?|fatias?|porções|porção|porcoes|porcao)?$/i);
   if(m2&&m2[1].trim()){
     return {name:m2[1].trim(),qty:num(m2[2]),unit:quickUnit(m2[3])};
   }
@@ -2720,15 +2862,7 @@ function parseQuickLine(line){
 }
 function quickUnit(u){
   if(!u)return 'un';
-  u=String(u).toLowerCase();
-  if(u==='pacotes')return 'pacote';
-  if(u==='maco')return 'maço';
-  if(u==='latas')return 'lata';
-  if(u==='potes')return 'pote';
-  if(u==='litro'||u==='litros')return 'L';
-  if(u==='duzia')return 'dúzia';
-  if(u==='l')return 'L';
-  return UNITS.indexOf(u)>=0?u:'un';
+  return normalizeUnit(String(u).replace(/\s+/g,' '));
 }
 function quickAddItems(text,listType,part){
   var lines=String(text||'').split(/\r?\n/);
@@ -2963,10 +3097,23 @@ function closePurchase(opts){
     var expires=(detail&&detail.expires&&parseISODate(detail.expires))?detail.expires:'';
     var barcode=detail?normalizeBarcode(detail.barcode):'';
     var prod=productByName(r.name);
-    if(barcode){
-      prod=upsertProduct({name:r.name,unit:r.unit,listType:listType,barcode:barcode});
+    /* v2.3.0: conteúdo informado no fechamento (ou no item extra)
+       vira o conteúdo da embalagem do produto e deste lote — é ele
+       que permite baixar fração (colher/ml) depois. */
+    var packForLot=null;
+    if(r.extra){
+      var exPack=extras.find(function(e){return normText(e.name)===normText(r.name);});
+      if(exPack&&num(exPack.packQty)>0&&exPack.packUnit)packForLot={qty:num(exPack.packQty),unit:normalizeUnit(exPack.packUnit,'')};
+    }else if(opts.packContents&&opts.packContents[r.id]){
+      var pcLot=opts.packContents[r.id];
+      if(pcLot&&num(pcLot.qty)>0&&pcLot.unit)packForLot={qty:num(pcLot.qty),unit:normalizeUnit(pcLot.unit,'')};
     }
-    var newLot={id:uid(),productId:prod?prod.id:null,productName:r.name,qty:r.qty,unit:r.unit,place:place,date:purchaseDate,expires:expires,source:'compra'};
+    if(barcode||packForLot){
+      prod=upsertProduct({name:r.name,unit:r.unit,listType:listType,barcode:barcode||undefined,
+        packQty:packForLot?packForLot.qty:undefined,packUnit:packForLot?packForLot.unit:undefined});
+    }
+    var newLot={id:uid(),productId:prod?prod.id:null,productName:r.name,qty:r.qty,unit:normalizeUnit(r.unit),place:place,date:purchaseDate,expires:expires,source:'compra',
+      contentQty:packForLot?packForLot.qty:'',contentUnit:packForLot?packForLot.unit:''};
     db.stockLots.push(newLot);
     db.movements.push({id:uid(),productId:newLot.productId,productName:r.name,lotId:newLot.id,qty:r.qty,unit:r.unit,reason:'compra',date:purchaseDate,lotBeforeQty:null,wasteReason:'',source:'compra',note:'',lotSnap:{place:place,expires:expires,date:purchaseDate}});
   });
@@ -3102,27 +3249,123 @@ function fmtQty(q,u){
   return s+' '+(u||'un');
 }
 function unitKind(unit){
-  if(unit==='kg'||unit==='g')return 'weight';
-  if(unit==='L'||unit==='ml')return 'volume';
+  var u=normalizeUnit(unit,'');
+  if(u==='kg'||u==='g')return 'weight';
+  /* v2.3.0: medida culinária é volume (ml padrão em CULINARY_ML). */
+  if(u==='L'||u==='ml'||CULINARY_ML[u])return 'volume';
   return 'unit';
 }
 function toBase(qty,unit){
-  var k=unitKind(unit);
-  if(k==='weight')return unit==='kg'?qty*1000:qty;
-  if(k==='volume')return unit==='L'?qty*1000:qty;
+  var u=normalizeUnit(unit);
+  var k=unitKind(u);
+  if(k==='weight')return u==='kg'?qty*1000:qty;
+  if(k==='volume')return u==='L'?qty*1000:(CULINARY_ML[u]?qty*CULINARY_ML[u]:qty);
   return qty;
 }
 function fromBase(base,unit){
-  var k=unitKind(unit);
-  if(k==='weight')return unit==='kg'?base/1000:base;
-  if(k==='volume')return unit==='L'?base/1000:base;
+  var u=normalizeUnit(unit);
+  var k=unitKind(u);
+  if(k==='weight')return u==='kg'?base/1000:base;
+  if(k==='volume')return u==='L'?base/1000:(CULINARY_ML[u]?base/CULINARY_ML[u]:base);
   return base;
+}
+/* v2.3.0 — CONTEÚDO DA EMBALAGEM: quanto vem dentro de 1 embalagem
+   (garrafa de azeite de 500 ml, caixinha de leite de 1 L, sachê de
+   gelatina de 50 g). Mora no produto (packQty/packUnit, o mesmo
+   campo que já alimentava o preço por referência), pode vir no
+   lote (contentQty/contentUnit, quando aquela compra é de outro
+   tamanho) e na pré-lista. Opcional: sem conteúdo cadastrado, o
+   app NÃO inventa equivalência entre embalagem e peso/volume. */
+function contentOf(name,lot){
+  if(lot&&num(lot.contentQty)>0&&normalizeUnit(lot.contentUnit,'')){
+    return {qty:num(lot.contentQty),unit:normalizeUnit(lot.contentUnit,'')};
+  }
+  var prod=name?productByName(name):null;
+  if(prod&&num(prod.packQty)>0&&normalizeUnit(prod.packUnit,'')){
+    return {qty:num(prod.packQty),unit:normalizeUnit(prod.packUnit,'')};
+  }
+  var cat=name?(db.preList||[]).filter(function(x){return normText(x.name)===normText(name);})[0]:null;
+  if(cat&&num(cat.contentQty)>0&&normalizeUnit(cat.contentUnit,'')){
+    return {qty:num(cat.contentQty),unit:normalizeUnit(cat.contentUnit,'')};
+  }
+  return null;
+}
+function setProductContent(name,qty,unit){
+  var prod=productByName(name)||upsertProduct({name:name});
+  if(!prod)return null;
+  if(num(qty)>0&&normalizeUnit(unit,'')){
+    prod.packQty=num(qty);prod.packUnit=normalizeUnit(unit,'');
+  }else{prod.packQty='';prod.packUnit='';}
+  normalizeProductFields(prod);
+  prod.updatedAt=todayISO();
+  saveData();
+  return prod;
+}
+/* Converte a quantidade de UM lote para a unidade pedida.
+   Devolve null quando não dá sem inventar equivalência:
+   - mesma família (kg/g, L/ml/colher/xícara/copo): converte;
+   - contável com contável (un × garrafa × pacote...): 1 para 1,
+     como sempre foi — é o que faz o estoque antigo em "un" casar
+     com a embalagem nova do mesmo produto. Exceção: conteúdo em
+     unidades cadastrado (caixinha de ovos com 12 un) manda na
+     conta quando um lado é "un" e o outro é a embalagem;
+   - embalagem × peso/volume (ou o contrário): só com o conteúdo
+     da embalagem cadastrado (1 garrafa de 500 ml = 500 ml =
+     33,33 colheres de sopa); sem conteúdo, null. */
+function convertLotQty(lot,name,targetUnit){
+  var target=normalizeUnit(targetUnit);
+  var lotUnit=normalizeUnit(lot&&lot.unit);
+  var qty=num(lot&&lot.qty);
+  var content=contentOf(name||(lot&&lot.productName),lot);
+  if(unitKind(lotUnit)==='unit'&&unitKind(target)==='unit'){
+    if(content&&unitKind(content.unit)==='unit'&&lotUnit!==target){
+      if(target==='un'&&lotUnit!=='un')return qty*num(content.qty);
+      if(lotUnit==='un'&&target!=='un'&&num(content.qty)>0)return qty/num(content.qty);
+    }
+    return qty;
+  }
+  if(unitKind(lotUnit)===unitKind(target)){
+    return fromBase(toBase(qty,lotUnit),target);
+  }
+  if(unitKind(lotUnit)==='unit'&&content&&unitKind(content.unit)===unitKind(target)){
+    return fromBase(toBase(qty*num(content.qty),content.unit),target);
+  }
+  if(unitKind(target)==='unit'&&content&&unitKind(content.unit)===unitKind(lotUnit)&&num(content.qty)>0){
+    return toBase(qty,lotUnit)/toBase(num(content.qty),content.unit);
+  }
+  return null;
+}
+/* Tem estoque do produto, mas em unidade que não cruza com a
+   pedida por falta do conteúdo da embalagem? A tela usa isso
+   para dizer o que falta cadastrar, em vez de só "falta". */
+/* Converte uma quantidade solta do produto entre unidades, com a
+   mesma regra do lote (conteúdo da embalagem quando cadastrado).
+   Null quando não dá sem inventar. */
+function convertQtyForProduct(name,qty,fromUnit,toUnit){
+  return convertLotQty({qty:num(qty),unit:normalizeUnit(fromUnit),productName:name},name,toUnit);
+}
+function needsContentFor(name,targetUnit){
+  var target=normalizeUnit(targetUnit);
+  var lots=stockLotsFor(name);
+  if(!lots.length||contentOf(name,null))return false;
+  return lots.some(function(l){
+    return convertLotQty(l,name,target)==null
+      &&(unitKind(l.unit)==='unit'||unitKind(target)==='unit');
+  });
+}
+function contentHintText(name,targetUnit){
+  if(!needsContentFor(name,targetUnit))return '';
+  var lots=stockLotsFor(name);
+  var lotUnit=lots.length?normalizeUnit(lots[0].unit):'un';
+  return 'Você tem '+name+' em '+lotUnit+', mas sem o conteúdo da embalagem cadastrado o app não sabe quanto isso vale em '+normalizeUnit(targetUnit)+'. Cadastre o conteúdo (ex.: 1 '+lotUnit+' = 500 ml) no Estoque para a conta fechar.';
 }
 /* Quantidade sugerida do "Usei 1": 100 g / 0,1 kg, 250 ml / 0,25 L, 1 unidade ou 1 porção. */
 function suggestedUseQty(unit){
-  var k=unitKind(unit);
-  if(k==='weight')return unit==='kg'?0.1:100;
-  if(k==='volume')return unit==='L'?0.25:250;
+  var u=normalizeUnit(unit);
+  if(CULINARY_ML[u])return 1;
+  var k=unitKind(u);
+  if(k==='weight')return u==='kg'?0.1:100;
+  if(k==='volume')return u==='L'?0.25:250;
   return 1;
 }
 function movementLabel(reason){return MOVEMENT_LABELS[reason]||reason;}
@@ -3192,7 +3435,11 @@ function normalizeStockLot(l){
   }
   if(!l.productId)l.productId=null;
   l.qty=num(l.qty);
-  if(UNITS.indexOf(l.unit)<0)l.unit='un';
+  l.unit=normalizeUnit(l.unit);
+  /* v2.3.0: conteúdo da embalagem deste lote (opcional). */
+  l.contentQty=(l.contentQty==null||l.contentQty===''||num(l.contentQty)<=0)?'':num(l.contentQty);
+  l.contentUnit=l.contentQty?normalizeUnit(l.contentUnit,''):'';
+  if(!l.contentUnit)l.contentQty='';
   if(!STOCK_PLACES[l.place])l.place='despensa';
   if(!l.date)l.date=todayISO();
   if(l.expires==null)l.expires='';
@@ -3212,7 +3459,7 @@ function normalizeMovement(m){
   if(!m.productId)m.productId=null;
   if(!m.lotId)m.lotId=null;
   m.qty=num(m.qty);
-  if(!m.unit)m.unit='un';
+  m.unit=normalizeUnit(m.unit);
   if(MOVEMENT_REASONS.indexOf(m.reason)<0)m.reason='ajuste';
   if(!m.date)m.date=todayISO();
   if(m.lotBeforeQty==null)m.lotBeforeQty=null;
@@ -3262,10 +3509,15 @@ function refUnitFor(name){
 }
 function stockTotal(name){
   var lots=stockLotsFor(name);
-  var unit=refUnitFor(name);
+  var unit=normalizeUnit(refUnitFor(name));
   var total=0;
   lots.forEach(function(l){
-    if(unitKind(l.unit)===unitKind(unit))total+=fromBase(toBase(num(l.qty),l.unit),unit);
+    /* v2.3.0: lote em outra unidade entra convertido quando dá
+       (un antigo = 1 garrafa; garrafa com conteúdo vira ml/kg e
+       vice-versa). Sem conversão possível, fica fora do total —
+       nunca inventado. */
+    var conv=convertLotQty(l,name,unit);
+    if(conv!=null)total+=conv;
   });
   return {qty:round2(total),unit:unit};
 }
@@ -3327,14 +3579,17 @@ function addStockLot(data){
   if(!name)return {ok:false,error:'Digite o nome do produto.'};
   var qty=num(data.qty);
   if(qty<=0)return {ok:false,error:'Digite uma quantidade maior que zero.'};
-  var unit=UNITS.indexOf(data.unit)>=0?data.unit:'un';
+  var unit=normalizeUnit(data.unit);
   var place=STOCK_PLACES[data.place]?data.place:'despensa';
   var expires=String(data.expires||'');
   if(expires&&!parseISODate(expires))return {ok:false,error:'Data de validade inválida.'};
   var source=validEntrySource(data.source);
+  var contentQty=num(data.contentQty)>0?num(data.contentQty):num(data.packQty);
+  var contentUnit=normalizeUnit(data.contentUnit||data.packUnit,'');
   var prod=upsertProduct({name:name,unit:unit,brand:data.brand,listType:data.listType,
-    subgroup:data.subgroup,packQty:data.packQty,packUnit:data.packUnit,barcode:data.barcode});
-  var lot={id:uid(),productId:prod?prod.id:null,productName:name,qty:qty,unit:unit,place:place,date:todayISO(),expires:expires,source:source};
+    subgroup:data.subgroup,packQty:contentQty>0?contentQty:undefined,packUnit:contentUnit||undefined,barcode:data.barcode});
+  var lot={id:uid(),productId:prod?prod.id:null,productName:name,qty:qty,unit:unit,place:place,date:todayISO(),expires:expires,source:source,
+    contentQty:(contentQty>0&&contentUnit)?contentQty:'',contentUnit:(contentQty>0&&contentUnit)?contentUnit:''};
   var expiryMemoryBefore=JSON.parse(JSON.stringify(db.expiryMemory||[]));
   if(expires&&data.rememberExpiry){
     var days=daysUntil(expires,todayISO());
@@ -3378,30 +3633,41 @@ function applySuggestedExpiry(lotId){
 function consumeStock(name,qty,unit,reason,opts){
   opts=opts||{};
   var lots=stockLotsFor(name);
-  var refUnit=unit||refUnitFor(name);
+  var refUnit=normalizeUnit(unit||refUnitFor(name));
   var want=num(qty);
   if(want<=0)return {ok:false,error:'Digite uma quantidade maior que zero.'};
   if(!lots.length)return {ok:false,error:'Não há '+name+' no estoque.'};
-  var kind=unitKind(refUnit);
-  var availBase=0;
-  lots.forEach(function(l){if(unitKind(l.unit)===kind)availBase+=toBase(num(l.qty),l.unit);});
-  var wantBase=toBase(want,refUnit);
-  if(wantBase>availBase+1e-9){
-    return {ok:false,error:'over',available:round2(fromBase(availBase,refUnit)),availableUnit:refUnit,requested:want,reason:reason};
+  /* v2.3.0: cada lote vale o que converte para a unidade pedida
+     (mesma família, contável 1 para 1, ou embalagem com conteúdo
+     cadastrado). Lote sem conversão possível não entra na conta —
+     sem conteúdo, o comportamento antigo continua, sem inventar. */
+  var avail=0;
+  var lotAvail=lots.map(function(l){
+    var conv=convertLotQty(l,name,refUnit);
+    if(conv!=null&&conv>0)avail+=conv;
+    return conv;
+  });
+  if(want>avail+1e-9){
+    return {ok:false,error:'over',available:round2(avail),availableUnit:refUnit,requested:want,reason:reason,
+      needsContent:needsContentFor(name,refUnit),hint:contentHintText(name,refUnit)};
   }
-  var remaining=wantBase;
+  var remaining=want;
   var movs=[];
   var removed=[];
-  lots.forEach(function(l){
+  lots.forEach(function(l,idx){
     if(remaining<=1e-9)return;
-    if(unitKind(l.unit)!==kind)return;
-    var lotBase=toBase(num(l.qty),l.unit);
-    var takeBase=Math.min(lotBase,remaining);
-    var take=round2(fromBase(takeBase,l.unit));
+    var conv=lotAvail[idx];
+    if(conv==null||conv<=0)return;
+    var takeReq=Math.min(conv,remaining);
+    /* Fração do lote: 15 ml de uma garrafa de 500 ml baixa 0,03
+       garrafa. Precisão de 4 casas para a fração não sumir. */
+    var take=takeReq>=conv-1e-9?num(l.qty):Math.round((num(l.qty)*takeReq/conv)*10000)/10000;
+    if(take<=0)take=Math.min(num(l.qty),0.0001);
     var before=num(l.qty);
-    l.qty=round2(num(l.qty)-take);
-    remaining=round2(remaining-takeBase);
-    var mv={id:uid(),productId:l.productId,productName:l.productName,lotId:l.id,qty:take,unit:l.unit,reason:reason,date:todayISO(),lotBeforeQty:before,wasteReason:reason==='descartado'?validWasteReason(opts.wasteReason):'',source:'',note:'',lotSnap:{place:l.place,expires:l.expires,date:l.date}};
+    l.qty=Math.round((num(l.qty)-take)*10000)/10000;
+    if(l.qty<0.00005)l.qty=0;
+    remaining=Math.round((remaining-takeReq)*1000000)/1000000;
+    var mv={id:uid(),productId:l.productId,productName:l.productName,lotId:l.id,qty:take,unit:normalizeUnit(l.unit),reason:reason,date:todayISO(),lotBeforeQty:before,wasteReason:reason==='descartado'?validWasteReason(opts.wasteReason):'',source:'',note:(refUnit!==normalizeUnit(l.unit)?fmtQty(Math.round(takeReq*100)/100,refUnit):''),lotSnap:{place:l.place,expires:l.expires,date:l.date,contentQty:l.contentQty||'',contentUnit:l.contentUnit||''}};
     db.movements.push(mv);
     movs.push(mv);
     if(l.qty<=0)removed.push(l);
@@ -3520,7 +3786,7 @@ function undoMovement(movementId){
     if(!lot){
       if(m.lotBeforeQty==null)return {ok:false,error:'Não consegui restaurar o lote de origem.'};
       var snap=m.lotSnap||{};
-      lot={id:m.lotId||uid(),productId:m.productId||null,productName:m.productName,qty:m.lotBeforeQty,unit:m.unit||'un',place:snap.place||'despensa',date:snap.date||m.date,expires:snap.expires||''};
+      lot={id:m.lotId||uid(),productId:m.productId||null,productName:m.productName,qty:m.lotBeforeQty,unit:normalizeUnit(m.unit),place:snap.place||'despensa',date:snap.date||m.date,expires:snap.expires||'',contentQty:snap.contentQty||'',contentUnit:snap.contentUnit||''};
       db.stockLots.push(lot);
       lotCreated=true;
     }else{
@@ -3966,12 +4232,14 @@ function saveStockSettings(){
 function addStockFromForm(){
   var name=$('stockName'),qty=$('stockQty'),unit=$('stockUnit'),place=$('stockPlace'),exp=$('stockExpiry');
   var source=$('stockSource'),brand=$('stockBrand'),type=$('stockListType');
+  var cq=$('stockContentQty'),cu=$('stockContentUnit');
   var r=addStockLot({name:name?name.value:'',qty:qty?qty.value:1,unit:unit?unit.value:'un',
     place:place?place.value:'despensa',expires:exp?exp.value:'',
     source:source?source.value:'manual',brand:brand?brand.value:'',
+    contentQty:cq?cq.value:'',contentUnit:cu?cu.value:'',
     listType:type?type.value:'',rememberExpiry:true});
   if(!r.ok){showToast(r.error||'Não consegui guardar o produto.');return;}
-  if(name)name.value='';if(qty)qty.value='1';if(exp)exp.value='';if(brand)brand.value='';
+  if(name)name.value='';if(qty)qty.value='1';if(exp)exp.value='';if(brand)brand.value='';if(cq)cq.value='';
   render();
   showToast(itemIcon(r.lot.productName)+' '+r.lot.productName+' guardado no estoque ('+entrySourceLabel(r.lot.source).toLowerCase()+').');
 }
@@ -4162,7 +4430,8 @@ function stockCardHtml(name){
   var prod=productByName(name);
   if(prod)normalizeProductFields(prod);
   var brandTxt=prod&&prod.brand?' · '+esc(prod.brand):'';
-  var packTxt=prod&&prod.packQty?' · embalagem '+esc(fmtQty(prod.packQty,prod.packUnit||t.unit)):'';
+  var knownContent=contentOf(name,null);
+  var packTxt=knownContent?' · 1 '+esc(t.unit)+' = '+esc(fmtQty(knownContent.qty,knownContent.unit)):(isPackageUnit(t.unit)?' · conteúdo da embalagem não cadastrado':'');
   var head='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">'
     +'<span class="lic" style="font-size:26px">'+itemIconHtml(name)+'</span>'
     +'<span style="flex:1 1 120px;min-width:0"><b>'+esc(name)+'</b><br><span class="sub">Total: '+fmtQty(t.qty,t.unit)+brandTxt+packTxt+(belowMin?' · <span class="badge">Abaixo do mínimo</span>':'')+'</span></span>'
@@ -4209,8 +4478,18 @@ function stockCardHtml(name){
     +'<button type="button" class="btn secondary" onclick="confirmDiscardUi(\''+enc+'\')">Joguei fora</button>'
     +'</div>'
     +(lastMov?'<div class="undo-line"><button type="button" class="textbtn" onclick="undoLastUi(\''+enc+'\')">Desfazer última baixa</button></div>':'');
+  var contentSettings=isPackageUnit(t.unit)
+    ?'<details class="more-details"><summary>Conteúdo da embalagem</summary><div class="more-details-body">'
+      +'<p class="sub">'+(knownContent
+        ?'Cadastrado: 1 '+esc(t.unit)+' de '+esc(name)+' tem '+esc(fmtQty(knownContent.qty,knownContent.unit))+'. Receita que pede colher, ml ou g baixa a fração certa da embalagem.'
+        :'Sem conteúdo cadastrado, o app não sabe quanto vale 1 '+esc(t.unit)+' de '+esc(name)+' em ml/g — receita em colher ou ml vai aparecer como falta. Informe o tamanho da embalagem (ex.: garrafa de azeite de 500 ml, caixinha de leite de 1 L, sachê de gelatina de 50 g) e a conta passa a fechar. É opcional.')+'</p>'
+      +'<div class="formgrid"><div class="field"><label>1 '+esc(t.unit)+' tem</label><input type="number" min="0" step="any" value="'+(knownContent?knownContent.qty:'')+'" placeholder="ex.: 500" data-content-qty="'+enc+'" aria-label="Conteúdo da embalagem de '+esc(name)+'"></div>'
+      +'<div class="field"><label>Em</label><select data-content-unit="'+enc+'" aria-label="Unidade do conteúdo de '+esc(name)+'">'+contentUnitOptions(knownContent?knownContent.unit:'ml')+'</select></div></div>'
+      +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn secondary" onclick="setProductContentUi(\''+enc+'\')">Guardar conteúdo</button></div>'
+      +'</div></details>'
+    :'';
   return '<div class="card" data-stock-card data-stock-name="'+esc(name)+'" data-stock-places="'+places.join(',')+'" data-stock-barcodes="'+esc(prod?prod.barcodes.join(','):'')+'" style="margin-bottom:12px">'
-    +head+lotsHtml+forecastHtml+actions+forecastSettings+'</div>';
+    +head+lotsHtml+forecastHtml+actions+contentSettings+forecastSettings+'</div>';
 }
 function movementHistoryHtml(){
   var hist=movementHistory().slice(0,60);
@@ -4319,7 +4598,7 @@ function normalizeRecipeIngredient(ing){
   if(!ing||typeof ing!=='object')return null;
   var name=String(ing.name||'').trim();
   if(!name)return null;
-  var out={name:name,qty:num(ing.qty)>0?num(ing.qty):1,unit:UNITS.indexOf(ing.unit)>=0?ing.unit:'un'};
+  var out={name:name,qty:num(ing.qty)>0?num(ing.qty):1,unit:normalizeUnit(ing.unit)};
   /* v2.2.0: note do ingrediente ("picado", "em cubos") é preservada;
      outras chaves extras do ingrediente continuam removidas. */
   var note=cleanRecipeText(ing.note,80);
@@ -4459,9 +4738,13 @@ function favoriteRecipes(){return db.recipes.filter(function(r){return r.favorit
    não dá para converter (ex.: a receita pede un e o estoque tem kg),
    devolve 0 — o app não inventa equivalência. */
 function stockHaveFor(name,unit){
-  var t=stockTotal(name);
-  if(unitKind(t.unit)!==unitKind(unit))return 0;
-  return round2(fromBase(toBase(t.qty,t.unit),unit));
+  var target=normalizeUnit(unit);
+  var total=0;
+  stockLotsFor(name).forEach(function(l){
+    var conv=convertLotQty(l,name,target);
+    if(conv!=null)total+=conv;
+  });
+  return round2(total);
 }
 function scaledIngredients(recipe,servings){
   var base=num(recipe.servings)>0?num(recipe.servings):1;
@@ -4480,7 +4763,7 @@ function recipeAvailability(recipe,servings){
   ings.forEach(function(ing){
     var hv=stockHaveFor(ing.name,ing.unit);
     if(hv>=num(ing.qty)-1e-9){have++;}
-    else missing.push({name:ing.name,qty:num(ing.qty),unit:ing.unit,have:hv,need:round2(num(ing.qty)-hv)});
+    else missing.push({name:ing.name,qty:num(ing.qty),unit:ing.unit,have:hv,need:round2(num(ing.qty)-hv),needsContent:needsContentFor(ing.name,ing.unit),hint:contentHintText(ing.name,ing.unit)});
     stockLotsFor(ing.name).forEach(function(l){
       if(l.expires&&num(l.qty)>0){
         var du=daysUntil(l.expires);
@@ -4552,8 +4835,8 @@ function addMissingToList(recipe,servings){
     if(existing){
       /* Sem duplicar linha: soma no item que já está na lista,
          convertendo a unidade quando é da mesma família (kg/g, L/ml). */
-      var needInExisting=unitKind(existing.unit)===unitKind(m.unit)
-        ?fromBase(toBase(m.need,m.unit),existing.unit):m.need;
+      var convNeed=convertQtyForProduct(m.name,m.need,m.unit,existing.unit);
+      var needInExisting=convNeed!=null?convNeed:m.need;
       existing.qty=round2(num(existing.qty)+needInExisting);
       existing.updatedAt=new Date().toISOString();
       updated++;
@@ -4637,8 +4920,8 @@ function addMenuMissingToList(){
       if(normText(db.lists[i].name)===normText(m.name)){existing=db.lists[i];break;}
     }
     if(existing){
-      var qtyInExisting=unitKind(existing.unit)===unitKind(m.unit)
-        ?fromBase(toBase(m.qty,m.unit),existing.unit):m.qty;
+      var convQty=convertQtyForProduct(m.name,m.qty,m.unit,existing.unit);
+      var qtyInExisting=convQty!=null?convQty:m.qty;
       existing.qty=round2(num(existing.qty)+qtyInExisting);
       existing.updatedAt=new Date().toISOString();
       updated++;
@@ -4696,7 +4979,8 @@ function cookRecipeUi(enc){
   if(!res.ok){
     if(res.error==='falta'){
       var names=res.missing.map(function(m){return m.name+' ('+fmtQty(m.need,m.unit)+')';}).join(', ');
-      showToast('Falta: '+names+'. Jogue o que falta na lista antes de fazer.');
+      var hintMissing=res.missing.filter(function(m){return m.hint;})[0];
+      showToast('Falta: '+names+'. '+(hintMissing?hintMissing.hint:'Jogue o que falta na lista antes de fazer.'));
     }else{
       showToast(res.error||'Não consegui fazer a receita.');
     }
@@ -4867,7 +5151,7 @@ function renderRecipeDetail(r){
     var ok=hv>=num(ing.qty)-1e-9;
     var ingEst=estimatedCostFor(ing.name,ing.qty,ing.unit);
     return '<div class="list-row"><span class="lic">'+itemIconHtml(ing.name)+'</span>'
-      +'<span class="lname">'+esc(ing.name)+(ing.note?' <span class="ing-note">— '+esc(ing.note)+'</span>':'')+'<small>'+(ok?'Em casa: '+fmtQty(hv,ing.unit):'Falta '+fmtQty(round2(num(ing.qty)-hv),ing.unit)+' (tem '+fmtQty(hv,ing.unit)+')')
+      +'<span class="lname">'+esc(ing.name)+(ing.note?' <span class="ing-note">— '+esc(ing.note)+'</span>':'')+'<small>'+(ok?'Em casa: '+fmtQty(hv,ing.unit):'Falta '+fmtQty(round2(num(ing.qty)-hv),ing.unit)+' (tem '+fmtQty(hv,ing.unit)+')'+(contentHintText(ing.name,ing.unit)?' — '+esc(contentHintText(ing.name,ing.unit)):''))
       +' · '+(ingEst?fmtBRL(ingEst.cost)+' ('+esc(estimatedCostText(ingEst))+')':'sem preço conhecido')+'</small></span>'
       +'<span><b>'+fmtQty(ing.qty,ing.unit)+'</b></span>'
       +'<span class="badge'+(ok?' ok':' danger')+'">'+(ok?'✓ Tem':'Falta')+'</span></div>';
@@ -5197,7 +5481,24 @@ function emptyPanel(icon,title,text){
 }
 /* ===== ETAPA 2 — INTERFACE (Lista, Início, Ajustes, fechamento) ===== */
 function unitOptions(sel){
-  return UNITS.map(function(u){return '<option value="'+u+'"'+(u===sel?' selected':'')+'>'+u+'</option>';}).join('');
+  var cur=normalizeUnit(sel);
+  return UNITS.map(function(u){return '<option value="'+u+'"'+(u===cur?' selected':'')+'>'+u+'</option>';}).join('');
+}
+/* Opções do conteúdo da embalagem: peso, volume e unidades. */
+function contentUnitOptions(sel){
+  var cur=normalizeUnit(sel,'ml');
+  return ['ml','L','g','kg','un'].map(function(u){return '<option value="'+u+'"'+(u===cur?' selected':'')+'>'+u+'</option>';}).join('');
+}
+function setProductContentUi(enc){
+  var name=decodeURIComponent(enc);
+  var q=document.querySelector('[data-content-qty="'+enc+'"]');
+  var u=document.querySelector('[data-content-unit="'+enc+'"]');
+  var qty=q?num(q.value):0;
+  setProductContent(name,qty,u?u.value:'ml');
+  render();
+  showToast(qty>0
+    ?'Conteúdo de '+name+' guardado: 1 embalagem = '+fmtQty(qty,u?u.value:'ml')+'. Agora receita em colher/ml/g baixa a fração certa.'
+    :'Conteúdo de '+name+' apagado — sem ele, o app não converte embalagem para ml/g.');
 }
 function paymentOptions(sel){
   return PAYMENT_METHODS.map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+m.label+'</option>';}).join('');
@@ -5325,7 +5626,9 @@ function addPreListItem(data){
   var it={
     id:uid(),name:name,
     qty:num(data.qty)>0?num(data.qty):1,
-    unit:UNITS.indexOf(data.unit)>=0?data.unit:'un',
+    unit:normalizeUnit(data.unit),
+    contentQty:num(data.contentQty)>0?num(data.contentQty):'',
+    contentUnit:num(data.contentQty)>0?normalizeUnit(data.contentUnit,''):'',
     listType:lt,subgroup:validSubgroup(lt,data.subgroup),
     priority:validPriority(data.priority),
     updatedAt:new Date().toISOString()
@@ -5341,11 +5644,18 @@ function updatePreListItem(id,patch){
   patch=patch||{};
   if(patch.name!==undefined)it.name=String(patch.name).trim()||it.name;
   if(patch.qty!==undefined)it.qty=num(patch.qty)>0?num(patch.qty):it.qty;
-  if(patch.unit!==undefined&&UNITS.indexOf(patch.unit)>=0)it.unit=patch.unit;
+  if(patch.unit!==undefined&&normalizeUnit(patch.unit,''))it.unit=normalizeUnit(patch.unit);
   if(patch.listType!==undefined&&LIST_TYPE_IDS.indexOf(patch.listType)>=0)it.listType=patch.listType;
   if(patch.subgroup!==undefined)it.subgroup=validSubgroup(it.listType,patch.subgroup);
   else it.subgroup=validSubgroup(it.listType,it.subgroup);
   if(patch.priority!==undefined)it.priority=validPriority(patch.priority);
+  if(patch.contentQty!==undefined||patch.contentUnit!==undefined){
+    var cq=patch.contentQty!==undefined?num(patch.contentQty):num(it.contentQty);
+    var cu=normalizeUnit(patch.contentUnit!==undefined?patch.contentUnit:it.contentUnit,'');
+    it.contentQty=(cq>0&&cu)?cq:'';
+    it.contentUnit=(cq>0&&cu)?cu:'';
+    if(it.contentQty)upsertProduct({name:it.name,unit:it.unit,packQty:it.contentQty,packUnit:it.contentUnit});
+  }
   it.updatedAt=new Date().toISOString();
   if(!saveData())return {ok:false,error:'Não consegui salvar a alteração na pré-lista.'};
   return {ok:true,item:it};
@@ -5367,7 +5677,7 @@ function addPreListToMonth(ids){
     var cat=findPreListItem(id);
     if(!cat)return;
     if(preListAlreadyInList(cat)){skipped.push(cat);return;}
-    var r=addListItem({name:cat.name,qty:cat.qty,unit:cat.unit,listType:cat.listType,subgroup:cat.subgroup,part:'mes',priority:(cat.priority&&cat.priority!=='necessario')?cat.priority:undefined});
+    var r=addListItem({name:cat.name,qty:cat.qty,unit:cat.unit,listType:cat.listType,subgroup:cat.subgroup,part:'mes',contentQty:cat.contentQty,contentUnit:cat.contentUnit,priority:(cat.priority&&cat.priority!=='necessario')?cat.priority:undefined});
     if(r.ok)added.push(r.item);
     else skipped.push(cat);
   });
@@ -5386,10 +5696,15 @@ function preListRowHtml(cat){
     +'<input class="check" type="checkbox" data-pre-check="'+cat.id+'" '+(checked?'checked':'')+(already?' disabled':'')
     +' aria-label="Escolher '+esc(cat.name)+'" onchange="togglePreListSel(\''+cat.id+'\',this.checked)">'
     +'<span class="lic">'+itemIconHtml(cat.name)+'</span>'
-    +'<span class="lname">'+esc(cat.name)+(already?'<small>já na lista</small>':'')+'</span>'
+    +'<span class="lname">'+esc(cat.name)+(already?'<small>já na lista</small>':'')+(cat.contentQty?'<small>embalagem de '+esc(fmtQty(cat.contentQty,cat.contentUnit))+'</small>':'')+'</span>'
     +'<input class="mini" type="number" min="0" step="any" value="'+cat.qty+'" aria-label="Quantidade de '+esc(cat.name)+'" onchange="updatePreListItem(\''+cat.id+'\',{qty:this.value});renderPreListBody();">'
     +'<select class="mini unit" aria-label="Unidade de '+esc(cat.name)+'" onchange="updatePreListItem(\''+cat.id+'\',{unit:this.value});renderPreListBody();">'+unitOptions(cat.unit)+'</select>'
     +subgroupSel
+    +(preListEditMode&&isPackageUnit(cat.unit)
+      ?'<span class="pack-inputs"><span class="sub">Conteúdo de 1 '+esc(cat.unit)+':</span>'
+        +'<input class="mini" type="number" min="0" step="any" value="'+(cat.contentQty||'')+'" placeholder="ex.: 500" aria-label="Conteúdo da embalagem de '+esc(cat.name)+'" onchange="updatePreListItem(\''+cat.id+'\',{contentQty:this.value});renderPreListBody();">'
+        +'<select class="mini unit" aria-label="Unidade do conteúdo de '+esc(cat.name)+'" onchange="updatePreListItem(\''+cat.id+'\',{contentUnit:this.value});renderPreListBody();">'+contentUnitOptions(cat.contentUnit||'ml')+'</select></span>'
+      :'')
     +(preListEditMode
       ?'<button type="button" class="rowbtn" onclick="removePreListItemUi(\''+cat.id+'\')" aria-label="Apagar '+esc(cat.name)+' da pré-lista para sempre">🗑</button>'
       :'')
@@ -5428,6 +5743,8 @@ function renderPreListBody(){
     +'<div class="field"><label>Item *</label><input id="preNewName" type="text" maxlength="80" placeholder="Ex.: leite"></div>'
     +'<div class="field"><label>Quantidade</label><input id="preNewQty" type="number" min="0" step="any" value="1"></div>'
     +'<div class="field"><label>Unidade</label><select id="preNewUnit">'+unitOptions('un')+'</select></div>'
+    +'<div class="field"><label>Conteúdo da embalagem (opcional)</label><input id="preNewContentQty" type="number" min="0" step="any" placeholder="ex.: 500"></div>'
+    +'<div class="field"><label>Conteúdo em</label><select id="preNewContentUnit">'+contentUnitOptions('ml')+'</select></div>'
     +'<div class="field"><label>Tipo</label><select id="preNewType" onchange="preListTypeChanged()">'
     +LIST_TYPE_IDS.map(function(id){return '<option value="'+id+'"'+(id===listTab?' selected':'')+'>'+LIST_TYPES[id].icon+' '+LIST_TYPES[id].label+'</option>';}).join('')
     +'</select></div>'
@@ -5478,8 +5795,10 @@ function preListTypeChanged(){
 }
 function addPreListFromForm(){
   var name=$('preNewName'),qty=$('preNewQty'),unit=$('preNewUnit'),type=$('preNewType'),sub=$('preNewSubgroup');
+  var cq=$('preNewContentQty'),cu=$('preNewContentUnit');
   var r=addPreListItem({
     name:name?name.value:'',qty:qty?qty.value:1,unit:unit?unit.value:'un',
+    contentQty:cq?cq.value:'',contentUnit:cu?cu.value:'',
     listType:type?type.value:'mercado',subgroup:sub?sub.value:''
   });
   if(!r.ok){showToast(r.error||'Não consegui adicionar à pré-lista.');return;}
@@ -5933,6 +6252,8 @@ function renderEstoque(){
     +ENTRY_SOURCES.map(function(x){return '<option value="'+x.id+'"'+(x.id==='compra-sem-nota'?' selected':'')+'>'+esc(x.label)+'</option>';}).join('')
     +'</select></div>'
     +'<div class="field"><label>Marca (opcional)</label><input id="stockBrand" type="text" maxlength="40" placeholder="Ex.: marca do pacote"></div>'
+    +'<div class="field"><label>Conteúdo de 1 embalagem (opcional)</label><input id="stockContentQty" type="number" min="0" step="any" placeholder="ex.: 500 (garrafa de azeite)"></div>'
+    +'<div class="field"><label>Conteúdo em</label><select id="stockContentUnit">'+contentUnitOptions('ml')+'</select></div>'
     +'<div class="field"><label>Tipo/categoria</label><select id="stockListType"><option value="">Não informar</option>'
     +LIST_TYPE_IDS.map(function(id){return '<option value="'+id+'">'+LIST_TYPES[id].icon+' '+LIST_TYPES[id].label+'</option>';}).join('')
     +'</select></div>'
@@ -6638,6 +6959,10 @@ function buildBackupData(){
   /* v1.3.0: a flag da expansão também vai no backup, para exclusões
      explícitas dos itens novos não serem desfeitas ao importar. */
   data.preListExpansionV130=db.preListExpansionV130===true;
+  /* v2.3.0: flag das embalagens do cotidiano também vai no backup
+     (unidades novas e conteúdo da embalagem vão dentro dos
+     registros: pré-lista, produtos, lotes, receitas). */
+  data.preListUnitsV230=db.preListUnitsV230===true;
   /* v1.4.0: as chaves das notas já importadas vão no backup, para a
      mesma nota não duplicar ao restaurar em outro aparelho. */
   data.importedNfceKeys=JSON.parse(JSON.stringify(db.importedNfceKeys||[]));
@@ -7890,6 +8215,23 @@ function mergeBackupData(data,opts){
     next.preListExpansionV130=Array.isArray(incoming.preList)
       ?incoming.preListExpansionV130===true
       :db.preListExpansionV130===true;
+    /* v2.3.0: idem para as embalagens do cotidiano — backup antigo
+       (sem a flag) passa pela migração única no normalize abaixo. */
+    next.preListUnitsV230=Array.isArray(incoming.preList)
+      ?incoming.preListUnitsV230===true
+      :db.preListUnitsV230===true;
+    /* Backup antigo, sem conteúdo da embalagem, não apaga o
+       conteúdo já cadastrado neste aparelho. */
+    (next.preList||[]).forEach(function(it){
+      if(it.contentQty)return;
+      var cur=(db.preList||[]).filter(function(x){return x.listType===it.listType&&normText(x.name)===normText(it.name)&&x.contentQty;})[0];
+      if(cur){it.contentQty=cur.contentQty;it.contentUnit=cur.contentUnit;}
+    });
+    (next.products||[]).forEach(function(prod){
+      if(prod.packQty)return;
+      var curP=(db.products||[]).filter(function(x){return normText(x.name)===normText(prod.name)&&x.packQty;})[0];
+      if(curP){prod.packQty=curP.packQty;prod.packUnit=curP.packUnit;}
+    });
     /* v1.4.0: restauração total traz as chaves das notas do backup;
        backup antigo (sem o campo) mantém as deste aparelho. */
     next.importedNfceKeys=Array.isArray(incoming.importedNfceKeys)
@@ -8009,13 +8351,19 @@ function mergeBackupData(data,opts){
       if(!existing){next2.preList.push(r);added++;return;}
       if(String(r.updatedAt||'')>String(existing.updatedAt||'')){
         r.id=existing.id;
+        /* Backup antigo sem conteúdo não apaga o atual. */
+        if(!r.contentQty&&existing.contentQty){r.contentQty=existing.contentQty;r.contentUnit=existing.contentUnit;}
         next2.preList[next2.preList.indexOf(existing)]=r;updated++;
       }
-      else skipped++;
+      else{
+        if(!existing.contentQty&&r.contentQty){existing.contentQty=r.contentQty;existing.contentUnit=r.contentUnit;updated++;}
+        else skipped++;
+      }
     });
     /* Backup que já passou pela expansão marca a flag aqui também,
        para a expansão não rodar de novo sobre o catálogo mesclado. */
     if(incoming.preListExpansionV130===true)next2.preListExpansionV130=true;
+    if(incoming.preListUnitsV230===true)next2.preListUnitsV230=true;
   }
   /* v1.4.0: mesclar backup junta as chaves das notas importadas
      (sem duplicar), para nenhuma nota já importada voltar. */
@@ -9655,11 +10003,14 @@ function nfceMapUnit(raw){
     un:'un',und:'un',unid:'un',unidade:'un',pc:'un',pca:'un',peca:'un',
     kg:'kg',kgs:'kg',quilo:'kg',g:'g',gr:'g',grama:'g',gramas:'g',
     l:'L',lt:'L',lts:'L',litro:'L',litros:'L',ml:'ml',
-    pct:'pct',pacote:'pct',pacotes:'pct',cx:'cx',caixa:'cx',caixas:'cx',
+    pct:'pacote',pacote:'pacote',pacotes:'pacote',cx:'caixinha',caixa:'caixinha',caixas:'caixinha',caixinha:'caixinha',
     lata:'lata',latas:'lata',pote:'pote',potes:'pote',pt:'pote',
     dz:'dúzia',duzia:'dúzia',duzias:'dúzia',maco:'maço',macos:'maço',mc:'maço',
-    fd:'pacote',fardo:'pacote',bd:'un',bandeja:'un',fr:'un',frasco:'un',
-    garrafa:'un',gf:'un',sc:'pacote',saco:'pacote',par:'un',cj:'un',conjunto:'un'
+    fd:'pacote',fardo:'pacote',bd:'bandeja',bandeja:'bandeja',bandejas:'bandeja',
+    fr:'garrafa',frasco:'garrafa',garrafa:'garrafa',garrafas:'garrafa',gf:'garrafa',
+    sache:'sachê',saches:'sachê',bisnaga:'bisnaga',bisnagas:'bisnaga',
+    cartela:'cartela',cartelas:'cartela',barra:'barra',barras:'barra',
+    rolo:'rolo',rolos:'rolo',sc:'pacote',saco:'pacote',par:'un',cj:'un',conjunto:'un'
   };
   return map[u]||'un';
 }
@@ -10571,12 +10922,13 @@ var nextMonthReview=null;
 function stockQtyIn(name,unit){
   var lots=stockLotsFor(name);
   if(!lots.length)return 0;
-  var kind=unitKind(unit),base=0,any=false;
+  var total=0,any=false;
   lots.forEach(function(l){
-    if(unitKind(l.unit)===kind){base+=toBase(num(l.qty),l.unit);any=true;}
+    var conv=convertLotQty(l,name,unit);
+    if(conv!=null){total+=conv;any=true;}
   });
   if(!any)return null; /* tem estoque, mas em unidade incomparável */
-  return round2(fromBase(base,unit));
+  return round2(total);
 }
 function buildNextMonthSuggestion(){
   var purchases=(db.purchases||[]).slice().sort(function(a,b){
@@ -10619,7 +10971,7 @@ function buildNextMonthSuggestion(){
       if(d>=entry.lastDate){
         entry.lastDate=d;
         entry.qty=num(it.qty)>0?num(it.qty):1;
-        entry.unit=UNITS.indexOf(it.unit)>=0?it.unit:'un';
+        entry.unit=normalizeUnit(it.unit);
         entry.typicalQty=entry.qty;
         if(!match){entry.listType=listType;entry.subgroup=subgroup;}
       }
@@ -10901,6 +11253,8 @@ window.__md={
   pinAttemptsClear:pinAttemptsClear,pinLockStatus:pinLockStatus,
   pinRegisterFailure:pinRegisterFailure,pinWaitText:pinWaitText,PIN_ATTEMPTS_KEY:PIN_ATTEMPTS_KEY,
   LIST_TYPES:LIST_TYPES,LIST_TYPE_IDS:LIST_TYPE_IDS,UNITS:UNITS,PAYMENT_METHODS:PAYMENT_METHODS,
+  PACKAGE_UNITS:PACKAGE_UNITS,CULINARY_ML:CULINARY_ML,normalizeUnit:normalizeUnit,isPackageUnit:isPackageUnit,isCulinaryUnit:isCulinaryUnit,
+  contentOf:contentOf,setProductContent:setProductContent,setProductContentUi:setProductContentUi,convertLotQty:convertLotQty,convertQtyForProduct:convertQtyForProduct,needsContentFor:needsContentFor,contentHintText:contentHintText,migratePreListUnitsV230:migratePreListUnitsV230,PRELIST_UNIT_UPDATES_V230:PRELIST_UNIT_UPDATES_V230,unitOptions:unitOptions,contentUnitOptions:contentUnitOptions,
   LIMPEZA_SUBGROUPS:LIMPEZA_SUBGROUPS,limpezaSubgroupLabel:limpezaSubgroupLabel,validSubgroup:validSubgroup,
   PRELIST_SEED:PRELIST_SEED,PRELIST_GROUP_ORDER:PRELIST_GROUP_ORDER,
   defaultPreList:defaultPreList,normalizePreListItem:normalizePreListItem,
