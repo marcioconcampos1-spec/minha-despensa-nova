@@ -1,3 +1,48 @@
+# Minha Despensa (novo) — Entrega v2.1.0 (importar receitas por JSON)
+
+Data: 17/12/2026. Botão **"⬆️ Importar receitas"** na tela Receitas (ao lado de "＋ Nova receita", que continua igual), para alimentar o banco de receitas com o arquivo/texto JSON gerado pelo ChatGPT no padrão do app (ver `estrutura-receitas-para-chatgpt.txt`). Mesma chave `minhaDespensa_v1`, instala por cima da v2.0.1 sem perder dados; nenhuma função ou dado existente mudou além da nova importação. Testes automatizados (mock/fixture, **não** no aparelho real): **1.917 checks, 100% verde** (`npm test` exit 0, incluindo a nova `test/test-v210.js` com 57 checks).
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v28.apk`
+- **Tamanho:** 12.599.751 bytes (~12,0 MB) · **MD5:** `fa0be4ad912841702db5f1ea30b50c77` (conferido igual no Drive)
+- **Versão:** 2.1.0 · **versionCode:** 28 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v27; assinatura v2 conferida com androguard), instala por cima da v2.0.1 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1C-7O4iqwN46SS38gNLxfAnNMosV8iDBo/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50164716311 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v2.1.0`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 28, versionName 2.1.0, label "Minha Despensa"), mesma chave da v27, 6 plugins em `capacitor.plugins.json`, permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `502c0aa0e2d7084c54f92890d35f8496`, com a importação de receitas dentro), Client ID do projeto Google próprio presente 1× (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (igual ao da v27), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## Como funciona
+
+- **Duas entradas, na mesma janela:** colar o texto JSON na caixa ou tocar em "📁 Escolher arquivo .json" e escolher o arquivo guardado no celular (mesmo mecanismo de escolher arquivo já usado no Importar backup). Aceita a lista `[ ... ]` de receitas, uma receita solta (objeto único), cercas markdown ` ```json ... ``` ` (removidas antes de ler) e espaços/quebras ao redor. Tudo offline, nada sai do aparelho.
+- **Conferência antes de gravar (nada entra sem confirmar):** cada receita válida aparece com caixinha marcada, nome, porções, kcal por porção (quando há), selos de dieta/sem fritura/marmita/favorita e número de ingredientes. Rodapé fixo **Cancelar / Importar N receitas** (o N acompanha as caixinhas), no padrão das janelas longas, sem cobrir o conteúdo.
+- **Repetidas não duplicam:** receita com nome igual ao de uma já cadastrada (comparação sem acento, maiúscula e pontuação — a mesma normalização do app) vem **desmarcada** com o selo "Já existe"; repetida dentro do próprio arquivo vem desmarcada com "Repetida no arquivo". Marcar uma repetida de propósito é possível, mas o padrão é pular.
+- **Inválidas são puladas com o motivo:** sem nome ou sem ingrediente válido aparece na conferência como "Pulada — motivo", sem caixinha ativa. JSON quebrado, texto vazio, número/texto solto ou lista vazia mostram erro claro na janela, mantêm o texto colado para corrigir e **não gravam nada**.
+- **Ao confirmar:** o app guarda primeiro a cópia de segurança dos dados de antes (mesmo padrão da restauração, recuperável em Ajustes > Backup e sincronização; **se a cópia falhar, não importa nada e avisa**), gera id novo e `updatedAt` para cada receita (mesmo se o arquivo trouxer id/data, são refeitos), grava uma vez só e avisa **"X receitas adicionadas, Y puladas"** com o detalhe (repetidas/inválidas/desmarcadas). Desmarcar tudo e confirmar não grava nada e avisa. As importadas entram nas abas certas (Dieta/Favoritas) e casam com o estoque pelas regras que já existiam (nome exato do ingrediente da pré-lista).
+- **Validação é a mesma do app** (`normalizeRecipe`): unidades fora da lista viram "un", quantidades inválidas viram 1, porções inválidas viram 1 — o padrão do arquivo do ChatGPT já evita isso.
+- **Acessibilidade/temas:** linhas e botões com toque de pelo menos 44px, caixinhas de 26px com rótulo, caixa de texto e arquivo rotulados, foco visível e só variáveis dos 4 temas (Padrão, Horta, Feira, Fresco), sem cor fixa nova.
+
+## Limites honestos (v2.1.0)
+
+- **Nada foi testado no aparelho real nesta entrega** — os 1.917 checks são automatizados (jsdom, com o exemplo real extraído do `estrutura-receitas-para-chatgpt.txt` importando sem erro). Colar texto grande e escolher arquivo .json no WebView do celular do Marcio é a validação que falta (checklist abaixo).
+- A importação **só acrescenta** receitas novas: não edita nem substitui receita existente de mesmo nome (a repetida é pulada/desmarcada). Para trocar uma receita, apague a antiga no app e importe de novo.
+- Ingrediente com nome fora da pré-lista (plural, sinônimo) entra na receita, mas só casa com o estoque se for comprado com esse mesmo nome — é a regra que já existia, e o texto pronto para o ChatGPT já pede os nomes certos.
+- A cópia de segurança de antes da importação ocupa o mesmo lugar da cópia de antes da última restauração (só a última fica guardada, como já era).
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da v2.0.1** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.1.0 (v28)".
+2. **Pedir ao ChatGPT** com o texto pronto do `estrutura-receitas-para-chatgpt.txt` (10 receitas de dieta com frango e legumes, para marmita, por exemplo) e copiar a resposta inteira.
+3. **Importar colando:** Receitas > Importar receitas > colar o texto > Conferir receitas; conferir nome, porções, kcal, selos e ingredientes de cada uma; desmarcar uma; confirmar e ver o aviso "X receitas adicionadas, Y puladas".
+4. **Ver as abas:** as de dieta na aba Dieta, favoritar uma e ver em Favoritas; abrir uma receita e conferir ingredientes/modo de preparo e o que falta para a lista.
+5. **Importar de novo o mesmo texto:** todas devem vir desmarcadas com "Já existe" e o botão "Importar 0 receitas"; confirmar sem marcar nada não grava nada.
+6. **Importar por arquivo:** guardar uma resposta do ChatGPT num arquivo .json no celular, Receitas > Importar receitas > Escolher arquivo .json, conferir e confirmar.
+7. **JSON quebrado:** colar um pedaço cortado da resposta e conferir o erro claro, sem travar e sem gravar; corrigir o texto na mesma caixa e importar.
+8. **Cópia de antes:** depois de uma importação, em Ajustes > Backup e sincronização deve aparecer a cópia de antes guardada.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.0.1 (cartão de gasto por tipo no Início)
 
 Data: 17/12/2026. Correção pontual a partir de um print do Marcio da tela Início (tema Feira): o cartão de gasto por tipo mostrava os 6 valores separados por "·" em fonte grande ("R$ 0,00 · R$ 0,00 · …") e os 6 nomes embaixo ("Mercado · Feira · Farmácia · Açougue · Frios · Limpeza") — ele achou "muito bagunçado" e difícil de identificar qual valor representava o quê. **Só apresentação: nenhum cálculo, dado ou função mudou** (mesma chave `minhaDespensa_v1`, instala por cima da v2.0.0). Testes automatizados (mock/fixture, **não** no aparelho real): **1.860 checks, 100% verde** (`npm test` exit 0, incluindo a nova `test/test-v201.js` com 26 checks).
