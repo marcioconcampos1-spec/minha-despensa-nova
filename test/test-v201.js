@@ -8,7 +8,7 @@
    Também confere as telas vizinhas pelo mesmo padrão (Preços: gasto
    por tipo e ranking já nome+valor na mesma linha; relatório mensal
    em PDF: tabela Tipo | Gasto efetivo na mesma linha) e a versão
-   consistente 2.0.1/v27.
+   consistente 2.1.0/v28.
    Nenhum teste aqui é no aparelho real.
    Uso: node test/test-v201.js   (exit 0 = tudo passando) */
 'use strict';
@@ -155,19 +155,19 @@ console.log('== Telas vizinhas conferidas pelo mesmo padrão (já estavam claras
   window.close();
 }
 
-console.log('== Versão 2.0.1 / v27 consistente ==');
+console.log('== Versão 2.1.0 / v28 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-  check('package.json 2.0.1 e npm test inclui esta suíte',
-    pkg.version === '2.0.1' && pkg.scripts.test.includes('test-v201.js'));
-  check('build.gradle versionCode 27 / versionName 2.0.1',
-    /versionCode 27\b/.test(gradle) && /versionName "2\.0\.1"/.test(gradle));
-  check('rodapé e APP_VERSION 2.0.1 (v27)',
-    HTML.includes('Versão 2.0.1 (v27)') && HTML.includes("APP_VERSION='2.0.1'"));
-  check('artefato do workflow minha-despensa-nova-v2.0.1',
-    workflow.includes('name: minha-despensa-nova-v2.0.1'));
+  check('package.json 2.1.0 e npm test inclui esta suíte',
+    pkg.version === '2.1.0' && pkg.scripts.test.includes('test-v201.js'));
+  check('build.gradle versionCode 28 / versionName 2.1.0',
+    /versionCode 28\b/.test(gradle) && /versionName "2\.1\.0"/.test(gradle));
+  check('rodapé e APP_VERSION 2.1.0 (v28)',
+    HTML.includes('Versão 2.1.0 (v28)') && HTML.includes("APP_VERSION='2.1.0'"));
+  check('artefato do workflow minha-despensa-nova-v2.1.0',
+    workflow.includes('name: minha-despensa-nova-v2.1.0'));
 }
 
 console.log('\nv2.0.1: ' + pass + ' passaram, ' + fail + ' falharam.');

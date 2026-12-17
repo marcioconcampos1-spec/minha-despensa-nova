@@ -581,7 +581,7 @@ async function main() {
   console.log('== Versão e cadeia de testes ==');
   {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    check('versão final da evolução (2.0.1)', pkg.version === '2.0.1' && HTML.includes("APP_VERSION='2.0.1'"));
+    check('versão final da evolução (2.1.0)', pkg.version === '2.1.0' && HTML.includes("APP_VERSION='2.1.0'"));
     check('npm test inclui esta suíte', pkg.scripts.test.includes('test-evolucao-etapa2.js'));
   }
 
