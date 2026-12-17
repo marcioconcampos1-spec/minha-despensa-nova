@@ -1,3 +1,83 @@
+# Minha Despensa (novo) — Entrega v2.3.0 (unidades do cotidiano, sem duplicidade, com conteúdo da embalagem)
+
+Data: 17/12/2026. Execução da análise aprovada pelo Marcio ("vamos eliminar essas duplicidades e usar os nomes que fazem sentido no uso cotidiano"): embalagens e medidas de cozinha novas, duplicidades resolvidas, conteúdo da embalagem para a baixa sair fracionada e pré-lista falando a língua da compra real. Mesma chave `minhaDespensa_v1`, instala por cima da v2.2.2 sem perder dados; backup antigo e JSON de receitas antigo continuam funcionando. Testes automatizados (mock/fixture, **não** no aparelho real): **2.104 checks, 100% verde** (`npm test` exit 0, 29 suítes, incluindo a nova `test/test-v230.js` com 72 checks).
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v32.apk`
+- **Tamanho:** 12.611.055 bytes (~12,0 MB) · **MD5:** `999d5de0cf1c84a159a86080cf2a47b3` (conferido igual no Drive)
+- **Versão:** 2.3.0 · **versionCode:** 32 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v31; assinatura v2 conferida com androguard — não há `apksigner`/`aapt` neste ambiente), instala por cima da v2.2.2 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/183AVTLz98vQYnJKdxv7cXWxIUCm0SPLb/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50175366733 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v2.3.0`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`, commit `bb4ef46`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 32, versionName 2.3.0, label "Minha Despensa"), mesma chave da v31, 6 plugins em `capacitor.plugins.json`, permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `1429b9333d2c1447626c32c86a391488`, com as unidades novas dentro), Client ID do projeto Google próprio presente 1× e igual ao da v31 (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (arquivos de ícone/`res` iguais aos da v31), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## O que mudou
+
+### 1. Unidades novas, em todos os seletores
+- **Embalagens/recipientes:** caixinha, garrafa, sachê, bisnaga, bandeja, cartela, barra, rolo (pote já existia, não duplicou).
+- **Medidas culinárias:** colher de chá, colher de sobremesa, colher de sopa, xícara, copo.
+- Valem na lista, estoque, pré-lista, receita (cadastro em texto e importação JSON), fechamento, código de barras, conferência da nota (NFC-e: PCT→pacote, CX→caixinha, bandeja/frasco/garrafa e afins mapeados) e cadastro rápido ("1 garrafa Azeite", "2 colheres de sopa de Azeite").
+- **Não entraram:** frasco (usar garrafa ou sachê), vidro (usar pote) e envelope (usar sachê). Se um desses nomes vier de fora (importação/dado antigo), o app traduz uma vez para garrafa/pote/sachê — eles nunca aparecem em seletor.
+
+### 2. Duplicidades eliminadas, sem quebrar dado gravado
+- **Decisão (nome canônico, o do cotidiano):** `pacote` (não `pct`), `caixinha` (não `cx`) e `colher de sopa` como a colher padrão (não `colher` genérica).
+- Só o nome canônico aparece na interface e é gravado daqui para frente. Dado antigo gravado com `pct`/`cx`/`colher` (lista, estoque, receita, pré-lista, preço, backup) é normalizado na leitura para o canônico, **sem mudar quantidade** — nenhum dado antigo vira unidade errada. Alias também aceita plural, sem acento e maiúscula ("Garrafas", "SACHES", "colheres de sopa").
+
+### 3. Conteúdo da embalagem e baixa fracionada
+- Dá para cadastrar quanto vem dentro de 1 embalagem (garrafa de azeite de 500 ml, caixinha de leite de 1 L, sachê de gelatina de 50 g, bisnaga de 200 g): no cartão do produto no **Estoque** ("Conteúdo da embalagem"), ao **guardar um produto à mão**, na **pré-lista** (modo de edição) e no **fechamento** da compra (campo que já existia para preço por referência — é o mesmo cadastro, sem conceito duplicado). Tudo opcional, nada obriga.
+- Com o conteúdo conhecido, o cruzamento receita × estoque e a baixa convertem: receita pede 15 ml (ou 1 colher de sopa) de Azeite e o estoque tem 1 garrafa de 500 ml → **tem**, e ao fazer a receita baixa **0,03 garrafa** (sobra 0,97), lote a lote em FIFO, com a movimentação registrando a fração e o pedido original.
+- **Medidas culinárias em ml (padrão documentado):** colher de chá 5 ml, colher de sobremesa 10 ml, colher de sopa 15 ml, xícara 240 ml, copo 200 ml. Convertem entre si e com L/ml; com conteúdo cadastrado, cruzam com a embalagem (1 xícara de leite baixa 0,24 da caixinha de 1 L).
+- **Sem conteúdo cadastrado, comportamento atual continua:** embalagem não vira ml/g inventado, contável continua 1 para 1 (estoque antigo em `un` casa com a garrafa nova do mesmo produto) e a tela deixa claro o que falta — na receita, o ingrediente em falta vem com o aviso para cadastrar o conteúdo; no cartão do estoque, "conteúdo da embalagem não cadastrado" com o campo para preencher.
+
+### 4. Pré-lista com nomes do cotidiano (169 itens, sem duplicar)
+Trocas aplicadas item a item (unidade antiga → nova):
+- **Garrafa:** Azeite, Óleo de soja, Vinagre, Água com gás, Mel, Refrigerante (eram `un`); Álcool, Amaciante, Água sanitária, Desinfetante, Detergente, Desengordurante, Limpa-vidros, Shampoo, Condicionador (eram `un`).
+- **Caixinha:** Leite, Leite condensado, Creme de leite, Suco (eram `un`); Chá, Curativo adesivo, Cotonete (eram `cx`); Sabão em pó (era `pct`).
+- **Bisnaga:** Ketchup, Mostarda, Maionese, Creme dental, Protetor solar (eram `un`).
+- **Sachê:** Gelatina, Molho de tomate, Fermento (eram `un`); Canela, Colorau, Cominho, Orégano, Pimenta-do-reino (eram `pct`).
+- **Pote:** Azeitona, Extrato de tomate, Margarina, Requeijão, Iogurte, Hidratante (eram `un`).
+- **Pacote** (era `pct`): Morango congelado, Queijo ralado, Achocolatado, Aveia, Café, Carvão, Flocão de milho (cuscuz), macarrões (3), Pão, Biscoito, Coco ralado, Farinha de rosca, Leite em pó, Lentilha, Milho de pipoca, Polvilho, Tapioca (goma), Bacon, Queijo coalho, Gaze, Papel higiênico, Absorvente, Algodão, Palha de aço, Lenço umedecido.
+- **Barra:** Chocolate, Goiabada, Manteiga, Sabonete (eram `un`); Sabão em barra (era `pct`).
+- **Bandeja:** Morango (era `pct`). **Rolo:** Papel toalha, Saco de lixo (eram `pct`). **Lata:** Inseticida, Desodorante (eram `un`).
+- Ficaram como estavam, por serem o nome certo: Ovos 30 `un`, itens de feira/açougue em kg/maço/un, Ervilha/Milho verde/Atum/Sardinha em lata, Whey protein em pote, Queijo minas e Salame em `un`.
+- **Migração da pré-lista já gravada (uma vez, flag `preListUnitsV230`, que vai no backup):** item do catálogo ainda na unidade antiga da semente recebe a embalagem nova; **se ele ajustou a unidade para outra coisa, fica como ele deixou** (ex.: Leite em 2 L continua 2 L); quantidade nunca muda, item apagado não volta, nada duplica. O produto cadastrado na unidade antiga acompanha (total do estoque passa a falar "garrafa"); **lote antigo no estoque não é reescrito** — continua casando por conversão 1 para 1 com a embalagem nova.
+
+### 5. Arquivo de estrutura atualizado
+- `estrutura-receitas-para-chatgpt.txt` reescrito na v2.3.0: unidades novas, nomes do cotidiano, orientação de embalagem (garrafa/pote/sachê/caixinha/bisnaga), medidas culinárias com os ml de cada uma, conteúdo da embalagem explicado, regra do nome exato com a pré-lista atualizada (cada item com a embalagem entre parênteses), exemplo elaborado novo (Azeite em colher de sopa, Sal em colher de chá) e texto pronto para colar no ChatGPT. O exemplo importa sem erro (check automatizado).
+
+### 6. Backup e mescla
+- Unidades novas e conteúdo da embalagem (produto, lote e pré-lista) vão no backup e voltam na restauração/mescla; a flag da migração também vai.
+- **Backup antigo, sem conteúdo e sem a flag, não apaga o conteúdo atual** (mescla e restauração) e passa pela migração única sem voltar `pct`/`cx` para a tela.
+
+### Checks novos (72, em `test/test-v230.js`)
+Unidades novas no enum e em lista/estoque/pré-lista/receita/cadastro rápido; duplicados fora do enum e alias antigo normalizado sem mudar quantidade; conteúdo convertendo no cruzamento e na baixa (15 ml e 1 colher de sopa de garrafa de 500 ml → 0,03; copo da caixinha de 1 L; sachê de 50 g em gramas); medidas culinárias convertendo; sem conteúdo = comportamento atual com aviso na tela; estoque antigo em `un` casando com garrafa; pré-lista com embalagens novas; migração respeitando ajuste dele e item apagado; importação com unidades novas e antigas; exemplo do arquivo atualizado; backup round-trip e mescla com backup antigo; fechamento/pré-lista alimentando o conteúdo; versão 2.3.0/v32 consistente. Asserções antigas de versão (e as 6 que esperavam `pct`/`cx`/`un` onde o nome mudou) foram atualizadas para o canônico, sem afrouxar comportamento.
+
+## Decisões documentadas
+- Canônicos: **pacote, caixinha, colher de sopa**. Frasco/vidro/envelope não são unidades; só alias de entrada (frasco→garrafa, vidro→pote, envelope→sachê).
+- Medidas: chá 5 ml, sobremesa 10 ml, sopa 15 ml, xícara 240 ml, copo 200 ml.
+- Conteúdo da embalagem reaproveita o cadastro que já existia para preço por referência (produto), podendo variar por lote quando aquela compra é de outro tamanho; pré-lista guarda o conteúdo padrão do item. Sem conteúdo, nenhuma equivalência é inventada.
+- Contável × contável continua 1 para 1 (é o que faz o estoque antigo em `un` casar com a embalagem nova); exceção: conteúdo em unidades cadastrado manda quando um lado é `un` (caixinha de ovos com 12 un).
+- Molho de tomate ficou **sachê** e Extrato de tomate **pote** (embalagem real mais comum), mesmo sendo "molhos" — garrafa ficou para os líquidos de garrafa (azeite, óleo, vinagre, mel, refrigerante, água com gás). Maionese ficou **bisnaga**, como ketchup e mostarda, conforme a análise aprovada. Nenhum conteúdo padrão foi semeado na pré-lista (tamanho de embalagem varia; quem cadastra é ele, uma vez).
+
+## Limites honestos (v2.3.0)
+
+- **Nada foi testado no aparelho real nesta entrega** — os 2.104 checks são automatizados (jsdom, mock/fixture). A validação que falta é instalar por cima da v2.2.2 no celular e fazer o checklist abaixo.
+- A conversão embalagem × ml/g só acontece **depois** de cadastrar o conteúdo daquela embalagem; antes disso, receita em colher/ml de item em garrafa/caixinha aparece como falta, com o aviso do que cadastrar.
+- Peso não cruza com volume (bisnaga de 200 g não vira ml) e medida culinária é volume: tempero em pó pedido em colher só cruza com estoque em ml/L/colher, não com sachê em gramas sem conteúdo em ml — para esses, pedir em g ou cadastrar o conteúdo na unidade certa.
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da v2.2.2** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.3.0 (v32)".
+2. **Pré-lista:** abrir a pré-lista e conferir as embalagens novas (Azeite em garrafa, Leite em caixinha, Gelatina em sachê, Ketchup em bisnaga, Café em pacote, Chá em caixinha) — e que nada que você tinha ajustado mudou.
+3. **Conteúdo da embalagem:** no Estoque, guardar 1 garrafa de Azeite informando o conteúdo de 500 ml (ou cadastrar no cartão do Azeite que já estiver lá).
+4. **Receita em colher:** abrir/criar uma receita pedindo 1 colher de sopa de Azeite — tem que mostrar que tem; fazer a receita e conferir que o estoque baixou só a fração (de 1 garrafa para 0,97).
+5. **Importar receita nova:** importar um JSON do ChatGPT com as unidades novas (sachê, caixinha, colher de sopa, xícara) e conferir a conferência sem erro.
+6. **Seletores:** trocar a unidade de um item da lista e ver os nomes novos (caixinha, garrafa, sachê, bisnaga, bandeja, cartela, barra, rolo, colheres, xícara, copo) — sem pct/cx/colher sozinha.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.2.2 (deslizar as fileiras roláveis não troca mais de aba)
 
 Data: 17/12/2026. Correção do conflito relatado pelo Marcio no aparelho (v2.2.1): na tela Receitas, ao puxar os chips de refeição (Café, Almoço, Janta...) para o lado para rolar a fileira, ao soltar o app mudava para outra página/aba. Mesma chave `minhaDespensa_v1`, instala por cima da v2.2.1 sem perder dados; nenhum dado, cálculo ou função mudou — só o gesto. Testes automatizados (mock/fixture, **não** no aparelho real): **2.032 checks, 100% verde** (`npm test` exit 0, 28 suítes, incluindo a nova `test/test-v222.js` com 29 checks de gesto simulado).
