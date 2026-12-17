@@ -1,3 +1,39 @@
+# Minha Despensa (novo) — Entrega v2.0.1 (cartão de gasto por tipo no Início)
+
+Data: 17/12/2026. Correção pontual a partir de um print do Marcio da tela Início (tema Feira): o cartão de gasto por tipo mostrava os 6 valores separados por "·" em fonte grande ("R$ 0,00 · R$ 0,00 · …") e os 6 nomes embaixo ("Mercado · Feira · Farmácia · Açougue · Frios · Limpeza") — ele achou "muito bagunçado" e difícil de identificar qual valor representava o quê. **Só apresentação: nenhum cálculo, dado ou função mudou** (mesma chave `minhaDespensa_v1`, instala por cima da v2.0.0). Testes automatizados (mock/fixture, **não** no aparelho real): **1.860 checks, 100% verde** (`npm test` exit 0, incluindo a nova `test/test-v201.js` com 26 checks).
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v27.apk`
+- **Tamanho:** 12.595.995 bytes (~12,0 MB) · **MD5:** `7aeceeed09217917bb0d5b944f3c6d42` (conferido igual no Drive)
+- **Versão:** 2.0.1 · **versionCode:** 27 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v26; assinatura v2 conferida com androguard, pois não há `apksigner` neste ambiente), instala por cima da v2.0.0 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/12uGd9p57SoEj_qPzmR3Glqi3pN2VxMo5/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50150885321 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v2.0.1`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 27, versionName 2.0.1, label "Minha Despensa"), mesma chave da v26, 6 plugins em `capacitor.plugins.json`, permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (com o cartão novo e sem o padrão antigo), Client ID do projeto Google próprio presente 1× (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (igual ao da v26), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## O que mudou
+
+- **Cartão "Gasto do mês por tipo de compra" no Início, redesenhado:** cartão em largura inteira abaixo dos cartões "Gasto do mês em compras" e "Média por ida ao mercado", com título próprio e grade compacta (2 colunas no celular, 3 em tela larga). Cada tipo tem **ícone + nome à esquerda e valor à direita, juntos na mesma célula**: 🛒 Mercado, 🥬 Feira, 💊 Farmácia, 🥩 Açougue, 🧀 Frios, 🧴 Limpeza — nenhum tipo escondido. Valor zerado fica discreto (cor `--muted`) e valor com gasto em destaque (cor `--accent2`, negrito), só com variáveis dos 4 temas (Padrão, Horta, Feira, Fresco), sem cor fixa nova. Os valores são exatamente os mesmos de antes (`monthSummary().byType`), só a apresentação mudou.
+- **Telas vizinhas conferidas pelo mesmo padrão bagunçado** (valores separados por "·" com rótulos longe dos valores) — **nenhuma outra precisou de correção**, já estavam claras:
+  - **Preços > Gasto do mês:** por categoria é barra com nome à esquerda e valor à direita; por tipo de compra cada tipo é uma linha com ícone + nome à esquerda, valor do mês à direita e "Mês passado: R$ X" rotulado embaixo do nome.
+  - **Preços > Mercado mais barato (ranking):** nome do mercado à esquerda, total estimado à direita, cobertura rotulada embaixo.
+  - **Preços > Histórico por produto:** cada valor vem com o rótulo colado ("Último: … · Médio: … · Menor: … · Maior: …").
+  - **Início (outros cartões e orçamento):** valor grande com o rótulo logo abaixo; no painel de orçamento cada valor tem o nome colado ("Orçamento mensal: … · Gasto: … · Ainda dá para gastar: …").
+  - **Lista (orçamento e estimativa):** por classificação o nome vem colado no valor ("essencial R$ X · necessário R$ Y · opcional R$ Z").
+  - **Estoque:** linhas com nome do produto e quantidade à direita; nenhum resumo com valores soltos.
+  - **Relatórios em PDF (os 6):** tabelas com nome e valor na mesma linha (ex.: mensal, "Gasto efetivo por tipo de compra": Tipo | Gasto efetivo).
+  - As conferências de Preços e do PDF mensal viraram checks automatizados em `test/test-v201.js`, para o padrão não voltar.
+- **Versão 2.0.1 / versionCode 27** em package.json, android/app/build.gradle, rodapé, `APP_VERSION` e nome do artefato do workflow; os checks de versão das suítes antigas foram atualizados, e os dois checks antigos que esperavam o padrão bagunçado (test-v109/test-v110) agora esperam nome e valor juntos.
+
+## Verificação visual
+
+- Capturas em `capturas-v201/` (`inicio-padrao.png`, `inicio-feira.png`, `inicio-feira-zerado.png`): Chromium headless (Playwright) em largura de celular (412px), com dados de exemplo semeados pelo próprio app — valores misturados (Mercado R$ 123,45, Feira R$ 30,00, Farmácia R$ 0,00, Açougue R$ 55,90, Frios R$ 0,00, Limpeza R$ 12,34) nos temas Padrão e Feira, e tudo zerado no Feira (o cenário do print dele). Conferido nas imagens: cada nome junto do seu valor, zerados discretos, com gasto em destaque, nada sobreposto nem cortado, cartão compacto (3 linhas no celular).
+- **Limite honesto:** é renderização em navegador de computador, **não** o aparelho real — fonte de emoji, tamanho de tela e WebView do celular do Marcio podem variar um pouco. A validação final é ele instalar por cima da v2.0.0 e olhar o Início no tema Feira.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.0.0 (evolução completa, etapas 1–4)
 
 Data: 17/12/2026. Entrega final do Projeto de Evolução: as quatro etapas foram implementadas em sequência sobre a v1.6.0, sem remover função aprovada, sem perder dados (mesma chave `minhaDespensa_v1`, backups antigos carregam) e preservando identidade, temas, ícones e a organização de botões aprovada. Testes automatizados (mock/fixture, **não** no aparelho real): **1.834 checks, 100% verde** (`npm test`, incluindo a nova `test/test-evolucao-etapa4.js` com 86 checks). O que falta é a validação no celular do Marcio — checklist detalhado no fim desta seção.
