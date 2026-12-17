@@ -252,8 +252,10 @@ function curMonth() {
     md.db.settings.monthlyBudget = 100;
     md.goPage('inicio');
     const txt = window.document.getElementById('main').textContent;
-    check('Início mostra Mercado · Feira · Farmácia · Açougue · Frios · Limpeza',
-      txt.includes('Mercado · Feira · Farmácia · Açougue · Frios · Limpeza'), txt.slice(0, 300));
+    check('Início mostra os 6 tipos, cada um com nome e valor juntos (v2.0.1)',
+      ['🛒 MercadoR$ 0,00', '🥬 FeiraR$ 0,00', '💊 FarmáciaR$ 0,00',
+       '🥩 AçougueR$ 60,00', '🧀 FriosR$ 20,00', '🧴 LimpezaR$ 0,00']
+        .every((t) => txt.includes(t)), txt.slice(0, 400));
     check('Início mostra os valores por tipo', txt.includes('R$ 60,00') && txt.includes('R$ 20,00'));
     const spend = md.spendingHtml();
     check('relatório por tipo inclui Açougue e Frios', spend.includes('🥩') && spend.includes('Açougue')
@@ -464,8 +466,8 @@ function curMonth() {
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 2.0.0 (v26)', HTML.includes('Versão 2.0.0 (v26)'));
-    check('APP_VERSION 2.0.0', /var APP_VERSION='2\.0\.0'/.test(HTML));
+    check('rodapé marca Versão 2.0.1 (v27)', HTML.includes('Versão 2.0.1 (v27)'));
+    check('APP_VERSION 2.0.1', /var APP_VERSION='2\.0\.1'/.test(HTML));
   }
 
   console.log('');

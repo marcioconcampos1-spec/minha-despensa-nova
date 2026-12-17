@@ -98,16 +98,16 @@ console.log('== workflow: cap sync + verificação dentro do APK ==');
     /grep.*capacitor\.plugins\.json|fail|exit 1/.test(wf));
 }
 
-console.log('== versão 2.0.0 / v26 consistente ==');
+console.log('== versão 2.0.1 / v27 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
-  check('package.json versão 2.0.0', pkg.version === '2.0.0');
-  check('build.gradle versionCode 26', /versionCode 26\b/.test(gradle));
-  check('build.gradle versionName 2.0.0', /versionName "2\.0\.0"/.test(gradle));
-  check('rodapé "Versão 2.0.0 (v26)"', html.includes('Versão 2.0.0 (v26)'));
-  check('APP_VERSION 2.0.0', /var APP_VERSION='2\.0\.0'/.test(html));
+  check('package.json versão 2.0.1', pkg.version === '2.0.1');
+  check('build.gradle versionCode 27', /versionCode 27\b/.test(gradle));
+  check('build.gradle versionName 2.0.1', /versionName "2\.0\.1"/.test(gradle));
+  check('rodapé "Versão 2.0.1 (v27)"', html.includes('Versão 2.0.1 (v27)'));
+  check('APP_VERSION 2.0.1', /var APP_VERSION='2\.0\.1'/.test(html));
 }
 
 console.log('== login Google (v1.0.9): MainActivity + config ==');
