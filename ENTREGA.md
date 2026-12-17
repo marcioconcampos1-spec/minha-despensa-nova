@@ -1,3 +1,59 @@
+# Minha Despensa (novo) — Entrega v1.5.0 (nome bonito do mercado + montar lista do próximo mês)
+
+Data: 17/12/2026. Duas funções aprovadas por Marcio na mesma conversa ("Pode fazer assim" para as duas): **(1)** na conferência da nota, ajustar o nome do mercado (que vem como razão social, ex.: "SUPERMERCADO TAL LTDA") e o app lembrar o nome bonito daquele mercado nas próximas notas; **(2)** aproveitar o histórico real de compras (notas importadas e fechamentos) e o estado do estoque para sugerir a lista de compras do próximo mês, com tela de conferência antes de adicionar.
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v24.apk`
+- **Tamanho:** 25.884.362 bytes (~24,7 MB) · **MD5:** `12194d450d44f4ec2cb3b034b6a873c6` (conferido igual no Drive)
+- **Versão:** 1.5.0 · **versionCode:** 24 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v23), instala por cima da v1.4.1 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1P3_I3TPWj4zlAelTAcf4NeRcDEEtuFbh/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50042128430 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v1.5.0`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+
+## O que mudou (v1.5.0)
+
+### Função 1 — Nome bonito do mercado
+
+1. **Campo editável na conferência:** o nome do mercado vem preenchido da nota e pode ser ajustado antes de confirmar; a tela explica que o nome ajustado será lembrado para aquele mercado e avisa quando o nome já veio de um ajuste anterior.
+2. **Lembrado por mercado:** o nome bonito fica guardado pela chave do CNPJ da nota (se a nota não trouxer CNPJ, a chave é o nome original da nota; mercado diferente não herda o nome de outro). Nas próximas notas do mesmo mercado, o campo já vem preenchido com o nome bonito.
+3. **Onde grava:** o nome bonito é o que fica na compra fechada e junto dos preços. Registros antigos **não** são reescritos retroativamente.
+4. **Apagar o campo:** nome vazio não é gravado — nesta compra volta o nome vindo da nota e o nome bonito lembrado continua guardado para as próximas.
+5. **Backup:** o mapa de nomes bonitos vai no backup (round-trip completo); backup antigo sem o campo não apaga o mapa atual, nem na mescla nem na restauração; mesclar une os mapas sem duplicar, em conflito vence o ajuste mais recente (em empate, o do backup importado).
+
+### Função 2 — Montar lista do próximo mês
+
+1. **Botão "Montar lista do próximo mês" na tela Lista**, perto da Pré-lista. A pré-lista e a função de repetir a compra/lista do mês passado continuam intactas.
+2. **Três fontes de sugestão:** (a) compras recentes reais (notas importadas e fechamentos manuais), com a quantidade da última compra de cada item; (b) o que está acabando ou já acabou no estoque (inclusive item sem compra registrada, sugerido pela pré-lista; acabando sem compra sugere o que falta para o mínimo); (c) o que ele compra com regularidade (item comprado em 2 ou mais meses), também com a quantidade da última compra. Item comprado uma única vez há muito tempo não é sugerido.
+3. **Bem abastecido não vem marcado:** item cujo estoque atual já é maior ou igual à quantidade típica da compra aparece na conferência **desmarcado e sinalizado** ("ainda tem no estoque"), para não comprar dobrado — decisão registrada: aparece para ele poder marcar se quiser, mas nunca entra sozinho.
+4. **Conferência antes de adicionar:** itens agrupados por tipo (Mercado/Feira/Farmácia/Açougue/Frios/Limpeza), marcados/desmarcáveis, quantidade e nome editáveis; item que já está na lista do próximo mês vem desmarcado, sinalizado "já na lista" e com a caixinha desabilitada. Ao confirmar, só os marcados entram, cada um na aba do seu tipo, sem duplicar — confirmar de novo não duplica quem já entrou.
+5. **Nome abreviado de nota:** casa com a pré-lista pelos mecanismos existentes (ex.: "ARROZ TP1 5KG" → Arroz); o que não casar aparece como item editável na conferência, nunca some em silêncio.
+6. **Honestidade com pouco histórico:** com poucas compras, a tela avisa que a sugestão se baseia na última compra; sem histórico nenhum (nenhuma compra e nada acabando), mostra mensagem clara explicando e nenhum item inventado — o botão de adicionar nem aparece.
+
+## Limites honestos (v1.5.0)
+
+- **A sugestão melhora com o histórico.** No começo ela se baseia mais na última compra; conforme as notas forem sendo importadas mês a mês, o padrão de compra fica mais fiel.
+- **Não foi testado com nota real nem no aparelho.** Testes com mocks (jsdom) e fixtures sintéticas; a validação final é o teste do Marcio com cupom real e no celular dele.
+- **Continuam os limites da leitura da nota (v1.4.x):** precisa de internet para buscar a nota na SEFAZ (o resto segue offline); formato da Paraíba primeiro (outro estado pode funcionar pelo link do QR code se o layout for o DANFE comum; pela chave digitada, só a PB); a SEFAZ pode bloquear consulta automática ou pedir captcha — nesse caso o app explica e nada é salvo; APK de ~24,7 MB por causa do leitor nativo de QR code (ML Kit).
+
+## Testes (v1.5.0)
+
+- **`npm test` passando 100% (exit 0):** Etapa 1: 114 · Etapa 2: 129 · Etapa 3: 124 · Etapa 4: 69 · Etapa 5: 71 · Etapa 6: 186 · Etapa 7 (Drive): 77 · Plugins: 31 · Ícone: 93 · v1.0.9: 88 · v1.1.0: 86 · v1.1.1: 42 · v1.2.0: 39 · v1.3.0: 49 · v1.3.1: 22 · v1.4.0: 79 · v1.4.1: 26 · **v1.5.0: 77** — total **1.402 checks "ok", 0 falhas**. (Asserções antigas de versão atualizadas para 1.5.0/v24, preservando a intenção de cada teste.)
+- **Novo `test/test-v150.js` (77 checks):** função 1 — campo editável preenchido da nota, nome bonito gravado na compra fechada e nos preços, mapa lembrado por CNPJ e aplicado na próxima nota do mesmo mercado, compra antiga não reescrita, nome vazio volta ao da nota sem sujar o mapa, sem CNPJ a chave é o nome original, mercado diferente não herda, mapa no backup (round-trip, backup antigo preserva o atual na mescla e na restauração, mescla une sem duplicar, conflito vence o ajuste mais recente e em empate o importado); função 2 — fontes (a)/(b)/(c) com quantidades da última compra, regular fora das recentes, item único antigo fora, bem abastecido desmarcado e sinalizado (inclusive estoque igual à compra típica), acabando/acabou marcados, nome abreviado casando e sem casamento aparecendo editável, conferência agrupada por tipo com já-na-lista desmarcado/sinalizado/desabilitado, marcar/desmarcar/editar e confirmar sem duplicar, sem histórico com mensagem clara e sem item inventado, pouco histórico avisando a base na última compra, pré-lista e repetir mês passado intactos, versão 1.5.0/v24 consistente.
+- **Verificação dentro do APK v24:** `aapt2 dump badging` = pacote `com.marcioconcampos.minhadespensa2`, versionCode 24, versionName 1.5.0, label "Minha Despensa"; permissão `CAMERA` no manifesto; `apksigner verify` OK, mesma chave da v23 (SHA-256 `1a6e1a9d…aabe04`); `assets/capacitor.plugins.json` com os 6 plugins (ML Kit incluído); `assets/public/index.html` byte-idêntico ao `www/index.html` (md5 `8ff5bba20c01c081343b7f9d89e347cf`); Client ID do projeto próprio único no app (o do Minhas Finanças ausente); 102 ícones SVG presentes e logo inalterado.
+- **Commit:** `85c0aa1` (release v1.5.0).
+
+## O que Marcio deve testar no celular (v1.5.0)
+
+- **⚠️ O teste real no celular segue pendente.** Tudo acima foi testado com mocks, fixtures sintéticas e conferência dentro do APK; o comportamento no aparelho real ainda não foi confirmado.
+- **Instalar por cima da v1.4.1** e conferir que os dados continuam lá e o rodapé marca "Versão 1.5.0 (v24)".
+- **Nome bonito:** ler o QR code de uma nota, ajustar o nome do mercado na conferência (ex.: tirar o "LTDA") e confirmar; depois ler outra nota do mesmo mercado e conferir que o nome bonito já vem preenchido sozinho.
+- **Lista do próximo mês:** na tela Lista, tocar em "Montar lista do próximo mês", conferir a sugestão (o que vem marcado, o que vem desmarcado por ainda ter no estoque), desmarcar um item, ajustar uma quantidade e confirmar — os itens têm que entrar na lista do próximo mês, cada um na aba do seu tipo, sem duplicar o que já estava lá.
+- Se algo falhar, anotar a mensagem exata e, no caso da nota, a loja/estado do cupom — é com isso que o ajuste é feito.
+
+---
+
 # Minha Despensa (novo) — Entrega v1.4.1 (QR code da nota no Estoque: pós-compra)
 
 Data: 17/12/2026. Correção de enquadramento pedida por Marcio logo depois da v1.4.0: "A idéia não era essa é pra usar depois que realizar as compras ou seja pra alimentar o estoque" — e, perguntado se era só estoque ou estoque + fechar a compra junto, ele escolheu **"Alimentar o estoque e fechar a compra junto"**. Ou seja: a leitura do QR code da nota é função do momento pós-compra, ao chegar em casa, para guardar/alimentar o estoque — não é função de montar lista. O comportamento ao confirmar continua completo: itens no estoque (lotes) **e** compra fechada junto (orçamento, preços na aba Preços).
