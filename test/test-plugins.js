@@ -8,7 +8,8 @@
    "no-filesystem". Este teste garante que isso não volta:
    (a) git check-ignore NÃO ignora os dois JSONs;
    (b) os dois JSONs existem em android/app/src/main/assets/ e o
-       plugins.json lista os 5 plugins (v1.0.5: + SocialLogin, do Google);
+       plugins.json lista os 6 plugins (v1.0.5: + SocialLogin, do Google;
+   v1.4.0: + ML Kit Barcode Scanning, do QR code da nota);
    (c) o workflow roda "npx cap sync android" e verifica os JSONs
        dentro do APK gerado;
    (d) a MainActivity está modificada para o escopo drive.file e o
@@ -35,6 +36,7 @@ const EXPECTED_PLUGINS = [
   '@capacitor/share',
   '@capgo/capacitor-native-biometric',
   '@capgo/capacitor-social-login',
+  '@capacitor-mlkit/barcode-scanning',
 ];
 
 console.log('== gitignore não ignora os JSONs do Capacitor ==');
@@ -69,7 +71,7 @@ console.log('== capacitor.plugins.json / capacitor.config.json ==');
     const plugins = JSON.parse(fs.readFileSync(pluginsPath, 'utf8'));
     const pkgs = plugins.map((p) => p.pkg);
     for (const p of EXPECTED_PLUGINS) check('plugin registrado: ' + p, pkgs.includes(p), JSON.stringify(pkgs));
-    check('exatamente os 5 plugins esperados', pkgs.length === EXPECTED_PLUGINS.length, JSON.stringify(pkgs));
+    check('exatamente os 6 plugins esperados', pkgs.length === EXPECTED_PLUGINS.length, JSON.stringify(pkgs));
   }
   if (fs.existsSync(configPath)) {
     const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
@@ -90,22 +92,22 @@ console.log('== workflow: cap sync + verificação dentro do APK ==');
     wf.includes('assets/capacitor.plugins.json'));
   check('workflow verifica capacitor.config.json dentro do APK',
     wf.includes('assets/capacitor.config.json'));
-  check('workflow verifica os 5 plugins dentro do APK',
+  check('workflow verifica os 6 plugins dentro do APK',
     EXPECTED_PLUGINS.every((p) => wf.includes(p)));
   check('workflow falha se os JSONs não estiverem no APK',
     /grep.*capacitor\.plugins\.json|fail|exit 1/.test(wf));
 }
 
-console.log('== versão 1.3.1 / v21 consistente ==');
+console.log('== versão 1.4.0 / v22 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
-  check('package.json versão 1.3.1', pkg.version === '1.3.1');
-  check('build.gradle versionCode 21', /versionCode 21\b/.test(gradle));
-  check('build.gradle versionName 1.3.1', /versionName "1\.3\.1"/.test(gradle));
-  check('rodapé "Versão 1.3.1 (v21)"', html.includes('Versão 1.3.1 (v21)'));
-  check('APP_VERSION 1.3.1', /var APP_VERSION='1\.3\.1'/.test(html));
+  check('package.json versão 1.4.0', pkg.version === '1.4.0');
+  check('build.gradle versionCode 22', /versionCode 22\b/.test(gradle));
+  check('build.gradle versionName 1.4.0', /versionName "1\.4\.0"/.test(gradle));
+  check('rodapé "Versão 1.4.0 (v22)"', html.includes('Versão 1.4.0 (v22)'));
+  check('APP_VERSION 1.4.0', /var APP_VERSION='1\.4\.0'/.test(html));
 }
 
 console.log('== login Google (v1.0.9): MainActivity + config ==');

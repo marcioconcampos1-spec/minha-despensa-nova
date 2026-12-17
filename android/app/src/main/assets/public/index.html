@@ -165,6 +165,17 @@ body.modal-open{overflow:hidden}
 .badge.ok{background:var(--ok-bg);color:var(--ok-text);border-color:var(--ok-border)}
 .stepper{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .stepper .rowbtn{font-size:18px;padding:6px 14px}
+/* v1.4.0 — importar compra pelo QR code da nota (NFC-e) */
+.nfce-name{flex:1 1 170px;min-width:0;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 8px;font-weight:700}
+.nfce-orig{flex-basis:100%;font-size:12px;color:var(--muted)}
+.nfce-total{font-weight:800;white-space:nowrap}
+.nfce-off{opacity:.55}
+#nfceScannerOverlay{display:none;position:fixed;left:16px;right:16px;bottom:24px;z-index:1500;background:rgba(0,0,0,.72);color:#fff;border-radius:18px;padding:16px;text-align:center}
+#nfceScannerOverlay.open{display:block}
+html.barcode-scanner-active{background:transparent}
+body.barcode-scanner-active{visibility:hidden;background:transparent}
+body.barcode-scanner-active::before{display:none}
+body.barcode-scanner-active #nfceScannerOverlay{visibility:visible}
 /* Modo mercado: letras grandes, 1 toque marca/desmarca */
 body.market-mode .list-row{padding:16px 12px;cursor:pointer}
 body.market-mode .list-row .lic{font-size:30px;width:40px}
@@ -196,7 +207,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 1.3.1 (v21)</p>
+<p class="footer">Minha Despensa • Versão 1.4.0 (v22)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -217,6 +228,10 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
 
 <div class="modal" id="backupResultModal"><div class="dialog"><div class="dialog-head"><h3 id="backupResultTitle">Backup pronto</h3><button class="iconbtn" onclick="closeBackupResult()">✕</button></div><div id="backupResultBody"></div><textarea class="backup-text" id="backupTextArea" readonly style="display:none"></textarea><div class="actions"><button type="button" class="btn secondary" id="backupCopyBtn" onclick="copyBackupText()">📋 Copiar backup</button><button type="button" class="btn secondary" id="backupShareBtn" onclick="shareLastFile()">📤 Compartilhar</button><button type="button" class="btn" id="backupDownloadBtn" onclick="downloadLastFile()">⬇️ Baixar novamente</button><button type="button" class="btn secondary" onclick="closeBackupResult()">Fechar</button></div></div></div>
 
+<div class="modal" id="nfceModal"><div class="dialog" style="width:min(680px,100%)"><div class="dialog-head"><h3>🧾 Ler QR code da nota</h3><button class="iconbtn" onclick="closeNfceImport()">✕</button></div><div id="nfceBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeNfceImport()">Cancelar</button><button type="button" class="btn" id="nfceConfirmBtn" style="display:none" onclick="nfceConfirmUi()">Confirmar importação</button></div></div></div>
+
+<div id="nfceScannerOverlay"><p style="margin:0 0 12px;font-weight:700">Aponte a câmera para o QR code do cupom fiscal.</p><button type="button" class="btn secondary" onclick="nfceCancelScan()">Cancelar leitura</button></div>
+
 <div class="modal" id="preListModal"><div class="dialog" style="width:min(640px,100%)"><div class="dialog-head"><h3>📋 Pré-lista</h3><button class="iconbtn" onclick="closePreList()">✕</button></div><div id="preListBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closePreList()">Fechar</button><button type="button" class="btn" id="preListAddBtn" onclick="addPreListSelectedUi()">Adicionar escolhidos à lista do mês</button></div></div></div>
 
 <div class="toast" id="toast"></div>
@@ -226,7 +241,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='1.3.1';
+var APP_VERSION='1.4.0';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -399,6 +414,9 @@ function defaults(){
        para a expansão (defaultPreList já traz os itens novos). */
     preListRepairV111:true,
     preListExpansionV130:true,
+    /* v1.4.0: chaves de acesso das notas (NFC-e) já importadas,
+       para a mesma nota não entrar duas vezes. Vai no backup. */
+    importedNfceKeys:[],
     weeklyMenu:{seg:null,ter:null,qua:null,qui:null,sex:null,sab:null,dom:null}
   };
 }
@@ -426,6 +444,7 @@ function normalize(d){
   /* ETAPA 5: receitas normalizadas (sem inventar nenhuma) e cardápio da
      semana com um dia por semana, sempre começando vazio. */
   if(Array.isArray(d.recipes))d.recipes=d.recipes.map(normalizeRecipe).filter(function(x){return !!x;});
+  d.importedNfceKeys=normalizeImportedNfceKeys(d.importedNfceKeys);
   if(!d.weeklyMenu||typeof d.weeklyMenu!=='object')d.weeklyMenu={};
   ['seg','ter','qua','qui','sex','sab','dom'].forEach(function(dy){ if(!(dy in d.weeklyMenu))d.weeklyMenu[dy]=null; });
   /* ETAPA 4: registros antigos de preço ganham os campos novos; sem
@@ -1843,8 +1862,14 @@ async function shareList(listType){
 }
 
 /* --- FECHAR A COMPRA (conferência no caixa) --- */
-function checkoutPreview(listType,realPrices,extras,receiptTotal,discount){
-  var items=listItems(listType).filter(function(it){return it.state==='pego';});
+function checkoutPreview(listType,realPrices,extras,receiptTotal,discount,onlyItemIds){
+  var items=listItems(listType).filter(function(it){
+    if(it.state!=='pego')return false;
+    /* v1.4.0 (nota fiscal): só os itens casados da nota entram no
+       fechamento — item marcado à mão na lista não vai junto. */
+    if(onlyItemIds&&onlyItemIds.indexOf(it.id)<0)return false;
+    return true;
+  });
   var expected=0;
   var rows=items.map(function(it){
     var real=(realPrices&&realPrices[it.id]!=null)?num(realPrices[it.id]):num(it.price);
@@ -1870,7 +1895,11 @@ function checkoutPreview(listType,realPrices,extras,receiptTotal,discount){
 function closePurchase(opts){
   opts=opts||{};
   var listType=LIST_TYPE_IDS.indexOf(opts.listType)>=0?opts.listType:listTab;
-  var checked=listItems(listType).filter(function(it){return it.state==='pego';});
+  var checked=listItems(listType).filter(function(it){
+    if(it.state!=='pego')return false;
+    if(opts.onlyItemIds&&opts.onlyItemIds.indexOf(it.id)<0)return false;
+    return true;
+  });
   var extras=(opts.extras||[]).filter(function(ex){return String(ex.name||'').trim()&&num(ex.qty)>0&&num(ex.price)>=0;});
   if(!checked.length&&!extras.length)return {ok:false,error:'Nada marcado para fechar a compra.'};
   var receipt=num(opts.receiptTotal);
@@ -1881,24 +1910,38 @@ function closePurchase(opts){
   var payments=(opts.payments||[]).filter(function(p){return num(p.amount)>0;});
   if(!payments.length)return {ok:false,error:'Informe como pagou (Pix, dinheiro, cartão, vale alimentação ou vale refeição).'};
   var paidSum=round2(payments.reduce(function(a,p){return a+num(p.amount);},0));
-  if(Math.abs(paidSum-receipt)>0.01){
-    return {ok:false,error:'A soma das formas de pagamento ('+fmtBRL(paidSum)+') não fecha com o total da nota ('+fmtBRL(receipt)+').'};
+  /* v1.4.0 (nota fiscal): na nota, o valor pago é o "valor a pagar"
+     (total dos itens - desconto + acréscimo), e é com ele que o
+     pagamento tem que fechar. No fechamento manual nada muda: sem
+     totalPaid, o pagamento continua fechando com o total da nota. */
+  var hasTotalPaid=opts.totalPaid!=null&&isFinite(num(opts.totalPaid));
+  var payTarget=hasTotalPaid?round2(num(opts.totalPaid)):receipt;
+  if(Math.abs(paidSum-payTarget)>0.01){
+    return {ok:false,error:'A soma das formas de pagamento ('+fmtBRL(paidSum)+') não fecha com '+(hasTotalPaid?'o valor a pagar':'o total da nota')+' ('+fmtBRL(payTarget)+').'};
   }
-  var preview=checkoutPreview(listType,opts.realPrices||{},extras,receipt,discount);
+  var preview=checkoutPreview(listType,opts.realPrices||{},extras,receipt,discount,opts.onlyItemIds||null);
+  /* v1.4.0: compra importada da nota guarda a data da nota (e o mês
+     dela), para orçamento/relatórios caírem no mês certo. */
+  var purchaseDate=(opts.date&&/^\d{4}-\d{2}-\d{2}$/.test(String(opts.date)))?String(opts.date):todayISO();
+  var purchaseMonth=opts.date?purchaseDate.slice(0,7):month;
   /* ETAPA 4: o mercado (nome da loja) é opcional; sem ele, a compra
      entra no histórico, mas não entra na comparação "mercado mais
      barato" — que precisa saber onde cada preço foi registrado. */
   var market=String(opts.market||'').trim();
   var purchase={
-    id:uid(),date:todayISO(),month:month,listType:listType,market:market,
+    id:uid(),date:purchaseDate,month:purchaseMonth,listType:listType,market:market,
     items:preview.rows.map(function(r){return {name:r.name,qty:r.qty,unit:r.unit,price:r.real,expected:r.expected,extra:r.extra,subgroup:r.subgroup||'',category:r.category||''};}),
-    notFound:notFoundItems().filter(function(it){return it.listType===listType;}).map(function(it){return it.name;}),
+    notFound:Array.isArray(opts.notFound)?opts.notFound.slice():notFoundItems().filter(function(it){return it.listType===listType;}).map(function(it){return it.name;}),
     expected:preview.expected,receiptTotal:preview.receiptTotal,
     discount:preview.discount,difference:preview.difference,
-    totalPaid:preview.totalPaid,
+    totalPaid:hasTotalPaid?payTarget:preview.totalPaid,
     payments:payments.map(function(p){return {method:p.method,amount:round2(num(p.amount))};}),
     paymentMethod:payments[0].method
   };
+  if(num(opts.surcharge)>0)purchase.surcharge=round2(num(opts.surcharge));
+  if(opts.source)purchase.source=String(opts.source);
+  if(opts.nfceKey)purchase.nfceKey=String(opts.nfceKey);
+  if(opts.nfceCnpj)purchase.nfceCnpj=String(opts.nfceCnpj);
   db.purchases.push(purchase);
   var phLen=db.priceHistory.length,lotLen=db.stockLots.length,movLen=db.movements.length;
   preview.rows.forEach(function(r){
@@ -1915,7 +1958,7 @@ function closePurchase(opts){
       if(pc&&num(pc.qty)>0&&pc.unit)pack={qty:num(pc.qty),unit:pc.unit};
     }
     var ref=pack?refPriceOf(r.real,pack.qty,pack.unit):null;
-    db.priceHistory.push({id:uid(),productName:r.name,date:todayISO(),month:month,price:r.real,qty:r.qty,unit:r.unit,packQty:pack?pack.qty:null,packUnit:pack?pack.unit:'',refPrice:ref?ref.refPrice:null,refUnit:ref?ref.refUnit:'',unitPrice:ref?ref.refPrice:r.real,market:market,listType:listType,purchaseId:purchase.id,extra:r.extra});
+    db.priceHistory.push({id:uid(),productName:r.name,date:purchaseDate,month:purchaseMonth,price:r.real,qty:r.qty,unit:r.unit,packQty:pack?pack.qty:null,packUnit:pack?pack.unit:'',refPrice:ref?ref.refPrice:null,refUnit:ref?ref.refUnit:'',unitPrice:ref?ref.refPrice:r.real,market:market,listType:listType,purchaseId:purchase.id,extra:r.extra});
   });
   // Estoque: o que foi comprado e é para casa entra como lote (Etapa 3 mostra).
   preview.rows.forEach(function(r){
@@ -1924,10 +1967,21 @@ function closePurchase(opts){
     var toStock=isExtra?(exDef?exDef.toStock!==false:true):true;
     if(!toStock)return;
     var prod=productByName(r.name);
-    var newLot={id:uid(),productId:prod?prod.id:null,productName:r.name,qty:r.qty,unit:r.unit,place:'despensa',date:todayISO(),expires:''};
+    var newLot={id:uid(),productId:prod?prod.id:null,productName:r.name,qty:r.qty,unit:r.unit,place:'despensa',date:purchaseDate,expires:''};
     db.stockLots.push(newLot);
-    db.movements.push({id:uid(),productId:newLot.productId,productName:r.name,lotId:newLot.id,qty:r.qty,unit:r.unit,reason:'compra',date:todayISO(),lotBeforeQty:null,lotSnap:{place:'despensa',expires:'',date:todayISO()}});
+    db.movements.push({id:uid(),productId:newLot.productId,productName:r.name,lotId:newLot.id,qty:r.qty,unit:r.unit,reason:'compra',date:purchaseDate,lotBeforeQty:null,lotSnap:{place:'despensa',expires:'',date:purchaseDate}});
   });
+  /* v1.4.0: a chave da nota entra no mesmo salvamento da compra —
+     se salvar falhar, a chave também volta atrás (nada fica pela
+     metade e a nota pode ser importada de novo). */
+  var nfceKeyAdded=false;
+  if(opts.nfceKey){
+    if(!Array.isArray(db.importedNfceKeys))db.importedNfceKeys=[];
+    if(!db.importedNfceKeys.some(function(k){return k&&k.key===String(opts.nfceKey);})){
+      db.importedNfceKeys.push({key:String(opts.nfceKey),importedAt:new Date().toISOString(),purchaseId:purchase.id,market:market,total:purchase.totalPaid});
+      nfceKeyAdded=true;
+    }
+  }
   // A lista volta desmarcada, preço zerado, quantidade mantida.
   var prevPrices={};
   var prevCheckedAt={};
@@ -1937,6 +1991,7 @@ function closePurchase(opts){
     db.priceHistory.length=phLen;
     db.stockLots.length=lotLen;
     db.movements.length=movLen;
+    if(nfceKeyAdded)db.importedNfceKeys.pop();
     checked.forEach(function(it){it.state='pego';it.checkedAt=prevCheckedAt[it.id];it.price=prevPrices[it.id];});
     return {ok:false,error:'Não consegui salvar a compra.'};
   }
@@ -3927,6 +3982,7 @@ function renderLista(){
   }).join('')+'</div>';
   html+='<div class="toolbar">'
     +'<button type="button" class="btn" onclick="openPreList()">📋 Pré-lista</button>'
+    +'<button type="button" class="btn secondary" onclick="openNfceImport()">🧾 Ler QR code da nota</button>'
     +'<button type="button" class="btn secondary'+(marketMode?' active':'')+'" onclick="toggleMarketMode()">🛒 Modo mercado</button>'
     +'<button type="button" class="btn secondary" onclick="shareList(\''+listTab+'\')">Compartilhar lista</button>'
     +'<button type="button" class="btn secondary" onclick="repeatLastMonthUi()">🔁 Repetir mês passado</button>'
@@ -4520,6 +4576,9 @@ function buildBackupData(){
   /* v1.3.0: a flag da expansão também vai no backup, para exclusões
      explícitas dos itens novos não serem desfeitas ao importar. */
   data.preListExpansionV130=db.preListExpansionV130===true;
+  /* v1.4.0: as chaves das notas já importadas vão no backup, para a
+     mesma nota não duplicar ao restaurar em outro aparelho. */
+  data.importedNfceKeys=JSON.parse(JSON.stringify(db.importedNfceKeys||[]));
   return data;
 }
 function buildBackupFile(){
@@ -4543,6 +4602,7 @@ function validateBackupData(data){
   if(data.weeklyMenu!=null&&typeof data.weeklyMenu!=='object')return {ok:false,error:'bad-weekly-menu'};
   /* Backup antigo (v1.0.9) não tem preList — é válido; se vier, tem que ser lista. */
   if(data.preList!=null&&!Array.isArray(data.preList))return {ok:false,error:'bad-prelist'};
+  if(data.importedNfceKeys!=null&&!Array.isArray(data.importedNfceKeys))return {ok:false,error:'bad-nfce-keys'};
   return {ok:true};
 }
 function importErrorText(err){
@@ -4555,6 +4615,7 @@ function importErrorText(err){
     case 'missing-collections':return 'Esse backup está incompleto (faltam partes dos dados). Nada foi alterado.';
     case 'bad-settings':return 'Esse backup tem ajustes inválidos. Nada foi alterado.';
     case 'bad-prelist':return 'Esse backup tem uma pré-lista inválida. Nada foi alterado.';
+    case 'bad-nfce-keys':return 'Esse backup tem notas importadas inválidas. Nada foi alterado.';
     case 'save-failed':return 'Não consegui salvar os dados importados. Nada foi alterado.';
     default:return 'Arquivo de backup inválido. Nada foi alterado.';
   }
@@ -5143,6 +5204,8 @@ function countBackupItems(data){
   COLLECTIONS.forEach(function(k){c[k]=Array.isArray(data[k])?data[k].length:0;total+=c[k];});
   c.preList=Array.isArray(data.preList)?data.preList.length:0;
   total+=c.preList;
+  c.importedNfceKeys=Array.isArray(data.importedNfceKeys)?data.importedNfceKeys.length:0;
+  total+=c.importedNfceKeys;
   c.total=total;
   return c;
 }
@@ -5274,6 +5337,11 @@ function mergeBackupData(data,opts){
     next.preListExpansionV130=Array.isArray(incoming.preList)
       ?incoming.preListExpansionV130===true
       :db.preListExpansionV130===true;
+    /* v1.4.0: restauração total traz as chaves das notas do backup;
+       backup antigo (sem o campo) mantém as deste aparelho. */
+    next.importedNfceKeys=Array.isArray(incoming.importedNfceKeys)
+      ?normalizeImportedNfceKeys(JSON.parse(JSON.stringify(incoming.importedNfceKeys)))
+      :normalizeImportedNfceKeys(JSON.parse(JSON.stringify(db.importedNfceKeys||[])));
     var old=db;db=next;db=normalize(db);
     if(!saveData()){db=old;return {ok:false,error:'save-failed'};}
     refreshExpiryNotifications();
@@ -5343,6 +5411,17 @@ function mergeBackupData(data,opts){
     /* Backup que já passou pela expansão marca a flag aqui também,
        para a expansão não rodar de novo sobre o catálogo mesclado. */
     if(incoming.preListExpansionV130===true)next2.preListExpansionV130=true;
+  }
+  /* v1.4.0: mesclar backup junta as chaves das notas importadas
+     (sem duplicar), para nenhuma nota já importada voltar. */
+  if(Array.isArray(incoming.importedNfceKeys)){
+    var knownKeys={};
+    next2.importedNfceKeys=normalizeImportedNfceKeys(next2.importedNfceKeys);
+    next2.importedNfceKeys.forEach(function(k){knownKeys[k.key]=true;});
+    normalizeImportedNfceKeys(incoming.importedNfceKeys).forEach(function(k){
+      if(!knownKeys[k.key]){next2.importedNfceKeys.push(k);knownKeys[k.key]=true;added++;}
+      else skipped++;
+    });
   }
   var incS=(incoming.settings&&typeof incoming.settings==='object')?incoming.settings:{};
   var SETTING_KEYS=['ownerName','monthlyBudget','reminderDay','reminderHour','peopleInHouse','defaultPayment','expiryWarningDays','expiryAlertDays','defaultMinStock','dietMode','onboardingDone'];
@@ -5624,6 +5703,871 @@ async function exportExcel(){
   return {ok:false,error:'download-failed'};
 }
 
+/* ===== v1.4.0 — IMPORTAR A COMPRA PELO QR CODE DA NOTA (NFC-e) =====
+   Fluxo aprovado por Marcio: ler o QR code do cupom (ou colar o link /
+   digitar a chave), buscar a página oficial da SEFAZ, conferir item a
+   item numa tela de conferência e só então salvar — reusando o mesmo
+   fechamento de compra de sempre (compra, estoque por lotes, histórico
+   de preços, orçamento/relatórios). Nada é salvo antes de confirmar.
+
+   Privacidade: o app só acessa o endereço da SEFAZ que veio no QR code
+   (ou o montado a partir da chave digitada, na Paraíba). Nada mais sai
+   do celular: sem servidor intermediário, sem analytics. O resto do
+   app continua offline; internet só é necessária para buscar a nota.
+
+   Busca da página: HTTP nativo do Capacitor (CapacitorHttp, plugin do
+   próprio @capacitor/core — não entra no capacitor.plugins.json, é
+   registrado pelo Bridge; a config "enabled" só ligaria o patch do
+   fetch global, que NÃO ligamos para não mudar o comportamento do
+   resto do app). A resposta vem em base64 (responseType arraybuffer)
+   e é decodificada aqui respeitando o charset da página (SEFAZ costuma
+   servir ISO-8859-1 ou UTF-8) — sem isso os acentos dos nomes quebram.
+   O QR code traz http://; tentamos https:// no mesmo endereço primeiro
+   e, se não der, o endereço original (o manifesto libera http só para
+   os domínios da SEFAZ-PB, via network_security_config).
+
+   Leitura do QR code: @capacitor-mlkit/barcode-scanning 9.x (compatível
+   com Capacitor 9, peer >=9.0.0), com a câmera atrás da tela e um
+   botão de cancelar por cima. Permissão de câmera pedida em português
+   antes de abrir; sem permissão, a alternativa manual continua valendo.
+
+   Parser defensivo, em camadas (a página da consulta é o DANFE em HTML,
+   layout parecido entre as SEFAZ): linhas de tabela com
+   "Descrição (Código: x) Qtde.: q UN: u Vl. Unit.: p | Vl. Total t",
+   o mesmo padrão no texto corrido, e tabela genérica com cabeçalho
+   (Descrição/Quantidade/Unidade/Valor). Totais e pagamento pelos
+   rótulos ("Valor a pagar", "Desconto", "Forma de pagamento"...).
+   Se não reconhecer os itens, dá erro claro em vez de importar errado. */
+
+var NFCE_UF={11:'RO',12:'AC',13:'AM',14:'RR',15:'PA',16:'AP',17:'TO',21:'MA',22:'PI',23:'CE',24:'RN',25:'PB',26:'PE',27:'AL',28:'SE',29:'BA',31:'MG',32:'ES',33:'RJ',35:'SP',41:'PR',42:'SC',43:'RS',50:'MS',51:'MT',52:'GO',53:'DF'};
+var nfceReview=null;
+var nfceBusy=false;
+var nfceFetchImpl=null;
+var nfceScanListener=null;
+var nfceScanning=false;
+
+function normalizeImportedNfceKeys(list){
+  if(!Array.isArray(list))return [];
+  var out=[],seen={};
+  list.forEach(function(k){
+    var key='',rec=null;
+    if(typeof k==='string'){key=k.replace(/\D/g,'');rec={key:key};}
+    else if(k&&typeof k==='object'){key=String(k.key||'').replace(/\D/g,'');rec=k;}
+    if(!/^\d{44}$/.test(key)||seen[key])return;
+    seen[key]=true;
+    out.push({key:key,importedAt:String(rec.importedAt||''),purchaseId:rec.purchaseId||null,market:String(rec.market||''),total:num(rec.total)});
+  });
+  return out;
+}
+function nfceAlreadyImported(key){
+  key=String(key||'').replace(/\D/g,'');
+  if(!key)return false;
+  if((db.importedNfceKeys||[]).some(function(k){return k&&k.key===key;}))return true;
+  /* Cinto e suspensório: compra importada antes desta lista existir
+     (ou backup antigo) também conta como já importada. */
+  return (db.purchases||[]).some(function(pu){return pu&&pu.nfceKey===key;});
+}
+/* Dígito verificador da chave (módulo 11, pesos 2..9 da direita). */
+function nfceKeyDigit(key43){
+  var sum=0,weight=2;
+  for(var i=key43.length-1;i>=0;i--){
+    sum+=parseInt(key43.charAt(i),10)*weight;
+    weight=weight===9?2:weight+1;
+  }
+  var dv=11-(sum%11);
+  return dv>=10?0:dv;
+}
+function nfceValidateKey(key){
+  key=String(key||'').replace(/\D/g,'');
+  if(key.length!==44)return {ok:false,error:'invalid-key',message:'A chave da nota precisa ter 44 números. Confira os números do cupom e tente de novo.'};
+  var ufCode=parseInt(key.slice(0,2),10);
+  var uf=NFCE_UF[ufCode]||'';
+  if(!uf)return {ok:false,error:'invalid-uf',message:'Essa chave não parece ser de uma nota brasileira (o começo dela não é um estado válido). Confira e tente de novo.'};
+  var model=key.slice(20,22);
+  if(model==='55')return {ok:false,error:'model-55',message:'Esse QR code é de uma NF-e (modelo 55), não do cupom de consumidor (NFC-e). A importação funciona com o QR code do cupom da compra.'};
+  if(model!=='65')return {ok:false,error:'invalid-model',message:'Esse documento não é um cupom de consumidor (NFC-e, modelo 65). Confira o QR code do cupom da compra.'};
+  if(nfceKeyDigit(key.slice(0,43))!==parseInt(key.charAt(43),10)){
+    return {ok:false,error:'bad-digit',message:'Um dos números da chave não confere (o último número é uma conferência dos outros). Confira a chave no cupom e tente de novo.'};
+  }
+  return {ok:true,key:key,uf:uf,ufCode:ufCode,model:model};
+}
+/* Extrai chave + endereço de consulta do texto do QR code, de um link
+   colado ou da chave digitada (44 números, com ou sem espaços). */
+function nfceExtract(text){
+  var raw=String(text||'').trim();
+  if(!raw)return {ok:false,error:'empty',message:'Leia o QR code do cupom ou cole o link / digite os 44 números da chave.'};
+  var digitsOnly=raw.replace(/[\s.\-]/g,'');
+  if(/^\d{44}$/.test(digitsOnly)){
+    var v=nfceValidateKey(digitsOnly);
+    if(!v.ok)return v;
+    if(v.uf!=='PB'){
+      return {ok:false,error:'other-uf-key',message:'Essa chave é de outro estado ('+v.uf+'). Pela chave digitada eu só consigo montar a consulta da Paraíba — para outro estado, leia o QR code do cupom ou cole o link dele.'};
+    }
+    return {ok:true,key:v.key,uf:v.uf,url:'http://www.sefaz.pb.gov.br/nfce?p='+v.key,manualKey:true};
+  }
+  var urlText=raw;
+  if(!/^https?:\/\//i.test(urlText)){
+    return {ok:false,error:'not-nfce',message:'Isso não parece ser o QR code de um cupom fiscal (NFC-e). Aponte para o QR code impresso no cupom da compra.'};
+  }
+  var host='',pathQuery='';
+  var hm=urlText.match(/^https?:\/\/([^\/:?#]+)(?::\d+)?([^\s#]*)/i);
+  if(hm){host=hm[1].toLowerCase();pathQuery=hm[2]||'';}
+  /* Só endereço oficial (.gov.br): o app não acessa link qualquer que
+     venha num QR code. */
+  if(!/\.gov\.br$/.test(host)){
+    return {ok:false,error:'not-official',message:'Esse QR code não é do site oficial da Secretaria da Fazenda (.gov.br), então não vou abrir. Confira se é o QR code do cupom fiscal.'};
+  }
+  var key='';
+  var pm=pathQuery.match(/[?&]p=([^&]+)/);
+  if(pm){
+    var pVal=pm[1];
+    try{pVal=decodeURIComponent(pVal);}catch(e){}
+    key=String(pVal).split('|')[0].replace(/\D/g,'');
+  }
+  if(!key){
+    var km=pathQuery.match(/[?&](?:chave|chNFe|chaveAcesso)=([0-9\s]{44,})/i);
+    if(km)key=km[1].replace(/\D/g,'');
+  }
+  if(!key){
+    var seq=urlText.replace(/%7C/gi,'|').match(/\d{44}/);
+    if(seq)key=seq[0];
+  }
+  if(!key||key.length!==44){
+    return {ok:false,error:'not-nfce',message:'Não encontrei a chave da nota nesse link. Confira se é o QR code do cupom fiscal (NFC-e).'};
+  }
+  var v2=nfceValidateKey(key);
+  if(!v2.ok)return v2;
+  /* Cupom antigo da PB pode trazer o domínio extinto receita.pb.gov.br:
+     a consulta hoje é no sefaz.pb.gov.br, mesmo caminho. */
+  var url=urlText;
+  if(host==='www.receita.pb.gov.br'||host==='receita.pb.gov.br'){
+    url=url.replace(/^(https?:\/\/)(www\.)?receita\.pb\.gov\.br/i,'$1www.sefaz.pb.gov.br');
+  }
+  return {ok:true,key:key,uf:v2.uf,url:url,host:host};
+}
+
+/* Número pt-BR da nota: "1.234,56", "0,79", "19,9", "7,2", "0.00". */
+function nfceParseNumber(v){
+  if(typeof v==='number')return isFinite(v)?v:0;
+  var s=String(v==null?'':v).trim().replace(/[R$\s]/g,'');
+  if(!s)return 0;
+  var neg=/^-/.test(s);s=s.replace(/^-/,'');
+  var n;
+  if(s.indexOf(',')>=0){
+    n=parseFloat(s.replace(/\./g,'').replace(',','.'));
+  }else if(/^\d+\.\d{1,2}$/.test(s)){
+    n=parseFloat(s); /* "0.00" do troco, preço com ponto decimal */
+  }else if(/^\d{1,3}(\.\d{3})+$/.test(s)){
+    n=parseFloat(s.replace(/\./g,'')); /* milhar sem centavos */
+  }else{
+    n=parseFloat(s);
+  }
+  if(!isFinite(n))return 0;
+  return neg?-n:n;
+}
+function nfceMapUnit(raw){
+  var u=normText(raw||'').replace(/\s/g,'');
+  var map={
+    un:'un',und:'un',unid:'un',unidade:'un',pc:'un',pca:'un',peca:'un',
+    kg:'kg',kgs:'kg',quilo:'kg',g:'g',gr:'g',grama:'g',gramas:'g',
+    l:'L',lt:'L',lts:'L',litro:'L',litros:'L',ml:'ml',
+    pct:'pct',pacote:'pct',pacotes:'pct',cx:'cx',caixa:'cx',caixas:'cx',
+    lata:'lata',latas:'lata',pote:'pote',potes:'pote',pt:'pote',
+    dz:'dúzia',duzia:'dúzia',duzias:'dúzia',maco:'maço',macos:'maço',mc:'maço',
+    fd:'pacote',fardo:'pacote',bd:'un',bandeja:'un',fr:'un',frasco:'un',
+    garrafa:'un',gf:'un',sc:'pacote',saco:'pacote',par:'un',cj:'un',conjunto:'un'
+  };
+  return map[u]||'un';
+}
+function nfceCleanName(name){
+  return String(name||'').replace(/\s+/g,' ').replace(/^[\s\-–—|]+|[\s\-–—|]+$/g,'').trim();
+}
+function nfceItemFromParts(name,qty,unitRaw,unitPrice,total){
+  name=nfceCleanName(name);
+  qty=nfceParseNumber(qty);
+  unitPrice=nfceParseNumber(unitPrice);
+  total=(total==null||total==='')?null:nfceParseNumber(total);
+  if(!name||qty<=0)return null;
+  if(total==null)total=round2(qty*unitPrice);
+  /* O total do item na nota é quem manda: se quantidade x preço
+     unitário não fecha (arredondamento da nota), o preço por unidade
+     guardado é o que reproduz o total. */
+  var price=unitPrice;
+  if(Math.abs(round2(qty*unitPrice)-total)>0.01&&qty>0){
+    price=Math.round((total/qty)*10000)/10000;
+  }
+  return {name:name,qty:qty,unit:nfceMapUnit(unitRaw),unitRaw:String(unitRaw||'UN').trim().toUpperCase(),unitPrice:unitPrice,price:price,total:round2(total)};
+}
+function nfceDocText(doc){
+  var out=[];
+  function walk(node){
+    if(!node)return;
+    if(node.nodeType===3){out.push(node.nodeValue);return;}
+    if(node.nodeType!==1)return;
+    var tag=(node.tagName||'').toLowerCase();
+    if(tag==='script'||tag==='style')return;
+    if(tag==='br'){out.push('\n');return;}
+    var block=['tr','div','p','li','h1','h2','h3','h4','h5','table','section','header','footer'].indexOf(tag)>=0;
+    var cell=(tag==='td'||tag==='th');
+    if(block)out.push('\n');
+    if(cell)out.push(' | ');
+    for(var i=0;i<node.childNodes.length;i++)walk(node.childNodes[i]);
+    if(block)out.push('\n');
+  }
+  walk(doc&&doc.body?doc.body:doc);
+  return out.join('').replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n');
+}
+var NFCE_ITEM_RE=/^(.+?)\s*\(C[oó]digo:\s*([^)]*)\)\s*Qtde\.?:?\s*([\d.,]+)\s*UN:?\s*([A-Za-zÀ-ÿ]+)\s*Vl\.?\s*Unit\.?:?\s*([\d.,]+)(?:\s*\|\s*Vl\.?\s*Total\s*:?\s*([\d.,]+)|\s+([\d.,]+))?/i;
+function nfceParseItemsFromRows(doc){
+  var items=[];
+  var rows=doc.querySelectorAll?doc.querySelectorAll('tr'):[];
+  for(var i=0;i<rows.length;i++){
+    var txt=String(rows[i].textContent||'').replace(/\s+/g,' ').trim();
+    /* textContent junta as células sem separador: recoloca o " | "
+       antes do Vl. Total quando ele vem colado no preço unitário. */
+    var m=txt.match(NFCE_ITEM_RE);
+    if(!m){
+      var cells=rows[i].querySelectorAll?rows[i].querySelectorAll('td,th'):[];
+      if(cells.length>=2){
+        var joined=[];
+        for(var c=0;c<cells.length;c++)joined.push(String(cells[c].textContent||'').replace(/\s+/g,' ').trim());
+        m=joined.join(' | ').match(NFCE_ITEM_RE);
+      }
+    }
+    if(m){
+      var it=nfceItemFromParts(m[1],m[3],m[4],m[5],m[6]||m[7]);
+      if(it)items.push(it);
+    }
+  }
+  return items;
+}
+function nfceParseItemsFromText(text){
+  var items=[];
+  var re=/(?:^|\n)\s*([^\n|]{2,120}?)\s*\(C[oó]digo:\s*[^)]*\)\s*Qtde\.?:?\s*([\d.,]+)\s*UN:?\s*([A-Za-zÀ-ÿ]+)\s*Vl\.?\s*Unit\.?:?\s*([\d.,]+)(?:\s*\|\s*Vl\.?\s*Total\s*:?\s*([\d.,]+))?/gi;
+  var m;
+  while((m=re.exec(text))!==null){
+    var it=nfceItemFromParts(m[1],m[2],m[3],m[4],m[5]);
+    if(it)items.push(it);
+  }
+  return items;
+}
+function nfceParseItemsFromGenericTable(doc){
+  var tables=doc.querySelectorAll?doc.querySelectorAll('table'):[];
+  for(var t=0;t<tables.length;t++){
+    var rows=tables[t].querySelectorAll('tr');
+    if(rows.length<2)continue;
+    var headCells=rows[0].querySelectorAll('td,th');
+    var heads=[];
+    for(var h=0;h<headCells.length;h++)heads.push(normText(headCells[h].textContent||''));
+    function col(words){
+      for(var i=0;i<heads.length;i++)for(var w=0;w<words.length;w++)if(heads[i].indexOf(words[w])>=0)return i;
+      return -1;
+    }
+    var cName=col(['descricao','produto','item']);
+    var cQty=col(['quantidade','qtde','qtd']);
+    var cUnit=col(['unidade','un']);
+    var cPrice=col(['vl unit','valor unitario','preco unitario','unitario']);
+    var cTotal=col(['vl total','valor total','total']);
+    if(cName<0||cQty<0||(cPrice<0&&cTotal<0))continue;
+    if(cTotal===cPrice)cTotal=-1;
+    var items=[];
+    for(var r=1;r<rows.length;r++){
+      var cells=rows[r].querySelectorAll('td,th');
+      if(cells.length<=Math.max(cName,cQty))continue;
+      function cellText(idx){return idx>=0&&cells[idx]?String(cells[idx].textContent||'').replace(/\s+/g,' ').trim():'';}
+      var name=cellText(cName).replace(/\s*\(C[oó]digo:[^)]*\)\s*/i,'');
+      var qty=nfceParseNumber(cellText(cQty));
+      var price=cPrice>=0?nfceParseNumber(cellText(cPrice)):0;
+      var total=cTotal>=0?nfceParseNumber(cellText(cTotal)):null;
+      if(total!=null&&price===0&&qty>0)price=total/qty;
+      var it=nfceItemFromParts(name,qty,cellText(cUnit)||'UN',price,total);
+      if(it)items.push(it);
+    }
+    if(items.length)return items;
+  }
+  return [];
+}
+function nfceMoneyAfter(text,patterns){
+  for(var i=0;i<patterns.length;i++){
+    var m=text.match(patterns[i]);
+    if(m)return nfceParseNumber(m[1]);
+  }
+  return null;
+}
+function nfceParsePayments(text){
+  var start=text.search(/Forma de pagamento/i);
+  if(start<0)return [];
+  var section=text.slice(start,start+1200);
+  var end=section.search(/Troco|Informa[cç][aã]o dos Tributos|Informa[cç][oõ]es gerais|EMISS[AÃ]O|Ambiente de Produ/i);
+  if(end>0)section=section.slice(0,end);
+  var defs=[
+    {re:/Vale\s+Alimenta[cç][aã]o/i,method:'vale-alimentacao',label:'Vale alimentação'},
+    {re:/Vale\s+Refei[cç][aã]o/i,method:'vale-refeicao',label:'Vale refeição'},
+    {re:/Pagamento\s+Instant[aâ]neo\s*\(?PIX\)?(?:\s*-\s*Din[aâ]mico|\s*-\s*Est[aá]tico)?/i,method:'pix',label:'Pix'},
+    {re:/\bPIX\b/i,method:'pix',label:'Pix'},
+    {re:/Cart[aã]o\s+de\s+Cr[eé]dito/i,method:'cartao',label:'Cartão de crédito'},
+    {re:/Cart[aã]o\s+de\s+D[eé]bito/i,method:'cartao',label:'Cartão de débito'},
+    {re:/Cart[aã]o/i,method:'cartao',label:'Cartão'},
+    {re:/Dinheiro/i,method:'dinheiro',label:'Dinheiro'},
+    {re:/Cheque/i,method:null,label:'Cheque'},
+    {re:/Boleto/i,method:null,label:'Boleto'},
+    {re:/Cr[eé]dito\s+Loja/i,method:null,label:'Crédito loja'},
+    {re:/Outros/i,method:null,label:'Outros'}
+  ];
+  var found=[];
+  defs.forEach(function(d){
+    var re=new RegExp(d.re.source+'[^0-9]{0,30}?([\\d]{1,3}(?:\\.\\d{3})*,\\d{2}|\\d+,\\d{2}|\\d+\\.\\d{2})','gi');
+    var m;
+    while((m=re.exec(section))!==null){
+      found.push({index:m.index,end:m.index+m[0].length,method:d.method,label:d.label,amount:nfceParseNumber(m[1])});
+    }
+  });
+  found.sort(function(a,b){return a.index-b.index;});
+  /* "Cartão de Crédito" também casa "Cartão": fica só o primeiro
+     achado de cada posição/valor. */
+  var out=[],seen={};
+  found.forEach(function(f){
+    var k=f.index+'|'+f.amount;
+    var dupPos=out.some(function(o){return o.amount===f.amount&&(Math.abs(o.index-f.index)<22||(f.index<o.end&&o.index<f.end));});
+    if(seen[k]||dupPos)return;
+    seen[k]=true;out.push(f);
+  });
+  return out.map(function(f){return {method:f.method,label:f.label,amount:round2(f.amount)};})
+    .filter(function(f){return f.amount>0;});
+}
+function nfceParseHtml(html,key){
+  var raw=String(html||'');
+  if(!raw.trim())return {ok:false,error:'empty-page',message:'A página da SEFAZ veio vazia. Tente de novo daqui a pouco.'};
+  var doc=null;
+  try{doc=new DOMParser().parseFromString(raw,'text/html');}catch(e){doc=null;}
+  var text=doc?nfceDocText(doc):raw.replace(/<[^>]+>/g,' ');
+  var flat=text.replace(/\s+/g,' ');
+  var items=[];
+  if(doc){
+    items=nfceParseItemsFromRows(doc);
+    if(!items.length)items=nfceParseItemsFromGenericTable(doc);
+  }
+  if(!items.length)items=nfceParseItemsFromText(text);
+  if(!items.length){
+    if(/captcha|recaptcha|n[aã]o sou um rob[oô]|c[oó]digo de seguran[cç]a|digite os caracteres/i.test(flat)){
+      return {ok:false,error:'captcha',message:'O site da SEFAZ pediu uma conferência de segurança (captcha) e não mostrou a nota para o app. Abra o link do QR code no navegador para ver a nota, ou tente de novo mais tarde. Nada foi salvo.'};
+    }
+    if(/cancelad/i.test(flat)){
+      return {ok:false,error:'cancelled',message:'Essa nota consta como cancelada na SEFAZ, então não importei nada. Se você pagou essa compra, confira com a loja.'};
+    }
+    if(/n[aã]o encontrad|inexistente|n[aã]o localizad|nenhum registro|nota n[aã]o/i.test(flat)){
+      return {ok:false,error:'not-found',message:'A SEFAZ não encontrou essa nota. Pode ser que ela ainda não tenha sido enviada pela loja (contingência) — tente de novo mais tarde. Nada foi salvo.'};
+    }
+    return {ok:false,error:'layout',message:'Não reconheci os itens nessa página da SEFAZ. Pode ser um formato diferente do esperado — nada foi salvo. Se o cupom for da Paraíba e isso repetir, me avise para ajustar a leitura.'};
+  }
+  if(/\bnota (fiscal )?(de consumidor )?cancelada\b|nfce cancelada|situacao:?\s*cancelada/i.test(flat)){
+    return {ok:false,error:'cancelled',message:'Essa nota consta como cancelada na SEFAZ, então não importei nada. Se você pagou essa compra, confira com a loja.'};
+  }
+  /* Loja: linha seguinte ao título do DANFE, ou a linha antes do CNPJ. */
+  var lines=text.split('\n').map(function(l){return l.replace(/\s+/g,' ').trim();}).filter(Boolean);
+  var market='';
+  for(var i=0;i<lines.length;i++){
+    if(/DOCUMENTO AUXILIAR DA NOTA FISCAL DE CONSUMIDOR/i.test(lines[i])){
+      for(var j=i+1;j<Math.min(i+4,lines.length);j++){
+        if(!/CNPJ/i.test(lines[j])&&lines[j].length>2){market=lines[j];break;}
+      }
+      break;
+    }
+  }
+  var cnpjMatch=flat.match(/CNPJ:?\s*(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})/i);
+  if(!market&&cnpjMatch){
+    var before=flat.slice(0,flat.indexOf(cnpjMatch[0]));
+    var parts=before.split(/ELETR[OÔ]NICA/i);
+    market=nfceCleanName(parts[parts.length-1]||'');
+    if(market.length>80)market=market.slice(market.length-80);
+  }
+  market=nfceCleanName(String(market||'').replace(/,?\s*CNPJ.*$/i,''));
+  var dateISO='',timeText='';
+  var dm=flat.match(/(?:Data de Emiss[aã]o|Data\/Hora de Emiss[aã]o|Emiss[aã]o):?\s*(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}:\d{2}(?::\d{2})?))?/i);
+  if(dm){dateISO=dm[3]+'-'+dm[2]+'-'+dm[1];timeText=dm[4]||'';}
+  var itemsSum=round2(items.reduce(function(a,it){return a+it.total;},0));
+  var discount=nfceMoneyAfter(flat,[/Descontos?\s*R\$:?\s*([\d.,]+)/i,/Valor do desconto:?\s*R?\$?\s*([\d.,]+)/i]);
+  var surcharge=nfceMoneyAfter(flat,[/Acr[eé]scimos?\s*R\$:?\s*([\d.,]+)/i,/Valor do acr[eé]scimo:?\s*R?\$?\s*([\d.,]+)/i]);
+  var totalValue=nfceMoneyAfter(flat,[/Valor total\s*R\$:?\s*([\d.,]+)/i]);
+  var valueToPay=nfceMoneyAfter(flat,[/Valor a pagar\s*R\$:?\s*([\d.,]+)/i]);
+  if(discount==null)discount=0;
+  if(surcharge==null)surcharge=0;
+  if(valueToPay==null)valueToPay=round2(itemsSum-discount+surcharge);
+  var payments=nfceParsePayments(text);
+  return {ok:true,note:{
+    key:key||'',market:market,cnpj:cnpjMatch?cnpjMatch[1]:'',
+    date:dateISO,time:timeText,items:items,itemsSum:itemsSum,
+    totalValue:totalValue,discount:round2(discount),surcharge:round2(surcharge),
+    valueToPay:round2(valueToPay),payments:payments
+  }};
+}
+
+/* --- Casamento com a lista do mês / pré-lista ---
+   Nome da nota vem abreviado ("ARROZ TP1 5KG", "LEITE COND 395G"):
+   normaliza (sem acento/caixa), expande abreviações comuns, tira o
+   tamanho da embalagem e compara as palavras com cada item conhecido.
+   Só sugere quando a semelhança é boa — na dúvida, mantém o nome da
+   nota e a pessoa corrige na conferência. */
+var NFCE_ABBREV={tp:'tipo',cond:'condensado',hig:'higienico',dent:'dental',refrig:'refrigerante',choc:'chocolate',deterg:'detergente',far:'farinha',mac:'macarrao',marg:'margarina',pres:'presunto',muss:'mussarela',ling:'linguica',calab:'calabresa',tosc:'toscana',frang:'frango',peit:'peito',acuc:'acucar',caf:'cafe',leit:'leite',feij:'feijao',floc:'flocao',shamp:'shampoo',desinf:'desinfetante',amac:'amaciante',sab:'sabao',pap:'papel',crem:'creme',queij:'queijo',mort:'mortadela',sals:'salsicha',bisc:'biscoito',achoc:'achocolatado',extr:'extrato',tom:'tomate',cebol:'cebola',bat:'batata',cen:'cenoura',laranj:'laranja',lim:'limao',mang:'manga',mam:'mamao',abac:'abacaxi',melanc:'melancia',mor:'morango',uv:'uva',ov:'ovos',pa:'pao',sal:'sal',azeit:'azeite',vinag:'vinagre',most:'mostarda',maion:'maionese',ketch:'ketchup',iog:'iogurte',mant:'manteiga',requeij:'requeijao',camar:'camarao',cost:'costela',picanh:'picanha',cup:'cupim',pern:'pernil',bist:'bisteca',asin:'asinha',cox:'coxa',sobrecox:'sobrecoxa',alcat:'alcatra',patinh:'patinho',muscul:'musculo',fig:'figado',lomb:'lombo',bacon:'bacon',salame:'salame',coalh:'coalho',minas:'minas',atum:'atum',sard:'sardinha',lent:'lentilha',ervilh:'ervilha',milh:'milho',pipoc:'pipoca',gelat:'gelatina',goiab:'goiabada',ferment:'fermento',canel:'canela',color:'colorau',cominh:'cominho',oregan:'oregano',piment:'pimenta',polvilh:'polvilho',tapioc:'tapioca',suc:'suco',ch:'cha',mel:'mel',coc:'coco',ralad:'ralado',rosc:'rosca'};
+function nfceNameTokens(name){
+  var stop={de:1,da:1,do:1,das:1,dos:1,com:1,sem:1,para:1,e:1,em:1,a:1,o:1};
+  return normText(name).split(' ').filter(Boolean).map(function(t){
+    return NFCE_ABBREV[t]||t;
+  }).filter(function(t){
+    if(stop[t])return false;
+    if(/^\d+(kg|g|ml|l|un|pct|cx)?$/.test(t))return false; /* tamanho/qtd */
+    if(/^tp\d+$/.test(t)||/^tipo\d+$/.test(t))return false;
+    return t.length>1||t==='a';
+  });
+}
+function nfceMatchScore(noteName,candidateName){
+  var a=nfceNameTokens(noteName),b=nfceNameTokens(candidateName);
+  if(!a.length||!b.length)return 0;
+  var inB={};b.forEach(function(t){inB[t]=true;});
+  var hits=a.filter(function(t){return inB[t];}).length;
+  if(!hits)return 0;
+  var precision=hits/a.length,recall=hits/b.length;
+  return (2*precision*recall)/(precision+recall);
+}
+function nfceMatchItem(noteName){
+  var best=null;
+  function consider(name,listType,subgroup,source,listItemId){
+    var score=nfceMatchScore(noteName,name);
+    if(score<0.6)return;
+    var cand={name:name,listType:listType,subgroup:subgroup||'',source:source,listItemId:listItemId||null,score:Math.round(score*100)/100};
+    if(!best||cand.score>best.score||(cand.score===best.score&&cand.source==='lista'&&best.source!=='lista'))best=cand;
+  }
+  (db.lists||[]).forEach(function(it){consider(it.name,it.listType,it.subgroup,'lista',it.id);});
+  (db.preList||[]).forEach(function(it){consider(it.name,it.listType,it.subgroup,'pre-lista',null);});
+  return best;
+}
+
+/* --- Busca da página oficial (HTTP nativo) --- */
+function nfceDecodeBytes(bytes,contentType){
+  var charset='';
+  var cm=String(contentType||'').match(/charset=([\w-]+)/i);
+  if(cm)charset=cm[1].toLowerCase();
+  if(!charset){
+    var head='';
+    for(var i=0;i<Math.min(bytes.length,2048);i++)head+=String.fromCharCode(bytes[i]);
+    var mm=head.match(/charset=["']?([\w-]+)/i);
+    if(mm)charset=mm[1].toLowerCase();
+  }
+  if(charset==='iso-8859-1'||charset==='latin1'||charset==='windows-1252')charset='iso-8859-1';
+  else charset='utf-8';
+  try{
+    return new TextDecoder(charset).decode(new Uint8Array(bytes));
+  }catch(e){
+    var out='';
+    for(var j=0;j<bytes.length;j++)out+=String.fromCharCode(bytes[j]);
+    if(charset==='iso-8859-1')return out;
+    try{return decodeURIComponent(escape(out));}catch(e2){return out;}
+  }
+}
+function nfceBase64ToBytes(b64){
+  var bin=atob(String(b64||'').replace(/\s/g,''));
+  var bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return bytes;
+}
+async function nfceHttpGet(url){
+  if(nfceFetchImpl)return nfceFetchImpl(url);
+  var P=null;
+  try{P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorHttp;}catch(e){}
+  if(P&&P.get){
+    var r=await P.get({url:url,responseType:'arraybuffer',connectTimeout:15000,readTimeout:25000,headers:{'Accept':'text/html,application/xhtml+xml'}});
+    var data=r?r.data:'';
+    var headers=(r&&r.headers)||{};
+    var contentType=headers['Content-Type']||headers['content-type']||'';
+    var html='';
+    if(typeof data==='string'&&data.indexOf('<')>=0&&/html|body|table|div/i.test(data.slice(0,400))){
+      html=data; /* resposta de erro do plugin vem como texto */
+    }else if(typeof data==='string'&&data){
+      html=nfceDecodeBytes(nfceBase64ToBytes(data),contentType);
+    }
+    return {status:r?r.status:0,html:html,url:r?r.url:url};
+  }
+  /* Fora do app (navegador de teste): fetch comum. O site da SEFAZ
+     normalmente bloqueia essa leitura (CORS) — o erro é explicado. */
+  var resp=await fetch(url,{headers:{'Accept':'text/html'}});
+  return {status:resp.status,html:await resp.text(),url:resp.url||url};
+}
+async function nfceFetchNote(extracted){
+  var candidates=[];
+  var url=extracted.url;
+  if(/^http:\/\//i.test(url))candidates.push(url.replace(/^http:\/\//i,'https://'));
+  candidates.push(url);
+  var lastError=null;
+  for(var i=0;i<candidates.length;i++){
+    try{
+      var r=await nfceHttpGet(candidates[i]);
+      if(r&&r.status>=200&&r.status<400&&r.html){
+        return {ok:true,html:r.html,status:r.status,url:candidates[i]};
+      }
+      lastError={status:r?r.status:0};
+      if(r&&(r.status===403||r.status===429)){
+        return {ok:false,error:'blocked',message:'O site da SEFAZ recusou a consulta agora (pode ser proteção contra consultas automáticas). Tente de novo mais tarde, ou abra o link do QR code no navegador para ver a nota. Nada foi salvo.'};
+      }
+    }catch(e){
+      lastError=e;
+    }
+  }
+  var msg=String((lastError&&lastError.message)||lastError||'');
+  if(/failed to fetch|network|unable to resolve|no address|timeout|timed out|connection/i.test(msg)||!navigator.onLine){
+    return {ok:false,error:'offline',message:'Não consegui falar com o site da SEFAZ. Confira se o celular está com internet (Wi-Fi ou dados móveis) e tente de novo. Nada foi salvo.'};
+  }
+  return {ok:false,error:'portal',message:'O site da SEFAZ não respondeu direito agora. Tente de novo daqui a pouco. Nada foi salvo.'};
+}
+
+/* --- Conferência e confirmação --- */
+function nfceBuildReview(note,key,url){
+  var items=note.items.map(function(it,idx){
+    var match=nfceMatchItem(it.name);
+    return {
+      idx:idx,selected:true,
+      name:match?match.name:nfceCleanName(it.name),
+      originalName:it.name,qty:it.qty,unit:it.unit,unitRaw:it.unitRaw,
+      price:it.price,total:it.total,match:match
+    };
+  });
+  var payments=(note.payments||[]).filter(function(p){return p.method;})
+    .map(function(p){return {method:p.method,amount:p.amount};});
+  if(!payments.length){
+    payments=[{method:(db.settings&&db.settings.defaultPayment)||'pix',amount:note.valueToPay}];
+  }
+  return {
+    key:key,url:url,note:note,listType:'mercado',items:items,
+    discount:note.discount||0,surcharge:note.surcharge||0,
+    payments:payments,market:note.market||'',date:note.date||todayISO()
+  };
+}
+function nfceReviewTotals(review){
+  var gross=0,count=0;
+  review.items.forEach(function(it){
+    if(!it.selected)return;
+    gross=round2(gross+round2(num(it.qty)*num(it.price)));
+    count++;
+  });
+  var discount=Math.min(Math.max(0,num(review.discount)),gross);
+  var surcharge=Math.max(0,num(review.surcharge));
+  var toPay=round2(gross-discount+surcharge);
+  var paidSum=round2((review.payments||[]).reduce(function(a,p){return a+num(p.amount);},0));
+  return {gross:gross,count:count,discount:round2(discount),surcharge:round2(surcharge),toPay:toPay,paidSum:paidSum,payDiff:round2(toPay-paidSum)};
+}
+function confirmNfceImport(review){
+  review=review||nfceReview;
+  if(!review)return {ok:false,error:'Nenhuma nota em conferência.'};
+  if(nfceAlreadyImported(review.key)){
+    return {ok:false,error:'duplicate',message:'Essa nota já foi importada antes, então não importei de novo para não duplicar a compra.'};
+  }
+  var selected=review.items.filter(function(it){return it.selected;});
+  if(!selected.length)return {ok:false,error:'Marque ao menos um item da nota para importar.'};
+  for(var i=0;i<selected.length;i++){
+    if(!String(selected[i].name||'').trim())return {ok:false,error:'Um item está sem nome. Dê um nome a ele ou desmarque.'};
+    if(num(selected[i].qty)<=0)return {ok:false,error:'Confira a quantidade de "'+selected[i].name+'".'};
+    if(num(selected[i].price)<0)return {ok:false,error:'Confira o preço de "'+selected[i].name+'".'};
+  }
+  var totals=nfceReviewTotals(review);
+  if(totals.toPay<0)return {ok:false,error:'O desconto ficou maior que o total dos itens marcados. Confira o desconto.'};
+  if(Math.abs(totals.payDiff)>0.01){
+    return {ok:false,error:'A soma das formas de pagamento ('+fmtBRL(totals.paidSum)+') não fecha com o valor a pagar ('+fmtBRL(totals.toPay)+'). Ajuste os valores de pagamento.'};
+  }
+  /* Itens que casam com a lista do mês (no tipo escolhido) entram
+     pelo caminho normal do fechamento; o resto entra como extra.
+     Snapshot para desfazer tudo se o fechamento falhar. */
+  var onlyItemIds=[],realPrices={},packContents={},extras=[],snapshots=[],matchedCount=0;
+  var usedListIds={};
+  selected.forEach(function(it){
+    var listItem=null;
+    (db.lists||[]).forEach(function(li){
+      if(listItem||usedListIds[li.id])return;
+      if(li.listType===review.listType&&normText(li.name)===normText(it.name))listItem=li;
+    });
+    var pack=(['kg','g','L','ml','un','dúzia'].indexOf(it.unit)>=0)?{qty:1,unit:it.unit}:null;
+    if(listItem){
+      usedListIds[listItem.id]=true;
+      snapshots.push({item:listItem,qty:listItem.qty,unit:listItem.unit,price:listItem.price,state:listItem.state,checkedAt:listItem.checkedAt});
+      listItem.qty=num(it.qty);
+      listItem.unit=it.unit;
+      listItem.price=num(it.price);
+      setListItemState(listItem,'pego');
+      onlyItemIds.push(listItem.id);
+      realPrices[listItem.id]=num(it.price);
+      if(pack)packContents[listItem.id]=pack;
+      matchedCount++;
+    }else{
+      extras.push({name:String(it.name).trim(),qty:num(it.qty),unit:it.unit,price:num(it.price),toStock:true,packQty:pack?pack.qty:0,packUnit:pack?pack.unit:''});
+    }
+  });
+  var r=closePurchase({
+    listType:review.listType,onlyItemIds:onlyItemIds,realPrices:realPrices,
+    extras:extras,receiptTotal:totals.gross,discount:totals.discount,
+    surcharge:totals.surcharge,totalPaid:totals.toPay,
+    payments:review.payments.filter(function(p){return num(p.amount)>0;}),
+    market:String(review.market||'').trim(),date:review.date,
+    source:'nfce',nfceKey:review.key,nfceCnpj:review.note?review.note.cnpj:'',
+    packContents:packContents,notFound:[]
+  });
+  if(!r.ok){
+    snapshots.forEach(function(sn){
+      sn.item.qty=sn.qty;sn.item.unit=sn.unit;sn.item.price=sn.price;
+      sn.item.state=sn.state;sn.item.checkedAt=sn.checkedAt;
+    });
+    return r;
+  }
+  r.matchedCount=matchedCount;
+  r.totals=totals;
+  return r;
+}
+
+/* --- Tela: introdução, leitura, erro e conferência --- */
+function nfceSetConfirmVisible(show){
+  var b=$('nfceConfirmBtn');if(b)b.style.display=show?'':'none';
+}
+function openNfceImport(){
+  nfceReview=null;
+  renderNfceIntro('');
+  var m=$('nfceModal');if(m)m.classList.add('open');
+  document.body.classList.add('modal-open');
+}
+function closeNfceImport(){
+  if(nfceScanning)nfceCancelScan();
+  var m=$('nfceModal');if(m)m.classList.remove('open');
+  document.body.classList.remove('modal-open');
+  nfceReview=null;
+}
+function renderNfceIntro(errorMsg){
+  nfceSetConfirmVisible(false);
+  var b=$('nfceBody');if(!b)return;
+  b.innerHTML=(errorMsg?'<p class="notice" style="margin:0 0 12px">⚠ '+esc(errorMsg)+'</p>':'')
+    +'<p class="sub">Leia o QR code impresso no cupom da compra. O app busca os itens no site oficial da SEFAZ e mostra tudo para você conferir antes de salvar: compra fechada, estoque e preços, do mesmo jeito do fechamento manual.</p>'
+    +'<p class="sub">Precisa de internet só para buscar a nota. O app só acessa o endereço da SEFAZ que está no QR code — nada mais sai do celular.</p>'
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="nfceScanQr()">📷 Abrir a câmera</button></div>'
+    +'<h4 style="margin:18px 0 8px">Sem câmera? Cole o link ou digite a chave</h4>'
+    +'<div class="formgrid"><div class="field full"><label>Link do QR code ou os 44 números da chave (Paraíba)</label>'
+    +'<input id="nfceManualInput" type="text" placeholder="Cole o link ou digite a chave do cupom" autocomplete="off"></div></div>'
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn secondary" onclick="nfceManualSubmit()">Buscar a nota</button></div>';
+}
+function renderNfceLoading(){
+  nfceSetConfirmVisible(false);
+  var b=$('nfceBody');if(!b)return;
+  b.innerHTML='<p style="text-align:center;padding:24px 0"><span style="font-size:36px">🧾</span><br><b>Buscando a nota no site da SEFAZ…</b><br><span class="sub">Isso leva alguns segundos e usa a internet.</span></p>';
+}
+function nfceManualSubmit(){
+  var inp=$('nfceManualInput');
+  var text=inp?String(inp.value||'').trim():'';
+  if(!text){showToast('Cole o link do QR code ou digite os 44 números da chave.');return;}
+  nfceProcessText(text);
+}
+async function nfceProcessText(text){
+  if(nfceBusy)return {ok:false,error:'busy'};
+  var extracted=nfceExtract(text);
+  if(!extracted.ok){renderNfceIntro(extracted.message);return extracted;}
+  if(nfceAlreadyImported(extracted.key)){
+    renderNfceIntro('Essa nota já foi importada antes, então não importei de novo para não duplicar a compra.');
+    return {ok:false,error:'duplicate'};
+  }
+  nfceBusy=true;
+  renderNfceLoading();
+  try{
+    var fetched=await nfceFetchNote(extracted);
+    if(!fetched.ok){renderNfceIntro(fetched.message);return fetched;}
+    var parsed=nfceParseHtml(fetched.html,extracted.key);
+    if(!parsed.ok){renderNfceIntro(parsed.message);return parsed;}
+    nfceReview=nfceBuildReview(parsed.note,extracted.key,extracted.url);
+    renderNfceReview();
+    return {ok:true,note:parsed.note,review:nfceReview};
+  }finally{
+    nfceBusy=false;
+  }
+}
+function nfceScannerPlugin(){
+  try{return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.BarcodeScanner;}
+  catch(e){return null;}
+}
+async function nfceStopScanner(){
+  var P=nfceScannerPlugin();
+  nfceScanning=false;
+  document.body.classList.remove('barcode-scanner-active');
+  document.documentElement.classList.remove('barcode-scanner-active');
+  var ov=$('nfceScannerOverlay');if(ov)ov.classList.remove('open');
+  try{if(nfceScanListener&&nfceScanListener.remove)await nfceScanListener.remove();}catch(e){}
+  nfceScanListener=null;
+  try{if(P&&P.removeAllListeners)await P.removeAllListeners();}catch(e){}
+  try{if(P&&P.stopScan)await P.stopScan();}catch(e){}
+}
+async function nfceCancelScan(){
+  await nfceStopScanner();
+  renderNfceIntro('');
+}
+async function nfceScanQr(){
+  var P=nfceScannerPlugin();
+  if(!P||!P.startScan){
+    renderNfceIntro('A leitura pela câmera não está disponível neste aparelho. Cole o link do QR code ou digite os 44 números da chave do cupom aqui embaixo.');
+    return {ok:false,error:'no-scanner'};
+  }
+  try{
+    if(P.isSupported){
+      var sup=await P.isSupported();
+      if(sup&&sup.supported===false){
+        renderNfceIntro('Este aparelho não tem câmera para ler o QR code. Cole o link ou digite a chave do cupom aqui embaixo.');
+        return {ok:false,error:'unsupported'};
+      }
+    }
+    var perm=null;
+    if(P.checkPermissions)perm=await P.checkPermissions();
+    if(!perm||perm.camera!=='granted'){
+      showToast('O app precisa da câmera só para ler o QR code do cupom.');
+      if(P.requestPermissions)perm=await P.requestPermissions();
+    }
+    if(perm&&perm.camera!=='granted'){
+      renderNfceIntro('Sem permissão da câmera eu não consigo ler o QR code. Você pode liberar a câmera nas configurações do celular (Aplicativos → Minha Despensa → Permissões) ou colar o link / digitar a chave do cupom aqui embaixo.');
+      return {ok:false,error:'permission-denied'};
+    }
+  }catch(e){
+    renderNfceIntro('Não consegui preparar a câmera. Cole o link do QR code ou digite a chave do cupom aqui embaixo.');
+    return {ok:false,error:'camera-error'};
+  }
+  nfceScanning=true;
+  document.body.classList.add('barcode-scanner-active');
+  document.documentElement.classList.add('barcode-scanner-active');
+  var ov=$('nfceScannerOverlay');if(ov)ov.classList.add('open');
+  try{
+    nfceScanListener=await P.addListener('barcodesScanned',async function(event){
+      var codes=(event&&event.barcodes)||[];
+      var value=codes.length?(codes[0].rawValue||codes[0].displayValue||''):'';
+      await nfceStopScanner();
+      if(value)nfceProcessText(String(value));
+      else renderNfceIntro('Não consegui ler esse QR code. Tente de novo, com o cupom bem iluminado e sem dobrar o papel.');
+    });
+    if(P.addListener){
+      try{
+        await P.addListener('scanError',async function(){
+          await nfceStopScanner();
+          renderNfceIntro('A câmera deu um erro durante a leitura. Tente de novo ou cole o link / digite a chave do cupom.');
+        });
+      }catch(e){}
+    }
+    await P.startScan({formats:['QR_CODE']});
+    return {ok:true,scanning:true};
+  }catch(e){
+    await nfceStopScanner();
+    renderNfceIntro('Não consegui abrir a câmera. Cole o link do QR code ou digite a chave do cupom aqui embaixo.');
+    return {ok:false,error:'camera-error'};
+  }
+}
+function nfceSyncReviewFromDom(){
+  if(!nfceReview)return;
+  nfceReview.items.forEach(function(it,idx){
+    var chk=document.querySelector('[data-nfce-check="'+idx+'"]');
+    var name=document.querySelector('[data-nfce-name="'+idx+'"]');
+    var qty=document.querySelector('[data-nfce-qty="'+idx+'"]');
+    var unit=document.querySelector('[data-nfce-unit="'+idx+'"]');
+    var price=document.querySelector('[data-nfce-price="'+idx+'"]');
+    if(chk)it.selected=!!chk.checked;
+    if(name)it.name=name.value;
+    if(qty)it.qty=num(qty.value);
+    if(unit)it.unit=unit.value;
+    if(price)it.price=num(price.value);
+  });
+  var type=$('nfceListType');if(type)nfceReview.listType=type.value;
+  var market=$('nfceMarket');if(market)nfceReview.market=market.value;
+  var disc=$('nfceDiscount');if(disc)nfceReview.discount=num(disc.value);
+  var sur=$('nfceSurcharge');if(sur)nfceReview.surcharge=num(sur.value);
+  nfceReview.payments.forEach(function(p,idx){
+    var m=document.querySelector('[data-nfce-pay-method="'+idx+'"]');
+    var a=document.querySelector('[data-nfce-pay-amount="'+idx+'"]');
+    if(m)p.method=m.value;
+    if(a)p.amount=num(a.value);
+  });
+}
+function nfceReviewChanged(autoPay){
+  nfceSyncReviewFromDom();
+  if(autoPay&&nfceReview.payments.length===1){
+    nfceReview.payments[0].amount=nfceReviewTotals(nfceReview).toPay;
+  }
+  renderNfceReview();
+}
+function nfceAddPayment(){
+  nfceSyncReviewFromDom();
+  nfceReview.payments.push({method:'pix',amount:''});
+  renderNfceReview();
+}
+function nfceRemovePayment(idx){
+  nfceSyncReviewFromDom();
+  if(nfceReview.payments.length<=1){showToast('A compra precisa de ao menos uma forma de pagamento.');return;}
+  nfceReview.payments.splice(idx,1);
+  renderNfceReview();
+}
+function renderNfceReview(){
+  var review=nfceReview;
+  var b=$('nfceBody');
+  if(!review||!b)return;
+  nfceSetConfirmVisible(true);
+  var totals=nfceReviewTotals(review);
+  var note=review.note||{};
+  var rows=review.items.map(function(it,idx){
+    var sub=round2(num(it.qty)*num(it.price));
+    var matchTxt='';
+    if(it.match){
+      matchTxt='<span class="nfce-orig">Na nota: '+esc(it.originalName)+' · parece ser <b>'+esc(it.match.name)+'</b> da sua '+(it.match.source==='lista'?'lista do mês':'pré-lista')+'</span>';
+    }else if(normText(it.name)!==normText(it.originalName)){
+      matchTxt='<span class="nfce-orig">Na nota: '+esc(it.originalName)+'</span>';
+    }
+    return '<div class="list-row'+(it.selected?'':' nfce-off')+'">'
+      +'<input class="check" type="checkbox" '+(it.selected?'checked':'')+' data-nfce-check="'+idx+'" onchange="nfceReviewChanged(true)" aria-label="Importar '+esc(it.name)+'">'
+      +'<span class="lic">'+itemIconHtml(it.name)+'</span>'
+      +'<input class="nfce-name" type="text" value="'+esc(it.name)+'" data-nfce-name="'+idx+'" onchange="nfceReviewChanged(false)" aria-label="Nome do item">'
+      +'<input class="mini" type="number" min="0" step="any" value="'+it.qty+'" data-nfce-qty="'+idx+'" onchange="nfceReviewChanged(true)" aria-label="Quantidade de '+esc(it.name)+'">'
+      +'<select class="mini unit" data-nfce-unit="'+idx+'" onchange="nfceReviewChanged(false)" aria-label="Unidade de '+esc(it.name)+'">'+unitOptions(it.unit)+'</select>'
+      +'<input class="mini price" type="number" min="0" step="any" inputmode="decimal" value="'+it.price+'" data-nfce-price="'+idx+'" onchange="nfceReviewChanged(true)" aria-label="Preço por unidade de '+esc(it.name)+'">'
+      +'<span class="nfce-total">'+fmtBRL(sub)+'</span>'
+      +matchTxt
+      +'</div>';
+  }).join('');
+  var payHtml=review.payments.map(function(p,idx){
+    return '<div class="formgrid" style="grid-template-columns:1fr 1fr auto;align-items:end;margin-bottom:8px">'
+      +'<div class="field"><label>Forma</label><select data-nfce-pay-method="'+idx+'" onchange="nfceReviewChanged(false)">'+paymentOptions(p.method)+'</select></div>'
+      +'<div class="field"><label>Valor (R$)</label><input type="number" min="0" step="0.01" inputmode="decimal" value="'+p.amount+'" data-nfce-pay-amount="'+idx+'" onchange="nfceReviewChanged(false)" placeholder="0,00"></div>'
+      +'<button type="button" class="btn secondary" onclick="nfceRemovePayment('+idx+')" aria-label="Remover forma de pagamento">✕</button></div>';
+  }).join('');
+  var dateTxt=review.date?fmtDateBR(review.date)+(note.time?' às '+esc(note.time):''):'';
+  var payWarn=Math.abs(totals.payDiff)>0.01
+    ?'<p class="notice">⚠ O pagamento soma '+fmtBRL(totals.paidSum)+' e o valor a pagar é '+fmtBRL(totals.toPay)+' — ajuste os valores para fechar.</p>':'';
+  b.innerHTML='<p class="sub">Confira os itens da nota. Desmarque o que não quer importar, corrija o nome (na nota vem abreviado), a quantidade e o preço. Nada é salvo até você confirmar.</p>'
+    +'<p><b>'+esc(review.market||'Loja sem nome na nota')+'</b>'
+    +(note.cnpj?' · CNPJ '+esc(note.cnpj):'')
+    +(dateTxt?' · '+dateTxt:'')+'</p>'
+    +rows
+    +'<div class="formgrid" style="margin-top:14px">'
+    +'<div class="field"><label>Tipo da compra</label><select id="nfceListType" onchange="nfceReviewChanged(false)">'
+    +LIST_TYPE_IDS.map(function(id){return '<option value="'+id+'"'+(review.listType===id?' selected':'')+'>'+LIST_TYPES[id].icon+' '+LIST_TYPES[id].label+'</option>';}).join('')
+    +'</select></div>'
+    +'<div class="field"><label>Loja (nome do mercado)</label><input id="nfceMarket" type="text" maxlength="60" value="'+esc(review.market||'')+'" onchange="nfceReviewChanged(false)"></div>'
+    +'<div class="field"><label>Desconto da nota (R$)</label><input id="nfceDiscount" type="number" min="0" step="0.01" inputmode="decimal" value="'+review.discount+'" onchange="nfceReviewChanged(true)"></div>'
+    +'<div class="field"><label>Acréscimo da nota (R$)</label><input id="nfceSurcharge" type="number" min="0" step="0.01" inputmode="decimal" value="'+review.surcharge+'" onchange="nfceReviewChanged(true)"></div>'
+    +'</div>'
+    +'<h4 style="margin:16px 0 8px">Como pagou</h4>'+payHtml
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn secondary" onclick="nfceAddPayment()">+ Outra forma de pagamento</button></div>'
+    +'<div class="totals"><div><div class="sub">Itens marcados ('+totals.count+')</div>'+fmtBRL(totals.gross)+'</div>'
+    +'<div><div class="sub">Desconto</div>'+fmtBRL(totals.discount)+'</div>'
+    +(totals.surcharge>0?'<div><div class="sub">Acréscimo</div>'+fmtBRL(totals.surcharge)+'</div>':'')
+    +'<div><div class="sub">Valor a pagar</div>'+fmtBRL(totals.toPay)+'</div></div>'
+    +payWarn
+    +'<p class="sub">Ao confirmar: a compra entra fechada (com a data da nota), os itens marcados vão para o estoque e os preços para a aba Preços. Item que casar com a lista do mês é baixado dela, igual ao fechamento manual.</p>';
+}
+function nfceConfirmUi(){
+  nfceSyncReviewFromDom();
+  var r=confirmNfceImport(nfceReview);
+  if(!r.ok){showToast(r.message||r.error||'Não consegui importar a nota.');return r;}
+  var total=r.purchase.totalPaid;
+  var matched=r.matchedCount||0;
+  closeNfceImport();
+  page='inicio';render();
+  showToast('Compra da nota importada: '+fmtBRL(total)+(matched?' · '+matched+' item(ns) baixado(s) da lista do mês':'')+'. Estoque e preços atualizados.');
+  return r;
+}
+
 /* Ganchos para os testes automatizados (test/test-etapa1.js). */
 window.__md={
   KEY:KEY,BACKUP_KEY:BACKUP_KEY,RAW_KEY:RAW_KEY,SCHEMA_VERSION:SCHEMA_VERSION,
@@ -5787,6 +6731,23 @@ window.__md={
   buildXlsxBytes:buildXlsxBytes,buildXlsxBlob:buildXlsxBlob,
   refPriceForPurchase:refPriceForPurchase,buildExcelSheets:buildExcelSheets,
   exportExcel:exportExcel,
+  /* v1.4.0 — nota fiscal (NFC-e) */
+  NFCE_UF:NFCE_UF,normalizeImportedNfceKeys:normalizeImportedNfceKeys,
+  nfceAlreadyImported:nfceAlreadyImported,nfceKeyDigit:nfceKeyDigit,
+  nfceValidateKey:nfceValidateKey,nfceExtract:nfceExtract,
+  nfceParseNumber:nfceParseNumber,nfceMapUnit:nfceMapUnit,
+  nfceParseHtml:nfceParseHtml,nfceParsePayments:nfceParsePayments,
+  nfceNameTokens:nfceNameTokens,nfceMatchScore:nfceMatchScore,nfceMatchItem:nfceMatchItem,
+  nfceDecodeBytes:nfceDecodeBytes,nfceFetchNote:nfceFetchNote,
+  nfceBuildReview:nfceBuildReview,nfceReviewTotals:nfceReviewTotals,
+  confirmNfceImport:confirmNfceImport,openNfceImport:openNfceImport,
+  closeNfceImport:closeNfceImport,renderNfceIntro:renderNfceIntro,
+  renderNfceReview:renderNfceReview,nfceProcessText:nfceProcessText,
+  nfceScanQr:nfceScanQr,nfceCancelScan:nfceCancelScan,nfceConfirmUi:nfceConfirmUi,
+  nfceReviewChanged:nfceReviewChanged,nfceAddPayment:nfceAddPayment,
+  nfceRemovePayment:nfceRemovePayment,nfceManualSubmit:nfceManualSubmit,
+  get nfceReview(){return nfceReview;},set nfceReview(v){nfceReview=v;},
+  __setNfceFetch:function(fn){nfceFetchImpl=fn;},
   initApp:initApp
 };
 

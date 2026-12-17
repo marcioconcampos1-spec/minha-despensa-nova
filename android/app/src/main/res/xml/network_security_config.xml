@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.4.0 (nota fiscal): o QR code do cupom traz o endereço da SEFAZ
+     em http://. O app tenta https:// primeiro; o http:// só é liberado
+     para os domínios oficiais da SEFAZ da Paraíba (consulta da NFC-e),
+     nunca para o resto. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">sefaz.pb.gov.br</domain>
+        <domain includeSubdomains="true">receita.pb.gov.br</domain>
+    </domain-config>
+</network-security-config>
