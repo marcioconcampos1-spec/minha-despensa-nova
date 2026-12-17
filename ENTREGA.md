@@ -1,3 +1,91 @@
+# Minha Despensa (novo) — Entrega v1.6.0 (reorganização dos botões de todas as telas)
+
+Data: 17/12/2026. Marcio pediu uma análise em cada categoria e organizar os botões do Minha Despensa; a proposta foi apresentada tela por tela e ele aprovou o pacote completo ("Pode organizar assim"). É **só ordem, destaque e agrupamento**: nenhuma função foi removida, dados/logo/Client ID intactos, textos dos botões mantidos exceto onde a proposta cria/ajusta texto (botões novos de atalho, "Remover" com texto, "☆ Favoritar", "Ver ›", títulos dos blocos/painéis novos).
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v25.apk`
+- **Tamanho:** 25.887.286 bytes (~24,7 MB) · **MD5:** `31a7de611c468ecea5387e44243f5d5c` (conferido igual no Drive)
+- **Versão:** 1.6.0 · **versionCode:** 25 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v24), instala por cima da v1.5.0 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1ob6_I1zDjst5LL4D0zRC2l9eKOqpd29h/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50058583733 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v1.6.0`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+
+## O que mudou (v1.6.0)
+
+**Cabeçalho:** logo, nome e menu de abas fixo abaixo do cabeçalho intactos; seletor de mês mais discreto/menor (ele importa no Início e em Preços). Navegação por toque e deslize lateral intacta.
+
+### 1) Início
+- **Atalhos logo depois dos cartões de resumo:** "Ver lista atual" em destaque + "🔁 Repetir compra do mês passado" secundário.
+- **Aviso de backup com botão "Fazer backup agora"**, que leva direto à seção de backup em Ajustes (rola até ela).
+- **Painel de orçamento com botão discreto "Ajustar orçamento"** (leva a Ajustes → Compras), nos três casos (dentro, acima e sem orçamento definido).
+- **"⏳ Usar primeiro" e "⏰ Vence logo" viraram um painel só, "⏰ Vence logo — usar primeiro"**: união dos dois, ordenado pelo que vence antes, sem perder informação (total em casa, local e tamanho do lote que vence).
+- "⚠️ Está acabando" com "Jogar na lista" continua em destaque; "⚠ Não tinha no mercado" como estava.
+- **Tela vazia com botão "Montar minha primeira lista"** em destaque, levando à Lista.
+
+### 2) Lista
+- **Barra de ações agrupada em dois blocos nomeados, tudo visível** (sem menu "Mais"): **"Montar a lista"** (📋 Pré-lista em destaque, 🗓 Montar lista do próximo mês, 🔁 Repetir mês passado) e **"No mercado"** (🛒 Modo mercado, Compartilhar lista, Ordenar por corredor).
+- **Formulário recolhido atrás do botão "➕ Adicionar item"**: aberto, primeiro Item (com "🎤 Falar" ao lado do nome), Quantidade, Unidade e Preço; Categoria, Corredor, Quantidade por pessoa, Preço teto (e Subdivisão na Limpeza) em "Mais detalhes" recolhido. "Adicionar vários de uma vez" dentro do mesmo painel. O painel lembra se estava aberto ao re-renderizar (adicionar um item não fecha o formulário).
+- **"✅ Fechar compra" fixo embaixo** (sticky), sempre visível ao rolar, junto com "Total previsto" e "Marcados (N): R$ X" — em fluxo, então no fim da rolagem ele fica depois do último item, sem cobrir nada.
+- **"✕" de remover virou botão com texto "Remover"**, afastado do "Não tinha" (encostado à direita da linha).
+- **No Modo mercado** somem também Pré-lista, Repetir e Montar lista do próximo mês (o bloco "Montar a lista" inteiro); ficam Modo mercado, Compartilhar, Ordenar e o Fechar compra fixo.
+- **Aba Limpeza vazia igual às outras abas vazias** (sem totais/Fechar compra sem item).
+
+### 3) Estoque
+- **Ordem:** painel "🧾 Chegou do mercado?" (QR code, intocado no topo) → Buscar + filtros de local + cartões → **"➕ Guardar um produto à mão" recolhido** (formulário "Guardar em casa" dentro) → **Histórico de movimentações recolhido** (abre com um toque). Painéis lembram se estavam abertos ao re-renderizar.
+- **No cartão:** "Usei 1" em destaque; "Acabou" e "Joguei fora" secundários; **"Desfazer última baixa" como botão de texto discreto, separado** embaixo. Campo "Mínimo" menor, sem competir com o nome.
+
+### 4) Receitas
+- **Ordem:** abas (Todas/Dieta/Favoritas) → **Sugestões** → "🍅 O que cozinhar com isto?" → **Cardápio da semana por último**. "＋ Nova receita" continua no topo, como secundário.
+- **No cartão, um destaque por situação:** dá para fazer → "Fazer" em destaque; falta → "Falta → lista" em destaque; "Ver receita" secundário; estrela com texto "☆ Favoritar" (★ Favorita quando marcada).
+- **Na tela da receita, um único botão laranja conforme a situação** ("🍲 Fazer receita" ou "O que falta → lista"); Favoritar e Editar secundários; **"Remover" separado, sozinho embaixo** (com divisor).
+
+### 5) Preços
+- **Busca no topo: "🔎 Buscar produto ou mercado"** (busca nas compras antigas por mercado ou produto).
+- **Depois:** Mercado mais barato → Histórico por produto → Gasto do mês → Últimas conferências no caixa. O **orçamento saiu daqui e virou linha-resumo no fim**, com os números (orçamento, gasto, quanto ainda dá/passou, mês passado e média por ida) e link "Ver orçamento no Início".
+- **Linha de produto com "Ver ›" no fim.**
+- **As abas de tipo do "Mercado mais barato" abrem na aba que ficou aberta na Lista** (trocar de aba na Lista sincroniza; entrar em Preços reabre na aba da Lista; trocar dentro de Preços continua valendo até sair).
+
+### 6) Ajustes
+- **Nova ordem dos painéis:** Compras → Validade e alertas → Backup e sincronização → Bloqueio do app → **Tema e nome juntos** (com "Ver o começo guiado de novo" como botão de texto dentro) → Zona de perigo por último.
+- **Backup com hierarquia:** "☁️ Sincronizar com Google Drive" em destaque; Exportar/Importar como **par secundário lado a lado**; Compartilhar backup/Exportar para Excel como **botões de texto discretos**; **"Sair da conta Google" discreto perto do e-mail da conta**.
+- **Botões "Salvar…" secundários** (Salvar ajustes de compras, Salvar alertas de validade, Salvar nome).
+
+### 7) Janelas que abrem por cima
+- **Rodapé fixo nas janelas longas** (pré-lista, montar lista do próximo mês, conferência da nota, fechar compra): Cancelar à esquerda, ação principal à direita, sempre visível sem rolar — inclusive o **total visível no rodapé** do fechar compra ("Total: R$ X", atualiza ao digitar) e da conferência da nota. Cabeçalho da janela também fixo, com respiro (scroll-padding) para o conteúdo nunca ficar escondido atrás do rodapé. O "Fechar" da pré-lista virou "Cancelar", como nas outras.
+- **Janela de resultado do backup: um destaque conforme o caso** (falhou salvar → Compartilhar; baixou → Baixar novamente; enviado ao Drive → Fechar), os outros discretos.
+- **"✕" de fechar as janelas maior** (44×44px, com borda), fácil de tocar.
+
+## Limites honestos (v1.6.0)
+
+- **Não foi testado no aparelho real.** Testes com mocks (jsdom) e renderização aproximada das telas (capturas em `capturas-v160/`, geradas com WeasyPrint a partir do DOM semeado com dados de exemplo, tema Padrão, largura de celular — o renderizador não é o navegador do Android: botões/sub-abas esticam mais e o comportamento fixo (sticky) do Fechar compra e dos rodapés das janelas só se confirma no aparelho). A validação final é o teste do Marcio no celular.
+- **Continuam os limites da leitura da nota (v1.4.x/1.5.0):** internet para buscar a nota na SEFAZ, formato da Paraíba primeiro, possível bloqueio/captcha, validação com cupom real pendente, APK de ~24,7 MB pelo leitor de QR code.
+- **Nenhuma função foi removida** — conferido por teste que varre os botões/handlers de todas as telas e pelas 1.402 asserções anteriores continuarem passando (só as de versão, do título da busca em Preços e do botão novo da tela vazia do Início foram atualizadas para a estrutura aprovada, sem afrouxar comportamento).
+
+## Testes (v1.6.0)
+
+- **`npm test` passando 100% (exit 0):** Etapa 1: 114 · Etapa 2: 129 · Etapa 3: 124 · Etapa 4: 69 · Etapa 5: 71 · Etapa 6: 186 · Etapa 7 (Drive): 77 · Plugins: 31 · Ícone: 93 · v1.0.9: 88 · v1.1.0: 86 · v1.1.1: 42 · v1.2.0: 39 · v1.3.0: 49 · v1.3.1: 22 · v1.4.0: 79 · v1.4.1: 26 · v1.5.0: 77 · **v1.6.0: 88** — total **1.490 checks "ok", 0 falhas**.
+- **Novo `test/test-v160.js` (88 checks):** cabeçalho/mês discreto; Início (tela vazia com botão que leva à Lista, atalhos após os cartões, Ver lista destaque/Repetir secundário, Fazer backup agora e Ajustar orçamento levando à seção certa em Ajustes, painel de validade único ordenado sem perder local/lote/total, Está acabando/Não tinha intactos); Lista (blocos Montar/No mercado com destaques, formulário recolhido com ordem Item/Falar/Qtd/Unidade/Preço → Mais detalhes → vários, abrir/adicionar/adicionar-vários funcionando sem fechar o painel, Fechar compra fixo com marcados/total e CSS sticky, Remover com texto longe do Não tinha, Modo mercado sem botões de montar e com Fechar fixo, Limpeza vazia igual às outras); Estoque (ordem QR → busca/cartões → guardar à mão recolhido → histórico recolhido, guardar funcionando, cartão com Usei 1 destaque/Acabou/Joguei fora secundários/Desfazer texto separado/Mínimo menor); Receitas (ordem abas → Sugestões → cozinhar com isto → cardápio, Nova receita secundário, um destaque por situação no cartão e no detalhe, Ver/Favoritar com texto, Remover sozinho embaixo); Preços (busca no topo, ordem dos painéis, Ver ›, orçamento linha-resumo com link, abas do Mercado mais barato seguindo a aba da Lista); Ajustes (ordem dos painéis, hierarquia do backup, Sair discreto perto do e-mail, Salvar… secundários, Tema e nome juntos com começo guiado em texto); janelas (rodapé/cabeçalho fixos com respiro, ✕ 44px, Cancelar à esquerda nas janelas longas, total no rodapé do fechar compra e da nota atualizando/limpando, resultado do backup com um destaque por caso); nenhuma função removida (varredura de handlers); versão 1.6.0/v25 consistente.
+- **Conferência visual:** capturas das telas (Início, Lista, Lista com formulário aberto, Modo mercado, Estoque, Receitas, detalhe da receita, Preços, Ajustes, janelas da pré-lista/fechar compra/nota) em `capturas-v160/*.png`, inspecionadas uma a uma: ordem e destaque conferem com o aprovado, nada sobreposto no render aproximado; o comportamento fixo ao rolar (Fechar compra, rodapés) é CSS sticky padrão e precisa da confirmação no aparelho.
+- **Verificação dentro do APK v25:** `aapt2 dump badging` = pacote `com.marcioconcampos.minhadespensa2`, versionCode 25, versionName 1.6.0, label "Minha Despensa"; permissão `CAMERA` no manifesto; `apksigner verify` OK, mesma chave da v24 (SHA-256 `1a6e1a9d…aabe04`); `assets/capacitor.plugins.json` com os 6 plugins (ML Kit incluído); `assets/public/index.html` byte-idêntico ao `www/index.html` (md5 `f6d214094a4e2476a962f89f8597104c`), com o rodapé "Versão 1.6.0 (v25)"; Client ID do projeto próprio único no app (o do Minhas Finanças ausente); 102 ícones SVG presentes e logo inalterado (`assets/public/img/app-icon.png` byte-idêntico ao do projeto).
+- **Commit:** `9b25b31` (release v1.6.0).
+
+## O que Marcio deve testar no celular (v1.6.0)
+
+- **⚠️ O teste real no celular segue pendente.** Tudo acima foi testado com mocks (jsdom), renderização aproximada e conferência dentro do APK; o comportamento no aparelho real ainda não foi confirmado.
+- **Instalar por cima da v1.5.0** e conferir que os dados continuam lá e o rodapé marca "Versão 1.6.0 (v25)".
+- **Início:** atalhos logo depois dos cartões; "Fazer backup agora" (se o aviso aparecer) e "Ajustar orçamento" levando ao lugar certo em Ajustes; painel "⏰ Vence logo — usar primeiro" com tudo que vencia antes.
+- **Lista:** blocos "Montar a lista"/"No mercado"; tocar em "➕ Adicionar item" e adicionar um item (o formulário não pode fechar na sua cara); rolar a lista e conferir o **"✅ Fechar compra" fixo embaixo** com os marcados, sem cobrir o último item; "Remover" com texto longe do "Não tinha"; **Modo mercado** sem Pré-lista/Repetir/Próximo mês.
+- **Estoque:** QR code no topo, busca/cartões, "➕ Guardar um produto à mão" e histórico recolhidos abrindo com um toque; cartão com "Usei 1" em destaque e "Desfazer última baixa" discreto.
+- **Receitas:** Sugestões antes do cardápio; um botão laranja por situação no cartão e na tela da receita; "Remover" sozinho embaixo.
+- **Preços:** busca no topo; ordem Mercado mais barato → Histórico → Gasto → Conferências; "Ver ›" nos produtos; abas do Mercado mais barato abrindo na aba que ficou na Lista.
+- **Ajustes:** nova ordem dos painéis; Sincronizar em destaque, Exportar/Importar lado a lado, Compartilhar/Excel discretos, "Sair da conta Google" perto do e-mail.
+- **Janelas longas** (pré-lista, próximo mês, nota, fechar compra): rodapé com Cancelar/ação sempre visível ao rolar, total no rodapé do fechar compra, ✕ maior fácil de tocar.
+- Se algo ficar escondido atrás de rodapé fixo ou botão difícil de alcançar, anotar a tela e o que aconteceu — é com isso que o ajuste é feito.
+
+---
+
 # Minha Despensa (novo) — Entrega v1.5.0 (nome bonito do mercado + montar lista do próximo mês)
 
 Data: 17/12/2026. Duas funções aprovadas por Marcio na mesma conversa ("Pode fazer assim" para as duas): **(1)** na conferência da nota, ajustar o nome do mercado (que vem como razão social, ex.: "SUPERMERCADO TAL LTDA") e o app lembrar o nome bonito daquele mercado nas próximas notas; **(2)** aproveitar o histórico real de compras (notas importadas e fechamentos) e o estado do estoque para sugerir a lista de compras do próximo mês, com tela de conferência antes de adicionar.
