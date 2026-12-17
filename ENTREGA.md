@@ -1,3 +1,56 @@
+# Minha Despensa (novo) — Entrega v2.2.0 (categorias de refeição + receita elaborada)
+
+Data: 17/12/2026. Pedido do Marcio: adicionar categorias tipo café, almoço, sobremesa e janta nas receitas e montar uma estrutura para receber receitas mais elaboradas do ChatGPT seguindo o padrão. Entrou também **lanche** como categoria natural do dia. Mesma chave `minhaDespensa_v1`, instala por cima da v2.1.0 sem perder dados; receita antiga sem categoria continua funcionando e aparece em "Todas". Testes automatizados (mock/fixture, **não** no aparelho real): **1.967 checks, 100% verde** (`npm test` exit 0, incluindo a nova `test/test-v220.js` com 50 checks).
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v29.apk`
+- **Tamanho:** 12.602.635 bytes (~12,0 MB) · **MD5:** `c42f3647de9b8d53e7a35005a145852d` (conferido igual no Drive)
+- **Versão:** 2.2.0 · **versionCode:** 29 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v28; assinatura v1+v2 conferida com androguard, pois não há `apksigner`/`aapt` neste ambiente), instala por cima da v2.1.0 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/11UybGcbkoQovSHfTUdXM8FvojIQDrFTl/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50168057212 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v2.2.0`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 29, versionName 2.2.0, label "Minha Despensa"), mesma chave da v28, 6 plugins em `capacitor.plugins.json`, permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `9bc4934186c9bb6b1f024d922153ea59`, com o filtro de refeição dentro), Client ID do projeto Google próprio presente 1× (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (igual ao da v28), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## O que mudou
+
+- **Categoria de refeição (`meal`) em cada receita:** `cafe` ☕, `almoco` 🍽️, `janta` 🌙, `lanche` 🥪, `sobremesa` 🍰. Sem categoria = campo ausente, exibida normalmente, nunca descartada. Importação tolerante: "café", "Café da manhã", "jantar", maiúsculas/acentos normalizam para o valor padrão; valor desconhecido vira sem categoria, sem derrubar a receita.
+- **Filtro por refeição na tela Receitas:** chips **Todas / ☕ Café / 🍽️ Almoço / 🌙 Janta / 🥪 Lanche / 🍰 Sobremesa** com contagem (a contagem respeita a aba atual), combinável com as abas Todas/Dieta/Favoritas. Sugestões, "O que cozinhar com isto?" e cardápio da semana intactos. Categoria vazia mostra explicação e como sair do filtro.
+- **Selo da refeição** no cartão, na tela da receita e na conferência da importação; **seletor de refeição** no formulário de cadastrar/editar (com "Sem categoria").
+- **Estrutura mais elaborada — campos novos opcionais, todos exibidos:**
+  - `difficulty`: `facil`/`media`/`dificil` (aceita "fácil", "média", "difícil"), selo no cartão/receita/conferência e seletor no formulário. Desconhecido é descartado sem derrubar a receita.
+  - `description` (**incluída** — decisão: apresentação curta ajuda a escolher a receita no cartão): 1 frase até 240 letras, exibida no cartão, na tela da receita e na conferência da importação; campo no formulário.
+  - `tips`: dicas em seção própria "💡 Dicas" na tela da receita; campo no formulário.
+  - `note` do ingrediente ("picado", "em cubos", "em temperatura ambiente", até 80 letras): preservado na normalização (antes chaves extras do ingrediente eram removidas), exibido junto ao ingrediente, sobrevive ao recalcular porções e à edição pelo formulário (na linha do ingrediente, depois de " — ": `2 un Tomate — picado`). O nome continua casando com o estoque.
+- **Arquivo de estrutura atualizado:** `estrutura-receitas-para-chatgpt.txt` reescrito na v2.2.0 — campos novos, categorias com valores aceitos, exemplo elaborado completo (a mesma receita do exemplo anterior, agora com meal/description/difficulty/tips/notes) e texto pronto para colar no ChatGPT pedindo receitas elaboradas já categorizadas, com variedade entre café/almoço/janta/lanche/sobremesa quando ele quiser. O exemplo do arquivo importa sem erro (check automatizado extraindo do arquivo real).
+- **Backup/mescla:** campos novos vão no backup e voltam na restauração/mescla; mesclar backup antigo (sem os campos) não apaga categoria/dificuldade/descrição/dicas/note da receita atual.
+- **Compatibilidade total:** JSON antigo sem categoria importa igual; dados e backup antigos abrem/restauram; nenhuma função removida. Só variáveis dos 4 temas no CSS novo, chips com toque de pelo menos 44px.
+
+## Verificação visual
+
+- Captura em `capturas-v220/receitas-chips.png`: Chromium headless (Playwright) em largura de celular (412px), com receitas de exemplo semeadas (café, almoço de dieta/favorita, sobremesa e uma antiga sem categoria). Conferido na imagem: chips com contagem quebrando em linhas sem cortar, selos de refeição/dificuldade e descrição legíveis no cartão, receita sem categoria normal, "O que cozinhar com isto?" e cardápio intactos, rodapé "Versão 2.2.0 (v29)".
+- **Limite honesto:** é renderização em navegador de computador, **não** o aparelho real — fonte de emoji, tamanho de tela e WebView do celular do Marcio podem variar um pouco.
+
+## Limites honestos (v2.2.0)
+
+- **Nada foi testado no aparelho real nesta entrega** — os 1.967 checks são automatizados (jsdom) e a captura é de navegador de computador. A validação que falta é instalar por cima da v2.1.0 no celular e usar (checklist abaixo).
+- Receita antiga não ganha categoria sozinha: para categorizar as que já existem, editar uma por uma escolhendo a refeição (ou importar de novo já categorizadas, apagando as antigas).
+- O filtro por refeição vale para a lista de sugestões da aba atual; "O que cozinhar com isto?" e o cardápio da semana continuam mostrando todas as receitas, de propósito.
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da v2.1.0** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.2.0 (v29)".
+2. **Pedir ao ChatGPT** com o texto pronto novo do `estrutura-receitas-para-chatgpt.txt` (ex.: 10 receitas variadas — 2 de café, 3 de almoço, 2 de janta, 1 de lanche e 2 de sobremesa) e copiar a resposta.
+3. **Importar** (Receitas > Importar receitas > colar > Conferir): cada receita deve mostrar o selo da refeição (☕/🍽️/🌙/🥪/🍰), a dificuldade e a descrição curta; confirmar e ver o aviso de adicionadas.
+4. **Filtrar:** tocar nos chips Café/Almoço/Janta/Lanche/Sobremesa e ver só as daquela refeição; combinar com a aba Dieta; voltar em "Todas".
+5. **Abrir uma receita elaborada:** descrição no topo, observação junto aos ingredientes (ex.: "— picado"), seção "💡 Dicas" depois do modo de preparo.
+6. **Cadastrar à mão:** Nova receita, escolher a refeição no seletor (e dificuldade/descrição/dicas se quiser), salvar e ver o selo no cartão e no filtro.
+7. **Editar uma receita antiga** (sem categoria), escolher a refeição e salvar — ela passa a aparecer no chip da refeição.
+8. **JSON antigo:** importar uma lista no padrão anterior, sem categoria — deve importar igual, aparecendo em "Todas".
+
+---
+
 # Minha Despensa (novo) — Entrega v2.1.0 (importar receitas por JSON)
 
 Data: 17/12/2026. Botão **"⬆️ Importar receitas"** na tela Receitas (ao lado de "＋ Nova receita", que continua igual), para alimentar o banco de receitas com o arquivo/texto JSON gerado pelo ChatGPT no padrão do app (ver `estrutura-receitas-para-chatgpt.txt`). Mesma chave `minhaDespensa_v1`, instala por cima da v2.0.1 sem perder dados; nenhuma função ou dado existente mudou além da nova importação. Testes automatizados (mock/fixture, **não** no aparelho real): **1.917 checks, 100% verde** (`npm test` exit 0, incluindo a nova `test/test-v210.js` com 57 checks).
