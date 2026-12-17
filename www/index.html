@@ -127,6 +127,9 @@ body.modal-open{overflow:hidden}
 .prelist-group .subgroup-title{margin-top:10px}
 .list-row.already{opacity:.65}
 .list-row .mini.subgroup{width:auto;max-width:150px}
+.list-row .mini.priority{width:auto;max-width:132px}
+.list-row.optional-review{border-color:var(--red)}
+body.market-mode .list-row .mini.priority{display:none}
 .list-sec h3{font-size:16px;margin:0 0 10px;color:var(--secondary)}
 .totals{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0;font-weight:700}
 .totals .over{color:var(--red)}
@@ -374,6 +377,27 @@ function validEntrySource(id){
 function validWasteReason(id){
   return WASTE_REASONS.some(function(x){return x.id===id;})?id:'';
 }
+/* Evolução etapa 3 — economia doméstica e planejamento.
+   Classificação do item para a lista orientada pelo orçamento:
+   essencial / necessário / opcional. Padrão seguro: "necessário"
+   (o app não presume que algo é essencial nem descartável; quem
+   classifica é a pessoa, e a escolha fica guardada no produto).
+   Preço antigo: registrado há mais de 60 dias. Ele continua na
+   comparação (é o dado que existe), mas sempre sinalizado com a
+   data e o selo "preço antigo" — nunca como preço atual. */
+var PRIORITIES=[
+  {id:'essencial',label:'Essencial'},
+  {id:'necessario',label:'Necessário'},
+  {id:'opcional',label:'Opcional'}
+];
+var PRICE_OLD_DAYS=60;
+function validPriority(id){
+  return PRIORITIES.some(function(x){return x.id===id;})?id:'necessario';
+}
+function priorityLabel(id){
+  for(var i=0;i<PRIORITIES.length;i++)if(PRIORITIES[i].id===id)return PRIORITIES[i].label;
+  return 'Necessário';
+}
 /* v1.1.0 — PRÉ-LISTA: catálogo de itens que o usuário só marca para
    montar a lista do mês, sem digitar um por um. Já vem carregado com a
    lista do Marcio (quantidade + unidade + nome, por tipo; Limpeza nos
@@ -419,6 +443,7 @@ function preListSeedItems(seed){
       out.push({
         id:'pre-'+listType+(subgroup?'-'+subgroup:'')+'-'+normText(r[0]).replace(/\s+/g,'-'),
         name:r[0],qty:r[1],unit:r[2],listType:listType,subgroup:subgroup||'',
+        priority:'necessario',
         updatedAt:todayISO()
       });
     });
@@ -446,6 +471,7 @@ function normalizePreListItem(it){
   it.subgroup=validSubgroup(it.listType,it.subgroup);
   it.qty=num(it.qty)>0?num(it.qty):1;
   if(UNITS.indexOf(it.unit)<0)it.unit='un';
+  it.priority=validPriority(it.priority);
   if(!it.updatedAt)it.updatedAt=todayISO();
   return it;
 }
@@ -1476,6 +1502,7 @@ function normalizeProductFields(p){
     if(n&&!seen[n]){seen[n]=true;codes.push(n);}
   });
   p.barcodes=codes;
+  p.priority=validPriority(p.priority);
   p.forecastEnabled=p.forecastEnabled!==false;
   p.forecastDailyQty=(p.forecastDailyQty==null||p.forecastDailyQty===''||num(p.forecastDailyQty)<=0)?'':num(p.forecastDailyQty);
   return p;
@@ -1495,7 +1522,7 @@ function upsertProduct(fields){
     p={id:uid(),name:String(fields.name).trim(),unit:fields.unit||'un',category:fields.category||'',corridor:fields.corridor||'',subgroup:(fields.subgroup==='casa'||fields.subgroup==='higiene')?fields.subgroup:'',ceiling:(fields.ceiling==null?'':num(fields.ceiling)),qtyPerPerson:(fields.qtyPerPerson==null?'':num(fields.qtyPerPerson)),minStock:(fields.minStock==null||fields.minStock===''?'':num(fields.minStock)),reorder:false,updatedAt:todayISO(),
       brand:String(fields.brand||'').trim(),packQty:(fields.packQty==null||fields.packQty===''||num(fields.packQty)<=0)?'':num(fields.packQty),
       packUnit:UNITS.indexOf(fields.packUnit)>=0?fields.packUnit:'',listType:LIST_TYPE_IDS.indexOf(fields.listType)>=0?fields.listType:'',
-      barcodes:[],forecastEnabled:fields.forecastEnabled!==false,
+      barcodes:[],priority:validPriority(fields.priority),forecastEnabled:fields.forecastEnabled!==false,
       forecastDailyQty:(fields.forecastDailyQty==null||fields.forecastDailyQty===''||num(fields.forecastDailyQty)<=0)?'':num(fields.forecastDailyQty)};
     var _bc=normalizeBarcode(fields.barcode);
     if(_bc)p.barcodes.push(_bc);
@@ -1518,6 +1545,7 @@ function upsertProduct(fields){
     var _bc2=normalizeBarcode(fields.barcode);
     if(_bc2&&p.barcodes.indexOf(_bc2)<0)p.barcodes.push(_bc2);
     (Array.isArray(fields.barcodes)?fields.barcodes:[]).forEach(function(c){var n=normalizeBarcode(c);if(n&&p.barcodes.indexOf(n)<0)p.barcodes.push(n);});
+    if(fields.priority!==undefined&&PRIORITIES.some(function(x){return x.id===fields.priority;}))p.priority=fields.priority;
     if(typeof fields.forecastEnabled==='boolean')p.forecastEnabled=fields.forecastEnabled;
     if(fields.forecastDailyQty!==undefined)p.forecastDailyQty=(fields.forecastDailyQty===''||fields.forecastDailyQty===null||num(fields.forecastDailyQty)<=0)?'':num(fields.forecastDailyQty);
     normalizeProductFields(p);
@@ -1715,44 +1743,562 @@ function monthCompare(m){
     avgDelta:delta(cur.avgPerTrip,prev.avgPerTrip)
   };
 }
-/* Mercado mais barato para a lista atual: estima quanto custaria a
-   lista em cada mercado, usando SÓ os últimos preços registrados
-   (sempre por referência). Mercados sem nome não entram. */
+/* Mercado mais barato para a lista atual: ranking com cobertura
+   (evolução etapa 3 — ver marketRankingForList). Mantido o nome
+   antigo porque telas e testes já usam esta função. */
 function cheapestMarketForList(listType){
+  return marketRankingForList(listType);
+}
+/* ===== Evolução etapa 3 — economia doméstica e planejamento =====
+   Três coisas nunca se misturam, na tela e nas contas:
+   - gasto efetivo: o que foi pago nas compras fechadas;
+   - economia/estimativa: conta feita com preços registrados,
+     sempre sinalizada como estimativa e com a base (cobertura);
+   - desperdício registrado: perdas que a pessoa registrou.
+   Sem preço conhecido, o item aparece como "sem preço" e fica fora
+   da conta — o app não inventa valor. Preço com mais de
+   PRICE_OLD_DAYS dias ganha o selo "preço antigo" e a data fica
+   visível; ele não é apresentado como preço atual. */
+function priceAgeDays(record,refISO){
+  if(!record||!record.date)return null;
+  /* daysUntil(alvo, desde) = alvo - desde: aqui, hoje - data do preço. */
+  return daysUntil(refISO||todayISO(),String(record.date).slice(0,10));
+}
+function isOldPrice(record,refISO){
+  var age=priceAgeDays(record,refISO);
+  return age!=null&&age>PRICE_OLD_DAYS;
+}
+function oldPriceBadge(record,refISO){
+  if(!isOldPrice(record,refISO))return '';
+  return ' <span class="badge">preço antigo</span>';
+}
+/* Quantidade do item convertida para a unidade de referência de um
+   registro de preço (kg/L/un). Null quando não dá para converter sem
+   inventar equivalência — aí o item fica fora daquela conta. */
+function qtyInRefFor(qty,unit,record){
+  if(!record||record.refPrice==null||num(record.refPrice)<=0)return null;
+  var refUnit=record.refUnit||'un';
+  var refAsUnit=refUnit==='kg'?'kg':refUnit==='L'?'L':'un';
+  if(unitKind(unit)===unitKind(refAsUnit)){
+    return fromBase(toBase(num(qty),unit),refAsUnit);
+  }
+  if(refUnit==='un'){
+    /* 1 pacote/caixa/porção vale 1 unidade; 1 dúzia vale 12. */
+    if(unit==='dúzia')return num(qty)*12;
+    if(['pacote','pct','cx','lata','pote','maço','porção','fatia','colher'].indexOf(unit)>=0)return num(qty);
+    return null;
+  }
+  if((refUnit==='kg'||refUnit==='L')&&['pacote','pct','cx','lata','pote','maço','dúzia','porção','fatia','colher'].indexOf(unit)>=0&&num(record.packQty)>0&&record.packUnit){
+    /* 1 pacote = o conteúdo da embalagem registrada naquele mercado. */
+    var packInRef=(record.packUnit==='g'||record.packUnit==='ml')?num(record.packQty)/1000:num(record.packQty);
+    if(record.packUnit==='dúzia')packInRef=num(record.packQty)*12;
+    return round2(num(qty)*packInRef);
+  }
+  return null;
+}
+/* Último preço por referência de um produto num mercado (ou em
+   qualquer mercado, sem o segundo argumento). */
+function lastRefPriceRecord(name,market){
+  var n=normText(name),best=null;
+  (db.priceHistory||[]).forEach(function(h){
+    if(normText(h.productName)!==n)return;
+    if(h.refPrice==null||num(h.refPrice)<=0)return;
+    if(market!=null&&normText(h.market||'')!==normText(market))return;
+    if(!best||String(h.date||'')>=String(best.date||''))best=h;
+  });
+  return best;
+}
+/* Custo estimado de uma quantidade pelo último preço registrado.
+   Devolve null quando não há preço conhecido comparável — quem
+   chama mostra "sem preço" em vez de inventar valor. A base vai
+   junto (preço, unidade, mercado, data, antigo ou não). */
+function estimatedCostFor(name,qty,unit,refISO){
+  qty=num(qty);
+  if(!(qty>0))return null;
+  var ref=lastRefPriceRecord(name);
+  if(ref){
+    var q=qtyInRefFor(qty,unit,ref);
+    if(q!=null&&q>0){
+      return {cost:round2(num(ref.refPrice)*q),source:'ultimo-preco',
+        refPrice:num(ref.refPrice),refUnit:ref.refUnit||'un',
+        market:ref.market||'',date:ref.date||'',old:isOldPrice(ref,refISO),record:ref};
+    }
+  }
+  var last=lastPriceFor(name);
+  if(last&&num(last.price)>0){
+    var qtyInRecordUnit=null;
+    if(unitKind(unit)===unitKind(last.unit||'un')){
+      qtyInRecordUnit=fromBase(toBase(qty,unit),last.unit||'un');
+    }else if(unit===(last.unit||'un')){
+      qtyInRecordUnit=qty;
+    }
+    if(qtyInRecordUnit!=null&&qtyInRecordUnit>0){
+      return {cost:round2(num(last.price)*qtyInRecordUnit),source:'ultimo-preco-embalagem',
+        refPrice:num(last.price),refUnit:last.unit||'un',
+        market:last.market||'',date:last.date||'',old:isOldPrice(last,refISO),record:last};
+    }
+  }
+  return null;
+}
+function estimatedCostText(est){
+  if(!est)return 'sem preço conhecido';
+  var base=est.source==='preco-da-lista'
+    ?'preço previsto na lista'
+    :'último preço registrado: '+fmtBRL(est.refPrice)+'/'+est.refUnit
+      +(est.market?' em '+est.market:'')
+      +(est.date?' em '+fmtDateBR(est.date):'')
+      +(est.old?' (preço antigo)':'');
+  return 'estimativa pela '+base;
+}
+/* Custo estimado de um item da lista: preço previsto digitado vence;
+   sem ele, o último preço registrado; sem nenhum, null (sem preço). */
+function estimatedItemCost(it,refISO){
+  if(num(it.price)>0){
+    return {cost:round2(num(it.qty)*num(it.price)),source:'preco-da-lista',
+      refPrice:num(it.price),refUnit:it.unit||'un',market:'',date:'',old:false,record:null};
+  }
+  return estimatedCostFor(it.name,it.qty,it.unit,refISO);
+}
+/* Ranking de mercados para a lista atual, com cobertura honesta:
+   quantos itens têm preço em cada mercado (X de Y), quais ficaram
+   sem preço, as datas dos preços usados e quantos são antigos.
+   Quem cobre a lista inteira vem primeiro (pelo total); cobertura
+   parcial vem depois, da maior cobertura para a menor — total
+   parcial nunca é apresentado como se fosse a lista toda. */
+function marketRankingForList(listType,refISO){
   var lt=LIST_TYPE_IDS.indexOf(listType)>=0?listType:'mercado';
   var items=listItems(lt).filter(function(it){return it.state!=='nao-tinha';});
-  var markets=knownMarkets();
-  var out=markets.map(function(market){
-    var total=0,priced=0,missing=[];
+  var out=knownMarkets().map(function(market){
+    var total=0,details=[],missing=[],oldCount=0,oldest='',newest='';
     items.forEach(function(it){
-      var last=null;
-      for(var i=db.priceHistory.length-1;i>=0;i--){
-        var h=db.priceHistory[i];
-        if(normText(h.productName)===normText(it.name)&&normText(h.market||'')===normText(market)&&h.refPrice!=null&&num(h.refPrice)>0){last=h;break;}
-      }
-      if(!last){missing.push(it.name);return;}
-      var qtyInRef=null;
-      var refUnit=last.refUnit||'';
-      var refAsUnit=refUnit==='kg'?'kg':refUnit==='L'?'L':'un';
-      if(unitKind(it.unit)===unitKind(refAsUnit)){
-        qtyInRef=fromBase(toBase(num(it.qty),it.unit),refAsUnit);
-      }else if(refUnit==='un'){
-        /* 1 pacote/caixa/porção vale 1 unidade; 1 dúzia vale 12. */
-        if(it.unit==='dúzia')qtyInRef=num(it.qty)*12;
-        else if(['pacote','pct','cx','lata','pote','maço','porção','fatia','colher'].indexOf(it.unit)>=0)qtyInRef=num(it.qty);
-      }else if((refUnit==='kg'||refUnit==='L')&&['pacote','pct','cx','lata','pote','maço','dúzia','porção','fatia','colher'].indexOf(it.unit)>=0&&num(last.packQty)>0&&last.packUnit){
-        /* 1 pacote = o conteúdo da embalagem registrada naquele mercado. */
-        var packInRef=(last.packUnit==='g'||last.packUnit==='ml')?num(last.packQty)/1000:num(last.packQty);
-        qtyInRef=round2(num(it.qty)*packInRef);
-      }
-      if(qtyInRef==null){missing.push(it.name);return;}
-      total=round2(total+round2(num(last.refPrice)*qtyInRef));
-      priced++;
+      var last=lastRefPriceRecord(it.name,market);
+      var q=last?qtyInRefFor(it.qty,it.unit,last):null;
+      if(!last||q==null){missing.push(it.name);return;}
+      var cost=round2(num(last.refPrice)*q);
+      total=round2(total+cost);
+      var old=isOldPrice(last,refISO);
+      if(old)oldCount++;
+      var d=String(last.date||'');
+      if(d&&(!oldest||d<oldest))oldest=d;
+      if(d&&(!newest||d>newest))newest=d;
+      details.push({itemId:it.id,name:it.name,qty:num(it.qty),unit:it.unit,cost:cost,
+        refPrice:num(last.refPrice),refUnit:last.refUnit||'un',
+        date:d,old:old,market:market});
     });
-    return {market:market,total:total,priced:priced,totalItems:items.length,missing:missing,full:items.length>0&&missing.length===0};
+    return {market:market,total:total,priced:details.length,totalItems:items.length,
+      missing:missing,details:details,oldCount:oldCount,oldestDate:oldest,newestDate:newest,
+      coverage:items.length?details.length+' de '+items.length:'0 de 0',
+      full:items.length>0&&missing.length===0};
   }).filter(function(r){return r.priced>0;});
-  out.sort(function(a,b){return a.total-b.total;});
+  out.sort(function(a,b){
+    if(a.full!==b.full)return a.full?-1:1;
+    if(a.full)return a.total-b.total;
+    if(a.priced!==b.priced)return b.priced-a.priced;
+    return a.total-b.total;
+  });
   return out;
+}
+/* Economia potencial da lista: referência clara = preço médio entre
+   os mercados com preço registrado para cada item. Só entra item
+   comparável (preço em pelo menos 2 mercados); item sem preço ou
+   com preço num mercado só fica fora e é nomeado. Se um mercado
+   cobre a lista toda, a conta é "comprar tudo nele"; senão, é
+   "cada item onde está mais barato" (pode ser mais de um mercado),
+   dito desse jeito. Sem base comparável, saving é null. */
+function marketSavingsForList(listType,refISO){
+  var lt=LIST_TYPE_IDS.indexOf(listType)>=0?listType:'mercado';
+  var items=listItems(lt).filter(function(it){return it.state!=='nao-tinha';});
+  var ranking=marketRankingForList(lt,refISO);
+  var perItem=items.map(function(it){
+    var costs=[];
+    ranking.forEach(function(r){
+      r.details.forEach(function(d){if(d.itemId===it.id)costs.push(d);});
+    });
+    var avg=null,best=null;
+    if(costs.length){
+      avg=round2(costs.reduce(function(a,d){return a+d.cost;},0)/costs.length);
+      best=costs.slice().sort(function(a,b){return a.cost-b.cost;})[0];
+    }
+    return {itemId:it.id,name:it.name,markets:costs.length,averageCost:avg,best:best,
+      comparable:costs.length>=2};
+  });
+  var comparable=perItem.filter(function(x){return x.comparable;});
+  var noPrice=perItem.filter(function(x){return x.markets===0;}).map(function(x){return x.name;});
+  var singlePrice=perItem.filter(function(x){return x.markets===1;}).map(function(x){return x.name;});
+  var fullMarket=ranking.filter(function(r){return r.full;})[0]||null;
+  var out={listType:lt,totalItems:items.length,comparable:comparable.length,
+    noPrice:noPrice,singlePrice:singlePrice,perItem:perItem,
+    reference:'preço médio entre os mercados com preço registrado',
+    mode:'sem-base',market:'',saving:null,referenceTotal:null,bestTotal:null,
+    oldPriceItems:0,ranking:ranking};
+  if(!comparable.length)return out;
+  var referenceTotal=round2(comparable.reduce(function(a,x){return a+x.averageCost;},0));
+  var bestTotal,oldItems={};
+  if(fullMarket){
+    out.mode='mercado-unico';
+    out.market=fullMarket.market;
+    bestTotal=round2(comparable.reduce(function(a,x){
+      var d=fullMarket.details.filter(function(dd){return dd.itemId===x.itemId;})[0];
+      if(d&&d.old)oldItems[x.name]=true;
+      return a+(d?d.cost:0);
+    },0));
+  }else{
+    out.mode='por-item';
+    bestTotal=round2(comparable.reduce(function(a,x){
+      if(x.best&&x.best.old)oldItems[x.name]=true;
+      return a+x.best.cost;
+    },0));
+  }
+  out.referenceTotal=referenceTotal;
+  out.bestTotal=bestTotal;
+  out.saving=round2(referenceTotal-bestTotal);
+  out.oldPriceItems=Object.keys(oldItems).length;
+  return out;
+}
+/* Economia acumulada do mês (estimativa): para cada item comprado
+   com preço por referência, compara o que foi pago com a média do
+   último preço registrado nos OUTROS mercados até aquela data.
+   Só conta item com base comparável; a cobertura (N de M) vai
+   junto. Sem base, saving é null e a tela explica o que falta —
+   nenhum número inventado. */
+function accumulatedSavings(monthStr,refISO){
+  var m=monthStr||month;
+  var records=(db.priceHistory||[]).filter(function(h){
+    return String(h.month||String(h.date||'').slice(0,7))===m
+      &&h.refPrice!=null&&num(h.refPrice)>0&&h.market;
+  });
+  var comparable=0,saving=0,oldCount=0;
+  records.forEach(function(h){
+    var others=[];
+    knownMarkets().forEach(function(market){
+      if(normText(market)===normText(h.market))return;
+      var best=null;
+      (db.priceHistory||[]).forEach(function(o){
+        if(normText(o.productName)!==normText(h.productName))return;
+        if(normText(o.market||'')!==normText(market))return;
+        if(o.refPrice==null||num(o.refPrice)<=0)return;
+        if((o.refUnit||'un')!==(h.refUnit||'un'))return;
+        if(String(o.date||'')>String(h.date||''))return;
+        if(!best||String(o.date||'')>=String(best.date||''))best=o;
+      });
+      if(best)others.push(best);
+    });
+    if(!others.length)return;
+    var q=qtyInRefFor(h.qty,h.unit,h);
+    if(q==null){
+      /* A quantidade comprada já está na unidade do item; o conteúdo
+         da embalagem diz quanto isso vale na referência. */
+      if(num(h.packQty)>0&&h.packUnit){
+        var packInRef=(h.packUnit==='g'||h.packUnit==='ml')?num(h.packQty)/1000:num(h.packQty);
+        q=round2(num(h.qty)*packInRef);
+      }
+    }
+    if(q==null||!(q>0))return;
+    var avgOther=others.reduce(function(a,o){return a+num(o.refPrice);},0)/others.length;
+    comparable++;
+    saving=round2(saving+round2((avgOther-num(h.refPrice))*q));
+    if(others.some(function(o){return isOldPrice(o,h.date);}))oldCount++;
+  });
+  return {month:m,totalRecords:records.length,comparable:comparable,
+    saving:comparable?round2(saving):null,oldPriceComparisons:oldCount,
+    coverage:comparable+' de '+records.length};
+}
+/* Alternativa mais econômica reconhecida nos preços registrados:
+   o mesmo produto mais barato em outro mercado, ou um produto
+   parecido (nome bem semelhante) com preço por referência menor na
+   mesma unidade. É sugestão para a pessoa decidir — o app nunca
+   troca sozinho. Sem equivalente reconhecido, devolve null. */
+function cheaperAlternativeForItem(it,refISO){
+  var mine=lastRefPriceRecord(it.name);
+  if(!mine)return null;
+  var myQty=qtyInRefFor(it.qty,it.unit,mine);
+  if(myQty==null)return null;
+  var best=null;
+  knownMarkets().forEach(function(market){
+    if(normText(market)===normText(mine.market||''))return;
+    var rec=lastRefPriceRecord(it.name,market);
+    if(!rec||(rec.refUnit||'un')!==(mine.refUnit||'un'))return;
+    if(num(rec.refPrice)>=num(mine.refPrice))return;
+    var q=qtyInRefFor(it.qty,it.unit,rec);
+    if(q==null)return;
+    var saving=round2((num(mine.refPrice)-num(rec.refPrice))*q);
+    if(saving>0&&(!best||saving>best.saving)){
+      best={kind:'mesmo-produto',name:it.name,market:market,refPrice:num(rec.refPrice),
+        refUnit:rec.refUnit||'un',date:rec.date||'',old:isOldPrice(rec,refISO),saving:saving};
+    }
+  });
+  var seen={};
+  (db.priceHistory||[]).forEach(function(h){
+    var key=normText(h.productName);
+    if(!key||key===normText(it.name)||seen[key])return;
+    seen[key]=true;
+    if(typeof nfceMatchScore==='function'&&nfceMatchScore(it.name,h.productName)<0.6)return;
+    var rec=lastRefPriceRecord(h.productName);
+    if(!rec||(rec.refUnit||'un')!==(mine.refUnit||'un'))return;
+    if(num(rec.refPrice)>=num(mine.refPrice))return;
+    var q=qtyInRefFor(it.qty,it.unit,rec);
+    if(q==null)return;
+    var saving=round2((num(mine.refPrice)-num(rec.refPrice))*q);
+    if(saving>0&&(!best||saving>best.saving)){
+      best={kind:'parecido',name:h.productName,market:rec.market||'',refPrice:num(rec.refPrice),
+        refUnit:rec.refUnit||'un',date:rec.date||'',old:isOldPrice(rec,refISO),saving:saving};
+    }
+  });
+  return best;
+}
+/* Lista orientada pelo orçamento: reaproveita o orçamento mensal
+   que já existe (Ajustes > Compras). O limite da lista é o que
+   resta do mês (orçamento menos o gasto efetivo já fechado).
+   Estimativa soma só item com preço conhecido e diz a cobertura;
+   item sem preço aparece nomeado e fora da conta. */
+function listBudgetSummary(listType,refISO){
+  var lt=LIST_TYPE_IDS.indexOf(listType)>=0?listType:'mercado';
+  function summarize(items){
+    var estimated=0,priced=0,noPrice=[];
+    var byPriority={};
+    PRIORITIES.forEach(function(pr){byPriority[pr.id]={count:0,estimated:0,priced:0,noPrice:[]};});
+    var rows=items.map(function(it){
+      var est=estimatedItemCost(it,refISO);
+      var pr=validPriority(it.priority);
+      byPriority[pr].count++;
+      if(est){
+        estimated=round2(estimated+est.cost);priced++;
+        byPriority[pr].estimated=round2(byPriority[pr].estimated+est.cost);
+        byPriority[pr].priced++;
+      }else{
+        noPrice.push(it.name);
+        byPriority[pr].noPrice.push(it.name);
+      }
+      return {item:it,estimate:est,priority:pr};
+    });
+    return {estimated:estimated,priced:priced,totalItems:items.length,
+      noPrice:noPrice,byPriority:byPriority,rows:rows};
+  }
+  var tabItems=listItems(lt).filter(function(it){return it.state!=='nao-tinha';});
+  var allItems=(db.lists||[]).filter(function(it){return it.state!=='nao-tinha';});
+  var tab=summarize(tabItems);
+  var all=summarize(allItems);
+  var s=monthSummary(month);
+  var budget=num(db.settings.monthlyBudget);
+  var remaining=budget>0?round2(budget-s.spent):null;
+  var overBy=(budget>0)?round2(all.estimated-remaining):null;
+  var review=tab.rows.filter(function(r){return r.priority==='opcional';})
+    .sort(function(a,b){return (b.estimate?b.estimate.cost:0)-(a.estimate?a.estimate.cost:0);});
+  if(!review.length){
+    review=tab.rows.filter(function(r){return r.priority==='necessario';})
+      .sort(function(a,b){return (b.estimate?b.estimate.cost:0)-(a.estimate?a.estimate.cost:0);});
+  }
+  var alternatives=[];
+  tabItems.forEach(function(it){
+    var alt=cheaperAlternativeForItem(it,refISO);
+    if(alt)alternatives.push({item:it,alternative:alt});
+  });
+  return {listType:lt,budget:budget,spent:s.spent,remaining:remaining,
+    estimated:tab.estimated,priced:tab.priced,totalItems:tab.totalItems,
+    noPrice:tab.noPrice,byPriority:tab.byPriority,rows:tab.rows,
+    estimatedAll:all.estimated,pricedAll:all.priced,totalItemsAll:all.totalItems,
+    noPriceAll:all.noPrice,
+    over:budget>0&&overBy>0,overBy:budget>0?Math.max(0,overBy):null,
+    reviewCandidates:review,alternatives:alternatives};
+}
+function saveListBudget(){
+  var inp=$('listBudgetInput');
+  var value=inp?num(inp.value):0;
+  if(value<0)value=0;
+  db.settings.monthlyBudget=value;
+  if(saveData()){
+    render();
+    showToast(value>0
+      ?'Orçamento mensal de '+fmtBRL(value)+' salvo — é o mesmo de Ajustes > Compras.'
+      :'Orçamento mensal apagado.');
+  }
+}
+/* Consumo e desperdício do mês, das movimentações registradas.
+   Consumo = baixas de uso/acabou/receita. Desperdício = descartado
+   (com o motivo da etapa 2). Valor do desperdício só quando há
+   preço conhecido; sem preço, mostra a quantidade e diz que falta
+   preço. Item parado: tem estoque, mas nenhuma movimentação há
+   mais de 60 dias (só quando as datas permitem afirmar). */
+function productTypeFor(name){
+  var p=productByName(name);
+  if(p&&p.listType)return p.listType;
+  var cat=(db.preList||[]).filter(function(x){return normText(x.name)===normText(name);})[0];
+  if(cat)return cat.listType;
+  var hist=lastPriceFor(name);
+  if(hist&&hist.listType)return hist.listType;
+  return '';
+}
+function consumptionSummary(monthStr,refISO){
+  var m=monthStr||month;
+  var ref=refISO||todayISO();
+  var byProduct={},byType={},byCategory={},byReason={};
+  var consumedCount=0,wasteCount=0,wasteValue=0,wasteNoPrice=0,wasteOldPrice=0;
+  function entryFor(name){
+    var key=normText(name);
+    if(!byProduct[key]){
+      var p=productByName(name);
+      byProduct[key]={name:name,listType:productTypeFor(name),
+        category:(p&&p.category)?String(p.category):'',
+        consumedQty:0,consumedUnit:refUnitFor(name),consumedCount:0,
+        wasteQty:0,wasteUnit:refUnitFor(name),wasteCount:0,
+        wasteValue:0,wastePriced:0,wasteNoPrice:0,lastDate:''};
+    }
+    return byProduct[key];
+  }
+  function addQty(entry,fieldQty,fieldUnit,qty,unit){
+    if(unitKind(unit)===unitKind(entry[fieldUnit])){
+      entry[fieldQty]=round2(entry[fieldQty]+fromBase(toBase(num(qty),unit),entry[fieldUnit]));
+    }else if(entry[fieldQty]===0){
+      entry[fieldUnit]=unit;entry[fieldQty]=round2(num(qty));
+    }
+  }
+  (db.movements||[]).forEach(function(mv){
+    if(mv.reverts)return;
+    if(String(mv.date||'').slice(0,7)!==m)return;
+    var isConsumed=['uso','acabou','receita'].indexOf(mv.reason)>=0;
+    var isWaste=mv.reason==='descartado';
+    if(!isConsumed&&!isWaste)return;
+    var e=entryFor(mv.productName);
+    if(String(mv.date||'')>e.lastDate)e.lastDate=String(mv.date||'');
+    var type=e.listType||'sem-tipo';
+    if(!byType[type])byType[type]={listType:type,consumedCount:0,wasteCount:0,wasteValue:0,wasteNoPrice:0};
+    var cat=e.category||'Sem categoria';
+    if(!byCategory[cat])byCategory[cat]={category:cat,consumedCount:0,wasteCount:0,wasteValue:0,wasteNoPrice:0};
+    if(isConsumed){
+      consumedCount++;e.consumedCount++;
+      addQty(e,'consumedQty','consumedUnit',mv.qty,mv.unit||'un');
+      byType[type].consumedCount++;byCategory[cat].consumedCount++;
+    }else{
+      wasteCount++;e.wasteCount++;
+      addQty(e,'wasteQty','wasteUnit',mv.qty,mv.unit||'un');
+      byType[type].wasteCount++;byCategory[cat].wasteCount++;
+      var rk=validWasteReason(mv.wasteReason)||'sem-motivo';
+      if(!byReason[rk])byReason[rk]={reason:rk,
+        label:rk==='sem-motivo'?'Sem motivo informado':wasteReasonLabel(rk),
+        count:0,value:0,noPrice:0};
+      byReason[rk].count++;
+      var est=estimatedCostFor(mv.productName,mv.qty,mv.unit||'un',ref);
+      if(est){
+        wasteValue=round2(wasteValue+est.cost);
+        e.wasteValue=round2(e.wasteValue+est.cost);e.wastePriced++;
+        byType[type].wasteValue=round2(byType[type].wasteValue+est.cost);
+        byCategory[cat].wasteValue=round2(byCategory[cat].wasteValue+est.cost);
+        byReason[rk].value=round2(byReason[rk].value+est.cost);
+        if(est.old)wasteOldPrice++;
+      }else{
+        wasteNoPrice++;e.wasteNoPrice++;
+        byType[type].wasteNoPrice++;byCategory[cat].wasteNoPrice++;
+        byReason[rk].noPrice++;
+      }
+    }
+  });
+  /* Compras recorrentes: produto comprado em 2+ meses diferentes. */
+  var purchaseMonths={},purchaseCountMonth={};
+  (db.purchases||[]).forEach(function(pu){
+    var pm=String(pu.month||String(pu.date||'').slice(0,7));
+    (pu.items||[]).forEach(function(it){
+      var key=normText(it.name);
+      if(!key)return;
+      if(!purchaseMonths[key])purchaseMonths[key]={name:it.name,months:{}};
+      if(pm)purchaseMonths[key].months[pm]=true;
+      if(pm===m)purchaseCountMonth[key]=(purchaseCountMonth[key]||0)+1;
+    });
+  });
+  var recurring=Object.keys(purchaseMonths).map(function(k){
+    var months=Object.keys(purchaseMonths[k].months).length;
+    return {name:purchaseMonths[k].name,months:months,
+      thisMonth:purchaseCountMonth[k]||0};
+  }).filter(function(x){return x.months>=2;})
+    .sort(function(a,b){return b.months-a.months||(a.name<b.name?-1:1);});
+  /* Itens parados: estoque parado há mais de 60 dias sem movimentação. */
+  var lastMovement={};
+  (db.movements||[]).forEach(function(mv){
+    if(mv.reverts)return;
+    var key=normText(mv.productName);
+    if(!lastMovement[key]||String(mv.date||'')>lastMovement[key])lastMovement[key]=String(mv.date||'');
+  });
+  var stopped=[];
+  stockProducts().forEach(function(name){
+    var last=lastMovement[normText(name)]||'';
+    var lots=stockLotsFor(name);
+    var earliestLot=lots.length?String(lots[0].date||''):'';
+    var since=last||earliestLot;
+    if(!since)return;
+    var days=daysUntil(ref,since);
+    if(days!=null&&days>60){
+      var total=stockTotal(name);
+      stopped.push({name:name,qty:total.qty,unit:total.unit,
+        lastMovement:last,daysStopped:days});
+    }
+  });
+  stopped.sort(function(a,b){return b.daysStopped-a.daysStopped;});
+  var products=Object.keys(byProduct).map(function(k){return byProduct[k];})
+    .sort(function(a,b){
+      return (b.wasteValue-a.wasteValue)||(b.consumedCount-a.consumedCount)
+        ||(a.name<b.name?-1:1);
+    });
+  return {month:m,consumedCount:consumedCount,wasteCount:wasteCount,
+    wasteValue:wasteCount&&wasteNoPrice<wasteCount?wasteValue:(wasteCount?null:0),
+    wastePriced:wasteCount-wasteNoPrice,wasteNoPrice:wasteNoPrice,
+    wasteOldPrice:wasteOldPrice,
+    byProduct:products,
+    byType:Object.keys(byType).map(function(k){return byType[k];}),
+    byCategory:Object.keys(byCategory).map(function(k){return byCategory[k];})
+      .sort(function(a,b){return b.wasteValue-a.wasteValue||b.consumedCount-a.consumedCount;}),
+    byReason:Object.keys(byReason).map(function(k){return byReason[k];})
+      .sort(function(a,b){return b.count-a.count;}),
+    recurring:recurring,stopped:stopped,
+    spent:monthSummary(m).spent};
+}
+/* Custo estimado da receita pelos preços registrados, com cobertura:
+   quantos ingredientes têm preço. Sem preço de tudo, o custo é
+   parcial e a tela diz isso. Nada de valor nutricional inventado. */
+function recipeCost(recipe,servings,refISO){
+  var base=num(recipe.servings)>0?num(recipe.servings):1;
+  var target=num(servings)>0?num(servings):base;
+  var ings=scaledIngredients(recipe,target);
+  var total=0,priced=0,noPrice=[],oldCount=0;
+  var details=ings.map(function(ing){
+    var est=estimatedCostFor(ing.name,ing.qty,ing.unit,refISO);
+    if(est){
+      total=round2(total+est.cost);priced++;
+      if(est.old)oldCount++;
+    }else noPrice.push(ing.name);
+    return {name:ing.name,qty:ing.qty,unit:ing.unit,estimate:est};
+  });
+  return {total:priced?total:null,perServing:priced?round2(total/target):null,
+    servings:target,priced:priced,totalIngredients:ings.length,
+    noPrice:noPrice,complete:ings.length>0&&priced===ings.length,
+    partial:priced>0&&priced<ings.length,oldPriceCount:oldCount,details:details};
+}
+function recipeCostText(recipe,servings,refISO){
+  var c=recipeCost(recipe,servings,refISO);
+  if(!c.priced){
+    return 'Custo estimado: sem preço conhecido dos ingredientes — registre preços nas compras para estimar.';
+  }
+  var txt='Custo estimado: '+fmtBRL(c.total)+' ('+fmtBRL(c.perServing)+' por porção)'
+    +' · '+c.priced+' de '+c.totalIngredients+' ingredientes com preço';
+  if(c.partial)txt+=' · custo parcial, sem preço de: '+c.noPrice.join(', ');
+  if(c.oldPriceCount)txt+=' · '+c.oldPriceCount+' preço(s) antigo(s) na conta';
+  return txt+'.';
+}
+/* Custo estimado do cardápio da semana (porções base de cada receita). */
+function menuCost(refISO){
+  var plan=menuPlan();
+  var total=0,pricedDays=0,plannedDays=0,pricedIng=0,totalIng=0,noPrice={};
+  var days=plan.map(function(slot){
+    if(!slot.recipe)return {day:slot.day,label:slot.label,recipe:null,cost:null};
+    plannedDays++;
+    var c=recipeCost(slot.recipe,slot.recipe.servings,refISO);
+    pricedIng+=c.priced;totalIng+=c.totalIngredients;
+    c.noPrice.forEach(function(n){noPrice[n]=true;});
+    if(c.total!=null){total=round2(total+c.total);pricedDays++;}
+    return {day:slot.day,label:slot.label,recipe:slot.recipe,cost:c};
+  });
+  return {total:pricedDays?total:null,plannedDays:plannedDays,pricedDays:pricedDays,
+    pricedIngredients:pricedIng,totalIngredients:totalIng,
+    noPrice:Object.keys(noPrice),days:days,
+    partial:pricedIng>0&&pricedIng<totalIng};
 }
 /* Gráfico de evolução do preço por referência (barras, sem biblioteca).
    Devolve '' quando não há preço por referência para desenhar. */
@@ -1793,6 +2339,9 @@ function normalizeListItem(it){
   it.checkedAt=(it.state==='pego'&&num(it.checkedAt)>0)?num(it.checkedAt):null;
   it.corridor=String(it.corridor||'');
   it.qtyPerPerson=num(it.qtyPerPerson)>=0?num(it.qtyPerPerson):0;
+  /* Evolução etapa 3: classificação essencial/necessário/opcional.
+     Item antigo ganha o padrão seguro "necessário". */
+  it.priority=validPriority(it.priority);
   return it;
 }
 function addListItem(data){
@@ -1820,9 +2369,12 @@ function addListItem(data){
     price:num(data.price)>=0?num(data.price):0,
     state:'pendente',checkedAt:null,
     corridor:data.corridor||(p&&p.corridor?p.corridor:''),
-    qtyPerPerson:num(data.qtyPerPerson)>0?num(data.qtyPerPerson):(p&&p.qtyPerPerson?num(p.qtyPerPerson):0)
+    qtyPerPerson:num(data.qtyPerPerson)>0?num(data.qtyPerPerson):(p&&p.qtyPerPerson?num(p.qtyPerPerson):0),
+    /* Evolução etapa 3: a classificação guardada no produto volta
+       sozinha na próxima lista; item novo nasce "necessário". */
+    priority:PRIORITIES.some(function(x){return x.id===data.priority;})?data.priority:validPriority(p&&p.priority)
   };
-  upsertProduct({name:name,unit:it.unit,category:it.category,corridor:it.corridor,subgroup:subgroup||undefined,ceiling:data.ceiling,qtyPerPerson:it.qtyPerPerson||undefined});
+  upsertProduct({name:name,unit:it.unit,category:it.category,corridor:it.corridor,subgroup:subgroup||undefined,ceiling:data.ceiling,qtyPerPerson:it.qtyPerPerson||undefined,priority:PRIORITIES.some(function(x){return x.id===data.priority;})?data.priority:undefined});
   db.lists.push(it);
   if(!saveData()){db.lists.pop();return {ok:false,error:'Não consegui salvar o item.'};}
   var warnings=[];
@@ -1848,6 +2400,13 @@ function updateListItem(id,patch){
   if(patch.corridor!==undefined)it.corridor=String(patch.corridor);
   if(patch.qtyPerPerson!==undefined)it.qtyPerPerson=num(patch.qtyPerPerson)>=0?num(patch.qtyPerPerson):0;
   if(patch.state!==undefined&&['pendente','pego','nao-tinha'].indexOf(patch.state)>=0)setListItemState(it,patch.state);
+  if(patch.priority!==undefined&&PRIORITIES.some(function(x){return x.id===patch.priority;})){
+    it.priority=patch.priority;
+    /* A classificação é do produto: vale para os itens de mesmo nome
+       em qualquer lista e volta nas próximas listas. */
+    db.lists.forEach(function(x){if(normText(x.name)===normText(it.name))x.priority=patch.priority;});
+    upsertProduct({name:it.name,unit:it.unit,priority:patch.priority});
+  }
   if(patch.part!==undefined&&(patch.part==='mes'||patch.part==='resto'))it.part=patch.part;
   if(patch.listType!==undefined&&LIST_TYPE_IDS.indexOf(patch.listType)>=0)it.listType=patch.listType;
   if(patch.subgroup!==undefined)it.subgroup=validSubgroup(it.listType,patch.subgroup);
@@ -1861,6 +2420,32 @@ function updateListItem(id,patch){
     if(w.risePct>0)warnings.push('Subiu '+String(w.risePct).replace('.',',')+'% desde a última compra.');
   }
   return {ok:true,item:it,warnings:warnings};
+}
+/* Evolução etapa 3: classificar um item (essencial/necessário/
+   opcional). Aceita o id do item da lista ou o nome do produto.
+   Guarda no produto (volta nas próximas listas e vai no backup) e
+   espelha nos itens de mesmo nome já nas listas. */
+function setItemPriority(idOrName,priority){
+  if(!PRIORITIES.some(function(x){return x.id===priority;}))return {ok:false,error:'Classificação inválida.'};
+  var it=findListItem(idOrName);
+  var name=it?it.name:String(idOrName||'').trim();
+  if(!name)return {ok:false,error:'Item não encontrado.'};
+  var prod=upsertProduct({name:name,unit:it?it.unit:undefined,priority:priority});
+  var touched=0;
+  db.lists.forEach(function(x){
+    if(normText(x.name)===normText(name)){x.priority=priority;x.updatedAt=new Date().toISOString();touched++;}
+  });
+  (db.preList||[]).forEach(function(x){
+    if(normText(x.name)===normText(name))x.priority=priority;
+  });
+  if(!saveData())return {ok:false,error:'Não consegui salvar a classificação.'};
+  return {ok:true,name:name,priority:priority,product:prod,items:touched};
+}
+function setItemPriorityUi(id,value){
+  var r=setItemPriority(id,value);
+  render();
+  if(r.ok)showToast(r.name+': '+priorityLabel(r.priority).toLowerCase()+' — fica guardado para as próximas listas.');
+  else showToast(r.error||'Não consegui classificar o item.');
 }
 /* v1.0.9 — item marcado (pego) vai para o FINAL da lista: toda troca
    de estado passa por aqui para manter o carimbo checkedAt coerente.
@@ -3781,7 +4366,12 @@ function addMissingToList(recipe,servings){
       if(normText(db.lists[i].name)===normText(m.name)){existing=db.lists[i];break;}
     }
     if(existing){
-      existing.qty=round2(num(existing.qty)+m.need);
+      /* Sem duplicar linha: soma no item que já está na lista,
+         convertendo a unidade quando é da mesma família (kg/g, L/ml). */
+      var needInExisting=unitKind(existing.unit)===unitKind(m.unit)
+        ?fromBase(toBase(m.need,m.unit),existing.unit):m.need;
+      existing.qty=round2(num(existing.qty)+needInExisting);
+      existing.updatedAt=new Date().toISOString();
       updated++;
     }else{
       var r=addListItem({name:m.name,qty:m.need,unit:m.unit,listType:'mercado',part:'mes'});
@@ -3836,9 +4426,13 @@ function menuMissing(){
   menuPlan().forEach(function(slot){
     if(!slot.recipe)return;
     scaledIngredients(slot.recipe).forEach(function(ing){
-      var key=normText(ing.name)+'|'+ing.unit;
+      /* Mesmo ingrediente em kg numa receita e g noutra soma junto
+         (convertido), para o estoque ser descontado uma só vez. */
+      var key=normText(ing.name)+'|'+unitKind(ing.unit);
       if(!needs[key])needs[key]={name:ing.name,qty:0,unit:ing.unit};
-      needs[key].qty=round2(needs[key].qty+num(ing.qty));
+      var qtyInUnit=unitKind(ing.unit)===unitKind(needs[key].unit)
+        ?fromBase(toBase(num(ing.qty),ing.unit),needs[key].unit):num(ing.qty);
+      needs[key].qty=round2(needs[key].qty+qtyInUnit);
     });
   });
   var out=[];
@@ -3858,7 +4452,13 @@ function addMenuMissingToList(){
     for(var i=0;i<db.lists.length;i++){
       if(normText(db.lists[i].name)===normText(m.name)){existing=db.lists[i];break;}
     }
-    if(existing){existing.qty=round2(num(existing.qty)+m.qty);updated++;}
+    if(existing){
+      var qtyInExisting=unitKind(existing.unit)===unitKind(m.unit)
+        ?fromBase(toBase(m.qty,m.unit),existing.unit):m.qty;
+      existing.qty=round2(num(existing.qty)+qtyInExisting);
+      existing.updatedAt=new Date().toISOString();
+      updated++;
+    }
     else{var r=addListItem({name:m.name,qty:m.qty,unit:m.unit,listType:'mercado',part:'mes'});if(r.ok)added++;}
   });
   saveData();
@@ -3990,9 +4590,10 @@ function recipeCardHtml(r,av){
     urg=du<0?' · usa item vencido há '+Math.abs(du)+' dia(s)':du===0?' · usa item que vence hoje':du===1?' · usa item que vence amanhã':' · usa item que vence em '+du+' dias';
   }
   var missTxt=av.missing.length?'<small>Falta: '+av.missing.map(function(m){return esc(m.name)+' ('+fmtQty(m.need,m.unit)+')';}).join(', ')+'</small>':'';
+  var costTxt='<small>'+esc(recipeCostText(r))+'</small>';
   return '<div class="list-row"><span class="lic">🍲</span>'
     +'<span class="lname">'+esc(r.name)+' '+recipeBadgesHtml(r)
-    +'<small>Tem '+av.have+' de '+av.total+' ingredientes'+esc(urg)+'</small>'+missTxt+'</span>'
+    +'<small>Tem '+av.have+' de '+av.total+' ingredientes'+esc(urg)+'</small>'+missTxt+costTxt+'</span>'
     +'<span class="badge'+statusCls+'">'+esc(recipeStatusLabel(av))+'</span>'
     +(av.missing.length
       ?'<button type="button" class="rowbtn primary" onclick="addMissingToListUi(\''+idEnc+'\')">Falta → lista</button>'
@@ -4017,13 +4618,21 @@ function menuHtml(){
     var st='';
     if(slot.recipe){
       var av=recipeAvailability(slot.recipe);
-      st=' <span class="badge'+(av.status==='fazer'?' ok':(av.status==='quase'?'':' danger'))+'">'+esc(recipeStatusLabel(av))+'</span>';
+      var dc=recipeCost(slot.recipe,slot.recipe.servings);
+      st=' <span class="badge'+(av.status==='fazer'?' ok':(av.status==='quase'?'':' danger'))+'">'+esc(recipeStatusLabel(av))+'</span>'
+        +(dc.total!=null?'<small class="sub" style="flex-basis:100%">custo estimado: '+fmtBRL(dc.total)+' ('+fmtBRL(dc.perServing)+' por porção · '+dc.priced+' de '+dc.totalIngredients+' ingredientes com preço'+(dc.partial?' · parcial':'')+')</small>':'<small class="sub" style="flex-basis:100%">custo estimado: sem preço conhecido dos ingredientes</small>');
     }
     return '<div class="list-row"><span class="lname" style="flex:0 0 130px">'+esc(slot.label)+'</span>'
       +'<select style="flex:1;min-width:160px;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px" onchange="setMenuDayUi(\''+slot.day+'\',this.value)">'+opts+'</select>'+st+'</div>';
   }).join('');
-  return '<section class="panel"><h3>🗓️ Cardápio da semana</h3><p class="sub">Um prato por dia. O app gera a lista só com o que falta para a semana.</p>'
-    +rows
+  var mc=menuCost();
+  var menuCostTxt=mc.plannedDays
+    ?(mc.total!=null
+      ?'<p class="sub">Custo estimado do cardápio da semana: <b>'+fmtBRL(mc.total)+'</b> ('+mc.pricedIngredients+' de '+mc.totalIngredients+' ingredientes com preço'+(mc.partial?' · custo parcial, sem preço de: '+mc.noPrice.map(esc).join(', '):'')+'). É estimativa pelos preços registrados, não gasto efetivo.</p>'
+      :'<p class="sub">Custo estimado do cardápio: sem preço conhecido dos ingredientes ainda — registre preços nas compras para estimar.</p>')
+    :'';
+  return '<section class="panel"><h3>🗓️ Cardápio da semana</h3><p class="sub">Um prato por dia. O app gera a lista só com o que falta para a semana, sem duplicar item que já está nela.</p>'
+    +rows+menuCostTxt
     +'<p class="sub">'+(missing.length?('Falta para a semana: '+missing.map(function(m){return esc(m.name)+' ('+fmtQty(m.qty,m.unit)+')';}).join(', ')+'.'):'Tudo que o cardápio pede já está no estoque.')+'</p>'
     +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="addMenuMissingUi()">Gerar lista do que falta</button></div></section>';
 }
@@ -4050,12 +4659,15 @@ function renderRecipeDetail(r){
     +'<span class="sub">(base: '+r.servings+' porção(ões) — as quantidades recalculam sozinhas)</span></div>';
   if(r.prepTime>0)html+='<p class="sub">⏱ Tempo de preparo: '+r.prepTime+' min.</p>';
   if(r.calories>0)html+='<p class="sub">🔥 '+String(r.calories).replace('.',',')+' kcal por porção.</p>';
+  html+='<p class="sub">💰 '+esc(recipeCostText(r,servings))+' Estimativa pelos últimos preços registrados.</p>';
   html+='<h4 style="margin:16px 0 8px">Ingredientes ('+av.have+' de '+av.total+' em casa)</h4>';
   html+=av.ingredients.map(function(ing){
     var hv=stockHaveFor(ing.name,ing.unit);
     var ok=hv>=num(ing.qty)-1e-9;
+    var ingEst=estimatedCostFor(ing.name,ing.qty,ing.unit);
     return '<div class="list-row"><span class="lic">'+itemIconHtml(ing.name)+'</span>'
-      +'<span class="lname">'+esc(ing.name)+'<small>'+(ok?'Em casa: '+fmtQty(hv,ing.unit):'Falta '+fmtQty(round2(num(ing.qty)-hv),ing.unit)+' (tem '+fmtQty(hv,ing.unit)+')')+'</small></span>'
+      +'<span class="lname">'+esc(ing.name)+'<small>'+(ok?'Em casa: '+fmtQty(hv,ing.unit):'Falta '+fmtQty(round2(num(ing.qty)-hv),ing.unit)+' (tem '+fmtQty(hv,ing.unit)+')')
+      +' · '+(ingEst?fmtBRL(ingEst.cost)+' ('+esc(estimatedCostText(ingEst))+')':'sem preço conhecido')+'</small></span>'
       +'<span><b>'+fmtQty(ing.qty,ing.unit)+'</b></span>'
       +'<span class="badge'+(ok?' ok':' danger')+'">'+(ok?'✓ Tem':'Falta')+'</span></div>';
   }).join('');
@@ -4119,19 +4731,32 @@ function unitOptions(sel){
 function paymentOptions(sel){
   return PAYMENT_METHODS.map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+m.label+'</option>';}).join('');
 }
-function listRowHtml(it){
+function listRowHtml(it,opts){
+  opts=(opts&&typeof opts==='object')?opts:{};
   var warn=checkPriceWarnings(it.name,it.price);
   var swap=healthySwap(it.name);
   var sug=qtySuggestion(it);
   var checked=it.state==='pego';
   var nf=it.state==='nao-tinha';
-  var cls='list-row'+(checked?' checked':'')+(nf?' notfound':'');
+  var priority=validPriority(it.priority);
+  var highlight=!!opts.highlightOptional&&priority==='opcional'&&!checked&&!nf;
+  var cls='list-row'+(checked?' checked':'')+(nf?' notfound':'')+(highlight?' optional-review':'');
   var meta=[];
   if(it.listType==='limpeza')meta.push(esc(limpezaSubgroupLabel(validSubgroup('limpeza',it.subgroup))));
   if(it.category)meta.push(esc(it.category));
   if(it.corridor)meta.push('Corredor '+esc(it.corridor));
   if(sug>0)meta.push('Sugestão: '+String(sug).replace('.',',')+' '+(it.unit||'un')+' para '+num(db.settings.peopleInHouse||1)+' em casa');
   var ppu=pricePerUnitText(it);
+  /* Evolução etapa 3: sem preço previsto, a linha mostra a estimativa
+     pelo último preço registrado — ou "sem preço conhecido". */
+  var estLine='';
+  if(num(it.price)<=0&&!nf){
+    var est=estimatedItemCost(it);
+    estLine=est
+      ?'<small>estimativa: '+fmtBRL(est.cost)+' ('+esc(estimatedCostText(est))+')</small>'
+      :'<small>sem preço conhecido</small>';
+  }
+  if(highlight)estLine+='<small style="color:var(--red);font-weight:700">opcional — revisar para caber no orçamento</small>';
   var warnHtml='';
   if(num(it.price)>0&&warn.ceilingExceeded)warnHtml+='<span class="warnline">⚠ Acima do teto de '+fmtBRL(warn.ceiling)+'.</span>';
   if(num(it.price)>0&&warn.risePct>0)warnHtml+='<span class="warnline">⚠ Subiu '+String(warn.risePct).replace('.',',')+'% desde a última compra.</span>';
@@ -4140,11 +4765,14 @@ function listRowHtml(it){
   return '<div class="'+cls+'" data-item-id="'+it.id+'"'+clickAttr+'>'
     +'<input class="check" type="checkbox" '+(checked?'checked':'')+' aria-label="Marcar '+esc(it.name)+'" onchange="toggleListItem(\''+it.id+'\');render();">'
     +'<span class="lic">'+itemIconHtml(it.name)+'</span>'
-    +'<span class="lname">'+esc(it.name)+(meta.length?'<small>'+meta.join(' • ')+'</small>':'')+'</span>'
+    +'<span class="lname">'+esc(it.name)+(meta.length?'<small>'+meta.join(' • ')+'</small>':'')+estLine+'</span>'
     +'<input class="mini" type="number" min="0" step="any" value="'+it.qty+'" aria-label="Quantidade de '+esc(it.name)+'" onchange="updateListItem(\''+it.id+'\',{qty:this.value});render();">'
     +'<select class="mini unit" aria-label="Unidade de '+esc(it.name)+'" onchange="updateListItem(\''+it.id+'\',{unit:this.value});render();">'+unitOptions(it.unit)+'</select>'
     +'<input class="mini price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="R$" value="'+(num(it.price)>0?it.price:'')+'" aria-label="Preço de '+esc(it.name)+'" onchange="priceChanged(\''+it.id+'\',this.value);">'
     +(ppu?'<span class="ppu">'+ppu+'</span>':'')
+    +'<select class="mini priority" aria-label="Classificação de '+esc(it.name)+'" onchange="setItemPriorityUi(\''+it.id+'\',this.value)">'
+    +PRIORITIES.map(function(pr){return '<option value="'+pr.id+'"'+(pr.id===priority?' selected':'')+'>'+pr.label+'</option>';}).join('')
+    +'</select>'
     +(it.listType==='limpeza'
       ?'<select class="mini subgroup" aria-label="Subdivisão de '+esc(it.name)+'" onchange="updateListItem(\''+it.id+'\',{subgroup:this.value});render();">'
         +LIMPEZA_SUBGROUPS.map(function(g){return '<option value="'+g.id+'"'+(validSubgroup('limpeza',it.subgroup)===g.id?' selected':'')+'>'+g.label+'</option>';}).join('')
@@ -4162,7 +4790,7 @@ function priceChanged(id,value){
   render();
   if(r&&r.ok)(r.warnings||[]).forEach(function(w){showToast(w);});
 }
-function listSectionHtml(listType,part,title){
+function listSectionHtml(listType,part,title,opts){
   var items=listItems(listType,part);
   var html='<section class="list-sec"><h3>'+esc(title)+'</h3>';
   if(listType==='limpeza'){
@@ -4172,12 +4800,12 @@ function listSectionHtml(listType,part,title){
     LIMPEZA_SUBGROUPS.forEach(function(g){
       var group=items.filter(function(it){return validSubgroup('limpeza',it.subgroup)===g.id;});
       html+='<h4 class="subgroup-title">'+g.icon+' '+g.label+'</h4>';
-      html+=group.length?group.map(listRowHtml).join(''):'<p class="sub">Nenhum item aqui ainda.</p>';
+      html+=group.length?group.map(function(it){return listRowHtml(it,opts);}).join(''):'<p class="sub">Nenhum item aqui ainda.</p>';
     });
   }else if(!items.length){
     html+='<p class="sub">Nenhum item aqui ainda.</p>';
   }else{
-    html+=items.map(listRowHtml).join('');
+    html+=items.map(function(it){return listRowHtml(it,opts);}).join('');
   }
   html+='</section>';
   return html;
@@ -4228,6 +4856,7 @@ function addPreListItem(data){
     qty:num(data.qty)>0?num(data.qty):1,
     unit:UNITS.indexOf(data.unit)>=0?data.unit:'un',
     listType:lt,subgroup:validSubgroup(lt,data.subgroup),
+    priority:validPriority(data.priority),
     updatedAt:new Date().toISOString()
   };
   if(!Array.isArray(db.preList))db.preList=[];
@@ -4245,6 +4874,7 @@ function updatePreListItem(id,patch){
   if(patch.listType!==undefined&&LIST_TYPE_IDS.indexOf(patch.listType)>=0)it.listType=patch.listType;
   if(patch.subgroup!==undefined)it.subgroup=validSubgroup(it.listType,patch.subgroup);
   else it.subgroup=validSubgroup(it.listType,it.subgroup);
+  if(patch.priority!==undefined)it.priority=validPriority(patch.priority);
   it.updatedAt=new Date().toISOString();
   if(!saveData())return {ok:false,error:'Não consegui salvar a alteração na pré-lista.'};
   return {ok:true,item:it};
@@ -4266,7 +4896,7 @@ function addPreListToMonth(ids){
     var cat=findPreListItem(id);
     if(!cat)return;
     if(preListAlreadyInList(cat)){skipped.push(cat);return;}
-    var r=addListItem({name:cat.name,qty:cat.qty,unit:cat.unit,listType:cat.listType,subgroup:cat.subgroup,part:'mes'});
+    var r=addListItem({name:cat.name,qty:cat.qty,unit:cat.unit,listType:cat.listType,subgroup:cat.subgroup,part:'mes',priority:(cat.priority&&cat.priority!=='necessario')?cat.priority:undefined});
     if(r.ok)added.push(r.item);
     else skipped.push(cat);
   });
@@ -4413,6 +5043,70 @@ function addPreListSelectedUi(){
   return r;
 }
 
+/* Evolução etapa 3: painel da lista orientada pelo orçamento.
+   Reaproveita o orçamento mensal de Ajustes > Compras (mesmo campo,
+   sem conceito duplicado): o limite da lista é o que resta do mês.
+   Gasto efetivo e estimativa aparecem separados e nomeados. */
+function listBudgetHtml(listType){
+  var sum=listBudgetSummary(listType);
+  var lt=LIST_TYPES[listType];
+  var html='<section class="panel" id="listBudgetPanel"><h3>💰 Orçamento e estimativa da lista</h3>';
+  html+='<p>Estimativa da lista de '+lt.label+': <b>'+fmtBRL(sum.estimated)+'</b>'
+    +' <span class="sub">('+sum.priced+' de '+sum.totalItems+' itens com preço'
+    +(sum.noPrice.length?' · sem preço, fora da conta: '+sum.noPrice.map(esc).join(', '):'')
+    +')</span></p>';
+  if(sum.totalItemsAll!==sum.totalItems){
+    html+='<p class="sub">Estimativa de todas as listas juntas: '+fmtBRL(sum.estimatedAll)
+      +' ('+sum.pricedAll+' de '+sum.totalItemsAll+' itens com preço).</p>';
+  }
+  html+='<p class="sub">Por classificação nesta lista: '
+    +PRIORITIES.map(function(pr){
+      var b=sum.byPriority[pr.id];
+      return pr.label.toLowerCase()+' '+fmtBRL(b.estimated)+' ('+b.priced+' de '+b.count+' com preço)';
+    }).join(' · ')+'.</p>';
+  if(sum.budget>0){
+    html+='<p class="sub">Orçamento mensal: '+fmtBRL(sum.budget)
+      +' · gasto efetivo do mês (compras fechadas): '+fmtBRL(sum.spent)
+      +' · ainda resta: <b>'+fmtBRL(sum.remaining)+'</b>.</p>';
+    if(sum.over){
+      html+='<p style="color:var(--red);font-weight:700">⚠ A estimativa das listas passa do que resta do orçamento em '+fmtBRL(sum.overBy)+'.</p>'
+        +'<p class="sub">Revise os itens destacados abaixo (opcionais primeiro): tire, diminua a quantidade ou troque pela alternativa mais barata quando houver. O total recalcula na hora a cada ajuste.</p>';
+      if(sum.reviewCandidates.length){
+        html+='<h4 style="margin:12px 0 8px">Para revisar nesta lista</h4>'
+          +sum.reviewCandidates.slice(0,8).map(function(r){
+            return '<div class="hist-row"><span class="lic">'+itemIconHtml(r.item.name)+'</span><span class="lname">'+esc(r.item.name)
+              +' <span class="badge">'+priorityLabel(r.priority).toLowerCase()+'</span>'
+              +'<small>'+fmtQty(r.item.qty,r.item.unit)+' · '
+              +(r.estimate?fmtBRL(r.estimate.cost)+' ('+esc(estimatedCostText(r.estimate))+')':'sem preço conhecido')
+              +'</small></span>'
+              +'<button type="button" class="rowbtn remove-btn" onclick="removeListItem(\''+r.item.id+'\');render();">Remover</button></div>';
+          }).join('');
+      }
+    }else{
+      html+='<p class="sub">Dentro do orçamento: a estimativa das listas ('+fmtBRL(sum.estimatedAll)+') cabe no que resta do mês ('+fmtBRL(sum.remaining)+')'
+        +(sum.noPriceAll.length?', lembrando que '+sum.noPriceAll.length+' item(ns) sem preço ficou(aram) fora da conta':'')+'.</p>';
+    }
+  }else{
+    html+='<p class="sub">Você ainda não definiu o orçamento mensal. Informe aqui (é o mesmo orçamento de Ajustes &gt; Compras) para o app avisar quando a lista passar do limite.</p>';
+  }
+  if(sum.alternatives.length){
+    html+='<h4 style="margin:12px 0 8px">💡 Alternativas mais baratas registradas</h4>'
+      +sum.alternatives.map(function(x){
+        var a=x.alternative;
+        var what=a.kind==='mesmo-produto'
+          ?'o mesmo item está '+fmtBRL(a.refPrice)+'/'+a.refUnit+(a.market?' em '+esc(a.market):'')
+          :'parecido registrado: '+esc(a.name)+' a '+fmtBRL(a.refPrice)+'/'+a.refUnit+(a.market?' em '+esc(a.market):'');
+        return '<p class="sub">• <b>'+esc(x.item.name)+'</b>: '+what
+          +' (registrado em '+esc(fmtDateBR(a.date))+(a.old?' · preço antigo':'')+')'
+          +' — economia estimada de '+fmtBRL(a.saving)+' nesta quantidade. Sugestão: você decide, o app não troca sozinho.</p>';
+      }).join('');
+  }
+  html+='<div class="formgrid" style="margin-top:12px"><div class="field"><label>Orçamento mensal de compras (R$)</label>'
+    +'<input id="listBudgetInput" type="number" min="0" step="0.01" inputmode="decimal" value="'+(sum.budget>0?sum.budget:'')+'" placeholder="0,00"></div></div>'
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn secondary" onclick="saveListBudget()">Salvar orçamento mensal</button></div>';
+  html+='</section>';
+  return html;
+}
 function addItemFromForm(){
   var name=$('newItemName'),qty=$('newItemQty'),unit=$('newItemUnit'),cat=$('newItemCat'),
       price=$('newItemPrice'),corr=$('newItemCorr'),qpp=$('newItemQpp'),ceil=$('newItemCeil'),
@@ -4672,6 +5366,7 @@ function renderLista(){
   /* v1.6.0: formulário recolhido atrás do botão "➕ Adicionar item";
      aberto, primeiro o essencial (Item com 🎤 Falar ao lado,
      Quantidade, Unidade, Preço) e o resto em "Mais detalhes". */
+  if(items.length)html+=listBudgetHtml(listTab);
   html+='<details class="panel addform collapse" id="addItemPanel"'+(addFormOpen?' open':'')+'>'
     +'<summary onclick="addFormOpen=!addFormOpen">➕ Adicionar item — '+lt.label+'</summary>'
     +'<div class="collapse-body"><div class="formgrid">'
@@ -4704,15 +5399,17 @@ function renderLista(){
     html+=emptyPanel('🛒','Nada por aqui ainda — cadastre sua primeira lista','Aqui ficam as listas de Mercado, Feira, Farmácia, Açougue, Frios e Limpeza: a lista do mês no topo e o resto deste mês embaixo. Toque em Pré-lista para montar a lista só marcando os itens.');
     return html;
   }
-  html+=listSectionHtml(listTab,'mes','Lista do mês');
-  html+=listSectionHtml(listTab,'resto','O resto deste mês');
+  var budgetSum=listBudgetSummary(listTab);
+  var rowOpts={highlightOptional:budgetSum.over};
+  html+=listSectionHtml(listTab,'mes','Lista do mês',rowOpts);
+  html+=listSectionHtml(listTab,'resto','O resto deste mês',rowOpts);
   var checkedTotal=listTotal(listTab,null,true);
   var prevTotal=listTotal(listTab,null,false);
   var checkedCount=listItems(listTab).filter(function(it){return it.state==='pego';}).length;
   /* v1.6.0: Fechar compra fixo embaixo (sticky), sempre visível ao
      rolar, junto dos marcados — em fluxo, então no fim da rolagem
      ele fica depois do último item, sem cobrir nada. */
-  html+='<div class="sticky-checkout"><div class="sticky-totals"><div class="sub">Total previsto: '+fmtBRL(prevTotal)+'</div><div><b>Marcados ('+checkedCount+'): '+fmtBRL(checkedTotal)+'</b></div></div>'
+  html+='<div class="sticky-checkout"><div class="sticky-totals"><div class="sub">Total previsto: '+fmtBRL(prevTotal)+' · Estimativa da lista: '+fmtBRL(budgetSum.estimated)+' ('+budgetSum.priced+' de '+budgetSum.totalItems+' com preço)</div><div><b>Marcados ('+checkedCount+'): '+fmtBRL(checkedTotal)+'</b></div></div>'
     +'<button type="button" class="btn" onclick="openCheckout()">✅ Fechar compra</button></div>';
   return html;
 }
@@ -4813,14 +5510,147 @@ function cheapestMarketHtml(){
   if(!knownMarkets().length){html+='<p class="sub">Nenhum mercado registrado ainda — informe o mercado ao fechar a próxima compra para comparar os preços.</p></section>';return html;}
   var est=cheapestMarketForList(cheapestListType);
   if(!est.length){html+='<p class="sub">Nenhum mercado tem preço registrado para os itens desta lista ainda.</p></section>';return html;}
-  html+='<p class="sub">Estimativa com os últimos preços que você registrou em cada mercado (sempre por quilo, litro ou unidade). Itens sem preço naquele mercado não entram na conta.</p>';
-  var fulls=est.filter(function(x){return x.full;});
+  html+='<p class="sub">Estimativa com os últimos preços que você registrou em cada mercado (sempre por quilo, litro ou unidade). A cobertura diz quantos itens da lista têm preço em cada mercado; item sem preço naquele mercado aparece como “sem preço” e fica fora da conta. Preço registrado há mais de '+PRICE_OLD_DAYS+' dias ganha o selo “preço antigo” — ele entra na conta, mas não é preço atual.</p>';
+  var hasFull=est.some(function(x){return x.full;});
   est.forEach(function(e,i){
-    var isCheapest=fulls.length?fulls[0]===e:(i===0);
-    var tag=isCheapest?(e.full?'Mais barato':'Mais barato (parcial)'):'';
-    html+='<div class="hist-row"><span class="lic">🏪</span><span class="lname">'+esc(e.market)+(tag?' <span class="badge">'+tag+'</span>':'')+'<small>'+e.priced+' de '+e.totalItems+' itens com preço'+(e.missing.length?' · sem preço: '+e.missing.map(esc).join(', '):'')+'</small></span><span><b>'+fmtBRL(e.total)+'</b></span></div>';
+    var tag='';
+    if(e.full&&i===0)tag='Mais barato';
+    else if(!hasFull&&i===0)tag='Maior cobertura (parcial)';
+    else if(!e.full)tag='Parcial';
+    var dateTxt=e.oldestDate
+      ?'preços de '+fmtDateBR(e.oldestDate)+(e.newestDate&&e.newestDate!==e.oldestDate?' a '+fmtDateBR(e.newestDate):'')
+      :'';
+    html+='<div class="hist-row"><span class="lic">🏪</span><span class="lname">'+esc(e.market)
+      +(tag?' <span class="badge'+(tag==='Mais barato'?' ok':'')+'">'+tag+'</span>':'')
+      +(e.oldCount?' <span class="badge">'+e.oldCount+' preço(s) antigo(s)</span>':'')
+      +'<small>cobertura: '+e.priced+' de '+e.totalItems+' itens com preço'
+      +(dateTxt?' · '+esc(dateTxt):'')
+      +(e.missing.length?' · sem preço: '+e.missing.map(esc).join(', '):'')
+      +'</small></span><span><b>'+fmtBRL(e.total)+'</b>'+(e.full?'':'<small class="sub" style="display:block">só os itens com preço</small>')+'</span></div>';
+    html+='<details class="more-details"><summary>Preços usados em '+esc(e.market)+'</summary><div class="more-details-body">'
+      +e.details.map(function(d){
+        return '<div class="hist-row"><span class="lic">'+itemIconHtml(d.name)+'</span><span class="lname">'+esc(d.name)
+          +(d.old?' <span class="badge">preço antigo</span>':'')
+          +'<small>'+fmtBRL(d.refPrice)+'/'+d.refUnit+' · registrado em '+esc(fmtDateBR(d.date))+'</small></span><span><b>'+fmtBRL(d.cost)+'</b></span></div>';
+      }).join('')
+      +(e.missing.length?'<p class="sub">Sem preço neste mercado (fora da conta): '+e.missing.map(esc).join(', ')+'.</p>':'')
+      +'</div></details>';
   });
+  /* Economia potencial da lista (estimativa, base visível). */
+  var sav=marketSavingsForList(cheapestListType);
+  html+='<h4 style="margin:16px 0 8px">💸 Economia potencial desta lista</h4>';
+  if(sav.saving==null){
+    html+='<p class="sub">Ainda não dá para estimar: nenhum item desta lista tem preço registrado em pelo menos 2 mercados para comparar'
+      +(sav.noPrice.length?' (sem preço: '+sav.noPrice.map(esc).join(', ')+')':'')
+      +(sav.singlePrice.length?' (preço num mercado só: '+sav.singlePrice.map(esc).join(', ')+')':'')
+      +'. Registre preços do mesmo item em mercados diferentes e a estimativa aparece aqui.</p>';
+  }else{
+    var where=sav.mode==='mercado-unico'
+      ?'comprando tudo em <b>'+esc(sav.market)+'</b>'
+      :'comprando cada item onde está mais barato (pode ser mais de um mercado — nenhum mercado tem preço da lista toda)';
+    html+='<p>Economia potencial estimada: <b>'+fmtBRL(sav.saving)+'</b> '+where+', em vez de pagar o '+esc(sav.reference)+'.</p>'
+      +'<p class="sub">É estimativa, não gasto efetivo. Base: '+sav.comparable+' de '+sav.totalItems+' itens comparáveis (preço em pelo menos 2 mercados) — referência '+fmtBRL(sav.referenceTotal)+' × melhor preço '+fmtBRL(sav.bestTotal)+'.'
+      +(sav.noPrice.length?' Sem preço, fora da conta: '+sav.noPrice.map(esc).join(', ')+'.':'')
+      +(sav.singlePrice.length?' Preço num mercado só, fora da conta: '+sav.singlePrice.map(esc).join(', ')+'.':'')
+      +(sav.oldPriceItems?' Atenção: '+sav.oldPriceItems+' item(ns) do melhor preço usa(m) preço antigo (mais de '+PRICE_OLD_DAYS+' dias).':'')
+      +'</p>';
+  }
+  /* Economia acumulada do mês (só com base comparável). */
+  var acc=accumulatedSavings(month);
+  html+='<h4 style="margin:16px 0 8px">📈 Economia acumulada — '+esc(monthLabel(month))+'</h4>';
+  if(acc.saving==null){
+    html+='<p class="sub">Sem base para estimar neste mês: '
+      +(acc.totalRecords
+        ?'nenhum dos '+acc.totalRecords+' item(ns) comprado(s) com preço por referência tinha preço registrado em outro mercado para comparar.'
+        :'nenhuma compra com preço por referência e mercado informado neste mês.')
+      +' Quando houver preço do mesmo item em outro mercado, a estimativa aparece aqui — sem inventar número.</p>';
+  }else if(acc.saving>=0){
+    html+='<p>Economia acumulada estimada no mês: <b>'+fmtBRL(acc.saving)+'</b> em relação à média dos outros mercados.</p>'
+      +'<p class="sub">É estimativa pelo que você registrou, não dinheiro de volta. Base: '+acc.comparable+' de '+acc.totalRecords+' itens comprados tinham preço em outro mercado para comparar.'
+      +(acc.oldPriceComparisons?' '+acc.oldPriceComparisons+' comparação(ões) usou(aram) preço antigo do outro mercado.':'')+'</p>';
+  }else{
+    html+='<p>Neste mês você pagou, na estimativa, <b>'+fmtBRL(Math.abs(acc.saving))+' a mais</b> que a média dos outros mercados nos itens comparáveis.</p>'
+      +'<p class="sub">É estimativa pelo que você registrou. Base: '+acc.comparable+' de '+acc.totalRecords+' itens comprados tinham preço em outro mercado para comparar.'
+      +(acc.oldPriceComparisons?' '+acc.oldPriceComparisons+' comparação(ões) usou(aram) preço antigo do outro mercado.':'')+'</p>';
+  }
   html+='</section>';
+  return html;
+}
+/* Consumo e desperdício do mês (evolução etapa 3): painel recolhido
+   em Preços, para não poluir o Início. Gasto efetivo, estimativa e
+   desperdício registrado aparecem separados e nomeados. */
+var consumptionSummaryOpen=false;
+function consumptionSummaryHtml(){
+  var sum=consumptionSummary(month);
+  var html='<details class="panel collapse" id="consumptionPanel"'+(consumptionSummaryOpen?' open':'')+'>'
+    +'<summary onclick="consumptionSummaryOpen=!consumptionSummaryOpen">🍽️ Consumo e desperdício — '+esc(monthLabel(month))+'</summary>'
+    +'<div class="collapse-body">';
+  html+='<p class="sub">Do que você registrou nas baixas do estoque. Gasto efetivo do mês (compras fechadas): <b>'+fmtBRL(sum.spent)+'</b>. Consumo e desperdício abaixo são registros seus — o valor do desperdício é estimativa pelo último preço registrado.</p>';
+  if(!sum.consumedCount&&!sum.wasteCount){
+    html+='<p class="sub">Nenhuma baixa de uso nem descarte registrado neste mês ainda. Use “Usei”, “Acabou” e “Joguei fora” no Estoque e o resumo aparece aqui.</p>';
+  }else{
+    html+='<div class="hist-row"><span class="lic">🍽️</span><span class="lname">Consumo registrado<small>'+sum.consumedCount+' baixa(s) de uso, acabou ou receita</small></span></div>';
+    if(sum.wasteCount){
+      var wasteTxt=sum.wasteValue==null
+        ?'sem preço conhecido para estimar o valor — registre preços nas compras'
+        :fmtBRL(sum.wasteValue)+(sum.wasteNoPrice?' (parcial: '+sum.wastePriced+' de '+sum.wasteCount+' perdas com preço)':'');
+      html+='<div class="hist-row"><span class="lic">🗑️</span><span class="lname">Desperdício registrado<small>'
+        +sum.wasteCount+' perda(s) · valor estimado: '+esc(wasteTxt)
+        +(sum.wasteOldPrice?' · '+sum.wasteOldPrice+' com preço antigo':'')
+        +'</small></span>'+(sum.wasteValue!=null?'<span><b>'+fmtBRL(sum.wasteValue)+'</b></span>':'')+'</div>';
+      if(sum.byReason.length){
+        html+='<p class="sub">Motivos do desperdício: '+sum.byReason.map(function(r){
+          return esc(r.label)+' ('+r.count+(r.value?' · '+fmtBRL(r.value):'')+(r.noPrice?' · '+r.noPrice+' sem preço':'')+')';
+        }).join(' · ')+'.</p>';
+      }
+    }else{
+      html+='<p class="sub">Nenhum desperdício registrado neste mês. 🎉</p>';
+    }
+    if(sum.byType.length){
+      html+='<h4 style="margin:14px 0 8px">Por tipo de compra</h4>'
+        +sum.byType.map(function(t){
+          var label=t.listType==='sem-tipo'?'Sem tipo informado':(LIST_TYPES[t.listType]?LIST_TYPES[t.listType].icon+' '+LIST_TYPES[t.listType].label:t.listType);
+          return '<div class="hist-row"><span class="lname">'+esc(label)
+            +'<small>consumo: '+t.consumedCount+' baixa(s) · desperdício: '+t.wasteCount+' perda(s)'
+            +(t.wasteCount?(t.wasteValue?' · '+fmtBRL(t.wasteValue)+' estimado':' · sem preço para estimar')+(t.wasteNoPrice&&t.wasteValue?' ('+t.wasteNoPrice+' sem preço)':''):'')
+            +'</small></span></div>';
+        }).join('');
+    }
+    if(sum.byCategory.length>1||(sum.byCategory.length&&sum.byCategory[0].category!=='Sem categoria')){
+      html+='<p class="sub">Por categoria: '+sum.byCategory.map(function(c){
+        return esc(c.category)+' (consumo '+c.consumedCount+' · desperdício '+c.wasteCount+(c.wasteValue?' · '+fmtBRL(c.wasteValue):'')+')';
+      }).join(' · ')+'.</p>';
+    }
+    if(sum.byProduct.length){
+      html+='<h4 style="margin:14px 0 8px">Por produto</h4>'
+        +sum.byProduct.slice(0,15).map(function(pr){
+          var parts=[];
+          if(pr.consumedCount)parts.push('consumiu '+fmtQty(pr.consumedQty,pr.consumedUnit)+' ('+pr.consumedCount+' baixa(s))');
+          if(pr.wasteCount)parts.push('jogou fora '+fmtQty(pr.wasteQty,pr.wasteUnit)+' ('+pr.wasteCount+' perda(s)'
+            +(pr.wastePriced?' · '+fmtBRL(pr.wasteValue)+' estimado':' · sem preço conhecido')
+            +(pr.wasteNoPrice&&pr.wastePriced?' · '+pr.wasteNoPrice+' sem preço':'')+')');
+          return '<div class="hist-row"><span class="lic">'+itemIconHtml(pr.name)+'</span><span class="lname">'+esc(pr.name)
+            +'<small>'+esc(parts.join(' · '))+'</small></span></div>';
+        }).join('')
+        +(sum.byProduct.length>15?'<p class="sub">E mais '+(sum.byProduct.length-15)+' produto(s) com movimento no mês.</p>':'');
+    }
+  }
+  if(sum.recurring.length){
+    html+='<h4 style="margin:14px 0 8px">🔁 Compras recorrentes</h4><p class="sub">'
+      +sum.recurring.slice(0,10).map(function(r){
+        return esc(r.name)+' (comprado em '+r.months+' meses'+(r.thisMonth?' · '+r.thisMonth+'x neste mês':'')+')';
+      }).join(' · ')+'.</p>';
+  }
+  if(sum.stopped.length){
+    html+='<h4 style="margin:14px 0 8px">⏸️ Parado no estoque</h4>'
+      +sum.stopped.slice(0,10).map(function(st){
+        return '<div class="hist-row"><span class="lic">'+itemIconHtml(st.name)+'</span><span class="lname">'+esc(st.name)
+          +'<small>'+fmtQty(st.qty,st.unit)+' em casa · sem movimentação há '+st.daysStopped+' dias'
+          +(st.lastMovement?' (última em '+fmtDateBR(st.lastMovement)+')':'')+'</small></span></div>';
+      }).join('')
+      +'<p class="sub">Parado é só um sinal pelos registros — confira a validade antes de usar.</p>';
+  }
+  html+='</div></details>';
   return html;
 }
 function spendingHtml(){
@@ -4860,6 +5690,7 @@ function priceProductsHtml(){
     if(st.risePct>0)badges.push('<span class="badge danger">Subiu '+String(st.risePct).replace('.',',')+'%</span>');
     if(st.ceilingExceeded)badges.push('<span class="badge danger">Acima do teto</span>');
     if(st.noRef)badges.push('<span class="badge">Sem conteúdo — fora da comparação</span>');
+    if(st.last&&isOldPrice(st.last))badges.push('<span class="badge">preço antigo</span>');
     var refTxt=st.refCount>0
       ?'Último: '+fmtBRL(st.lastRef.refPrice)+'/'+st.lastRef.refUnit+' · Médio: '+fmtBRL(st.avg)+'/'+st.refUnit+' · Menor: '+fmtBRL(st.min)+' · Maior: '+fmtBRL(st.max)
       :'Último preço da embalagem: '+fmtBRL(st.last?st.last.price:0)+' (sem conteúdo da embalagem)';
@@ -4914,6 +5745,9 @@ function renderPriceDetail(name){
       ?'<section class="panel" style="border-color:var(--red)"><h3 style="color:var(--red)">⚠ Acima do teto</h3><p>Preço teto: '+fmtBRL(st.ceiling)+' · Último preço da embalagem: '+fmtBRL(st.last.price)+'.</p></section>'
       :'<section class="panel"><h3>🎯 Preço teto</h3><p>Preço teto: '+fmtBRL(st.ceiling)+' · Último preço da embalagem: '+fmtBRL(st.last.price)+' — dentro do teto.</p></section>';
   }
+  if(st.last&&isOldPrice(st.last)){
+    html+='<section class="panel"><h3>🕰️ Último preço antigo</h3><p>O último preço registrado é de '+esc(fmtDateBR(st.last.date))+' (há mais de '+PRICE_OLD_DAYS+' dias) — trate como referência antiga, não como preço atual.</p></section>';
+  }
   var chart=priceChartHtml(name);
   if(chart)html+='<section class="panel"><h3>📈 Evolução do preço</h3>'+chart+'</section>';
   if(st.noRef)html+='<section class="panel"><h3>ℹ️ Sem conteúdo da embalagem</h3><p>As compras deste produto não informaram o conteúdo da embalagem, então ele fica fora da comparação por quilo/litro/unidade. Informe o conteúdo ao fechar a próxima compra para comparar.</p></section>';
@@ -4923,7 +5757,7 @@ function renderPriceDetail(name){
     var pos=refsAsc.indexOf(h);
     var rise=0;
     if(pos>0&&num(refsAsc[pos-1].refPrice)>0&&num(h.refPrice)>num(refsAsc[pos-1].refPrice)*1.10)rise=round2((num(h.refPrice)/num(refsAsc[pos-1].refPrice)-1)*100);
-    var badge=rise>0?' <span class="badge danger">Subiu '+String(rise).replace('.',',')+'%</span>':'';
+    var badge=(rise>0?' <span class="badge danger">Subiu '+String(rise).replace('.',',')+'%</span>':'')+oldPriceBadge(h);
     var refTxt=h.refPrice!=null?fmtBRL(h.refPrice)+'/'+h.refUnit:'Sem referência';
     var packTxt=h.packQty&&h.packUnit?('Embalagem '+String(h.packQty).replace('.',',')+' '+h.packUnit+' · '):'';
     return '<div class="hist-row"><span class="lic">'+itemIconHtml(h.productName)+'</span><span class="lname">'+esc(fmtDateBR(h.date))+' · '+esc(h.market||'Sem mercado')+' · '+(LIST_TYPES[h.listType]||{}).label+badge+'<small>'+String(h.qty).replace('.',',')+' '+(h.unit||'un')+' · Preço da embalagem '+fmtBRL(h.price)+' · '+esc(packTxt)+'Por referência: '+esc(refTxt)+'</small></span></div>';
@@ -4940,12 +5774,13 @@ function renderPrecos(){
      por produto, Gasto do mês e Últimas conferências; orçamento só
      como linha-resumo no fim (ele mora no Início). */
   html+=priceSearchHtml();
-  if(!hasPrices&&!hasPurchases){
+  if(!hasPrices&&!hasPurchases&&!(db.movements||[]).length){
     return html+emptyPanel('💰','Ainda não há preços registrados','Os preços das suas compras aparecem aqui: histórico por produto, preço médio, mercado mais barato e aviso quando algo subir mais de 10%.');
   }
   html+=cheapestMarketHtml();
   html+=priceProductsHtml();
   html+=spendingHtml();
+  html+=consumptionSummaryHtml();
   html+=recentCheckoutsHtml();
   html+=priceBudgetHtml();
   return html;
@@ -6589,6 +7424,11 @@ function mergeBackupData(data,opts){
     if(!target.brand&&incomingProd.brand){target.brand=incomingProd.brand;changed=true;}
     if(!target.packQty&&incomingProd.packQty){target.packQty=incomingProd.packQty;target.packUnit=incomingProd.packUnit;changed=true;}
     if(!target.listType&&incomingProd.listType){target.listType=incomingProd.listType;changed=true;}
+    /* Evolução etapa 3: classificação essencial/opcional do backup
+       não se perde na mescla quando aqui ainda está no padrão. */
+    if(validPriority(target.priority)==='necessario'&&validPriority(incomingProd.priority)!=='necessario'){
+      target.priority=validPriority(incomingProd.priority);changed=true;
+    }
     return changed;
   }
   (incoming.products||[]).forEach(function(rec){
@@ -8953,6 +9793,20 @@ window.__md={
   nfceApplyPlaceAllUi:nfceApplyPlaceAllUi,
   nfceExpiryEditedUi:nfceExpiryEditedUi,nfcePlaceChangedUi:nfcePlaceChangedUi,
   nfceItemFromParts:nfceItemFromParts,nextMonthReasonText:nextMonthReasonText,
+  /* Evolução etapa 3 — economia doméstica e planejamento */
+  PRIORITIES:PRIORITIES,PRICE_OLD_DAYS:PRICE_OLD_DAYS,
+  validPriority:validPriority,priorityLabel:priorityLabel,
+  setItemPriority:setItemPriority,setItemPriorityUi:setItemPriorityUi,
+  priceAgeDays:priceAgeDays,isOldPrice:isOldPrice,oldPriceBadge:oldPriceBadge,
+  qtyInRefFor:qtyInRefFor,lastRefPriceRecord:lastRefPriceRecord,
+  estimatedCostFor:estimatedCostFor,estimatedCostText:estimatedCostText,
+  estimatedItemCost:estimatedItemCost,
+  marketRankingForList:marketRankingForList,marketSavingsForList:marketSavingsForList,
+  accumulatedSavings:accumulatedSavings,cheaperAlternativeForItem:cheaperAlternativeForItem,
+  listBudgetSummary:listBudgetSummary,saveListBudget:saveListBudget,listBudgetHtml:listBudgetHtml,
+  productTypeFor:productTypeFor,consumptionSummary:consumptionSummary,
+  consumptionSummaryHtml:consumptionSummaryHtml,
+  recipeCost:recipeCost,recipeCostText:recipeCostText,menuCost:menuCost,
   initApp:initApp
 };
 
