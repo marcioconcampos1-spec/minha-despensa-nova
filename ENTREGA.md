@@ -1,3 +1,39 @@
+# Minha Despensa (novo) — Entrega v2.2.2 (deslizar as fileiras roláveis não troca mais de aba)
+
+Data: 17/12/2026. Correção do conflito relatado pelo Marcio no aparelho (v2.2.1): na tela Receitas, ao puxar os chips de refeição (Café, Almoço, Janta...) para o lado para rolar a fileira, ao soltar o app mudava para outra página/aba. Mesma chave `minhaDespensa_v1`, instala por cima da v2.2.1 sem perder dados; nenhum dado, cálculo ou função mudou — só o gesto. Testes automatizados (mock/fixture, **não** no aparelho real): **2.032 checks, 100% verde** (`npm test` exit 0, 28 suítes, incluindo a nova `test/test-v222.js` com 29 checks de gesto simulado).
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v31.apk`
+- **Tamanho:** 12.604.115 bytes (~12,0 MB) · **MD5:** `9fab58b732132f41bb445be7d2a9eed6` (conferido igual no Drive)
+- **Versão:** 2.2.2 · **versionCode:** 31 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v30; assinatura v2 conferida com androguard — não há `apksigner`/`aapt` neste ambiente), instala por cima da v2.2.1 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1-lHYz4Nt8_PbquSMJBUnIZt2zDHKsrX7/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50173146801 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v2.2.2`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 31, versionName 2.2.2, label "Minha Despensa"), mesma chave da v30, 6 plugins em `capacitor.plugins.json`, permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `5f3ad359c572db73fb9ba9160f1c38f6`, com a correção do gesto dentro), Client ID do projeto Google próprio presente 1× e igual ao da v30 (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (igual ao da v30), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## O que mudou
+
+- **Causa:** a navegação por deslize entre abas (`initSwipeNav`, `touchstart`/`touchend` no `#main`) só ignorava gestos começando em campos (`input,select,textarea`). Puxar uma fileira rolável gerava deslocamento horizontal maior que o limiar (70px) e, ao soltar, o mesmo gesto era lido como troca de aba.
+- **Correção:** no `touchstart`, antes de começar a acompanhar o gesto, o app verifica se o toque começou sobre uma fileira rolável horizontal (`startsOnHorizontalScroller`): as fileiras conhecidas `.meal-chips` (chips de refeição em Receitas) e `.subtabs` (sub-abas Todas/Dieta/Favoritas em Receitas, tipos de compra na Lista e em Preços > Mercado mais barato, filtros de local no Estoque) — ou qualquer outro contêiner com `overflow-x: auto/scroll` e conteúdo mais largo que a caixa. Se começou numa fileira, o gesto rola só a fileira e **nunca** troca de aba, mesmo soltando com impulso.
+- **Decisão documentada:** nas fileiras conhecidas o bloqueio vale **sempre**, mesmo se o conteúdo couber sem rolar — a faixa é dos chips/sub-abas e o comportamento fica previsível (pegar nos chips nunca muda de página). Num contêiner genérico desconhecido, o bloqueio só vale quando há rolagem horizontal de verdade; sem nada para rolar, o deslize continua trocando de aba.
+- **O resto continua igual:** deslize no resto da tela troca de aba como antes (limiar e proporção inalterados), toque simples nos chips/sub-abas seleciona normalmente, rolagem vertical da página não é afetada, gesto começando em campo continua ignorado (como já era) e gesto cancelado (`touchcancel`, ex.: ligação no meio) ou com dois dedos não troca de aba ao soltar. A fileira do menu de cima (`.sidebar`) fica fora do `#main` e nunca esteve no gesto de troca — conferido, sem conflito.
+- **Checks novos (gesto simulado no jsdom, 29):** arrastar chip/fileira/sub-aba em Receitas não troca (nos dois sentidos); o mesmo nas sub-abas da Lista, do Estoque e de Preços; deslizar fora das fileiras troca (Receitas→Preços e volta); deslize curto e gesto vertical não trocam; toque no chip Café seleciona o filtro; contêiner rolável genérico protegido e, sem rolagem, volta a trocar; campo e `touchcancel` não trocam; versão 2.2.2/v31 consistente.
+
+## Limites honestos (v2.2.2)
+
+- **Nada foi testado no aparelho real nesta entrega** — os 2.032 checks são automatizados (jsdom) e o gesto foi **simulado** com eventos de toque fabricados, não com o dedo na tela. A validação que falta é instalar por cima da v2.2.1 no celular e puxar os chips (checklist abaixo).
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da v2.2.1** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.2.2 (v31)".
+2. **Receitas:** puxar os chips de refeição (Café, Almoço, Janta...) para o lado e soltar, inclusive com impulso — tem que **ficar na tela Receitas**, só rolando a fileira. Tocar num chip continua filtrando.
+3. **Deslizar no resto da tela** (fora das fileiras) continua trocando de aba, como antes.
+4. **Lista, Estoque e Preços:** puxar as sub-abas (tipos de compra / filtros de local) para o lado e soltar — também tem que ficar na mesma tela.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.2.1 (topo de Receitas organizado + rodapé com a organização do Minhas Finanças)
 
 Data: 17/12/2026. Duas alterações pedidas pelo Marcio a partir de prints (tema Feira). Mesma chave `minhaDespensa_v1`, instala por cima da v2.2.0 sem perder dados; nenhum dado, cálculo ou função mudou — só apresentação. Testes automatizados (mock/fixture, **não** no aparelho real): **2.003 checks, 100% verde** (`npm test` exit 0, 27 suítes, incluindo a nova `test/test-v221.js` com 36 checks).
