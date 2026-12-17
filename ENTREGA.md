@@ -1,3 +1,50 @@
+# Minha Despensa (novo) — Entrega v1.4.1 (QR code da nota no Estoque: pós-compra)
+
+Data: 17/12/2026. Correção de enquadramento pedida por Marcio logo depois da v1.4.0: "A idéia não era essa é pra usar depois que realizar as compras ou seja pra alimentar o estoque" — e, perguntado se era só estoque ou estoque + fechar a compra junto, ele escolheu **"Alimentar o estoque e fechar a compra junto"**. Ou seja: a leitura do QR code da nota é função do momento pós-compra, ao chegar em casa, para guardar/alimentar o estoque — não é função de montar lista. O comportamento ao confirmar continua completo: itens no estoque (lotes) **e** compra fechada junto (orçamento, preços na aba Preços).
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v23.apk`
+- **Tamanho:** 25.878.290 bytes (~24,7 MB) · **MD5:** `879a1c72dfb3648b0060f4e7a94a9e43` (conferido igual no Drive)
+- **Versão:** 1.4.1 · **versionCode:** 23 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v22), instala por cima da v1.4.0 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1aiLONSZDuVB50365ar9ujjs8ahp9EcOc/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50038363991 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v1.4.1`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`)
+
+## O que mudou (só o lugar e o enquadramento)
+
+1. **Botão no Estoque, fora da Lista:** a tela Estoque ganhou no topo o painel **"🧾 Chegou do mercado?"** com o botão **"🧾 Ler QR code da nota"** e a explicação de que os itens entram no estoque e a compra fecha junto, sem digitar item por item. O botão foi **removido da tela Lista** (era justamente a correção dele: não é função da lista). Nenhum outro atalho foi criado — um lugar só, o Estoque. O painel de estoque vazio também aponta para a leitura do QR code.
+2. **Textos do fluxo no pós-compra:** título do modal "🧾 Guardar as compras pela nota"; intro "Chegou do mercado? Leia o QR code impresso no cupom da compra para guardar tudo em casa…"; conferência centrada em "Confira o que vai entrar no estoque" e no fecho "os itens marcados entram no estoque, a compra fecha junto (com a data da nota, entrando no orçamento do mês) e os preços vão para a aba Preços"; botão de confirmar "Guardar no estoque e fechar a compra". O casamento com itens da lista do mês continua existindo como bônus silencioso (baixa da lista se casar), sem ser exigência nem o centro da tela.
+3. **Depois de confirmar, cai na tela Estoque** (para ver o que foi guardado), com o aviso "Compras guardadas no estoque: R$ X · compra fechada e preços atualizados".
+4. **Nada mais mudou:** leitura por câmera/link/chave digitada, busca na página oficial da SEFAZ-PB com internet, conferência marcável com nome editável, tipo da compra, forma de pagamento (vales incluídos), proteção contra duplicidade pela chave, erros honestos sem salvar nada e privacidade (só o endereço oficial da nota) — tudo igual à v1.4.0. Logo, Client ID do projeto próprio, pré-lista de 169 itens, biblioteca de ícones e funcionalidades existentes intactos. Minhas Finanças e o Despensa antigo não foram tocados.
+5. **Versão:** 1.4.1 / versionCode 23 (`package.json`, `android/app/build.gradle`, rodapé "Versão 1.4.1 (v23)" e `APP_VERSION`).
+
+## Limites honestos (continuam os da v1.4.0)
+
+- **Precisa de internet para buscar a nota** (a página fica no site da SEFAZ). Sem internet, a importação não acontece — o resto do app segue offline.
+- **Formato da Paraíba primeiro.** Outro estado pode funcionar pelo link do QR code se a página seguir o layout DANFE comum; se for diferente, o app avisa e não importa. Pela chave digitada, só a PB é montada.
+- **A SEFAZ pode bloquear consulta automática ou pedir captcha** em alguns momentos; nesse caso o app explica e nada é salvo.
+- **Não foi testado com nota real nem no aparelho.** Testes com fixtures sintéticas e mocks; a validação final é o teste do Marcio com um cupom real.
+- **APK de ~24,7 MB** por causa do leitor nativo de QR code (ML Kit), como na v1.4.0.
+
+## Testes (v1.4.1)
+
+- **`npm test` passando 100% (exit 0):** Etapa 1: 114 · Etapa 2: 129 · Etapa 3: 124 · Etapa 4: 69 · Etapa 5: 71 · Etapa 6: 186 · Etapa 7 (Drive): 77 · Plugins: 31 · Ícone: 93 · v1.0.9: 88 · v1.1.0: 86 · v1.1.1: 42 · v1.2.0: 39 · v1.3.0: 49 · v1.3.1: 22 · v1.4.0: 79 · **v1.4.1: 26** — total **1.325 checks "ok", 0 falhas**. (Asserções antigas de versão atualizadas para 1.4.1/v23, preservando a intenção de cada teste; o teste de interface da v1.4.0 passou a esperar o botão no Estoque e a ausência dele na Lista.)
+- **Novo `test/test-v141.js` (26 checks):** painel "Chegou do mercado?" e botão presentes no Estoque, ausentes na Lista/Início/Ajustes; fluxo completo a partir do Estoque (intro e conferência enquadradas no pós-compra, título e botão de confirmar novos, confirmar guarda 3 lotes no estoque + fecha a compra + registra preços + cai na tela Estoque mostrando os itens); duplicidade pela chave e erro offline intactos, sem salvar nada; versão 1.4.1/v23 consistente (rodapé, `APP_VERSION`, `package.json`, `build.gradle`, artefato do workflow).
+- **Verificação dentro do APK v23:** `aapt2 dump badging` = pacote `com.marcioconcampos.minhadespensa2`, versionCode 23, versionName 1.4.1, label "Minha Despensa"; permissão `CAMERA` no manifesto; `apksigner verify` OK, mesma chave da v22 (SHA-256 `1a6e1a9d…aabe04`); `assets/capacitor.plugins.json` com os 6 plugins (ML Kit incluído); `assets/public/index.html` byte-idêntico ao `www/index.html` (md5 `81743b46d98710f3c47d6a18f80262aa`), com o painel do Estoque e o rodapé "Versão 1.4.1 (v23)"; Client ID do projeto próprio único no app (o do Minhas Finanças ausente); 102 ícones SVG e logo do cabeçalho presentes e inalterados.
+- **Commit:** `d063c0b` (release v1.4.1).
+
+## O que Marcio deve testar no celular (v1.4.1)
+
+- **⚠️ O teste real no celular segue pendente.** Tudo acima foi testado com mocks (jsdom), fixtures sintéticas e conferência dentro do APK; o comportamento no aparelho real ainda não foi confirmado.
+- **Instalar por cima da v1.4.0** e conferir que os dados continuam lá e o rodapé marca "Versão 1.4.1 (v23)".
+- **Chegar das compras:** abrir a aba **Estoque**, tocar em "🧾 Ler QR code da nota" no painel "Chegou do mercado?", ler o QR code de um cupom de verdade, conferir os itens na tela de conferência e confirmar em "Guardar no estoque e fechar a compra" — os itens têm que aparecer no estoque e a compra fechada no mês.
+- **Conferir que o botão sumiu da Lista** e que ler o mesmo cupom de novo avisa que a nota já foi importada, sem duplicar.
+- Se algo falhar, anotar a mensagem exata e a loja/estado do cupom — é com isso que o parser é ajustado.
+
+---
+
 # Minha Despensa (novo) — Entrega v1.4.0 (importar compra pelo QR code da nota fiscal)
 
 Data: 17/12/2026. Marcio aprovou o fluxo: usar o QR code da nota fiscal do mercado (NFC-e) para lançar os itens comprados no Minha Despensa. Botão novo **"🧾 Ler QR code da nota"** na tela Lista, junto à Pré-lista e ao Modo mercado. O app lê o QR code do cupom (ou aceita colar o link / digitar os 44 números da chave), busca os itens na página oficial da SEFAZ, mostra uma **tela de conferência** (marcar/desmarcar, nome editável, quantidade/unidade/preço, tipo da compra, forma de pagamento com vales, desconto) e só salva ao confirmar — reusando o mesmo fechamento de compra de sempre: compra fechada com a data da nota, entrada no estoque por lotes, preços na aba Preços e itens casados baixados da lista do mês. A mesma nota não entra duas vezes (a chave fica guardada e vai no backup).
