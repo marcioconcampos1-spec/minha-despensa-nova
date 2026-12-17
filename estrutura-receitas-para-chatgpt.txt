@@ -1,0 +1,113 @@
+ESTRUTURA DE RECEITAS DO MINHA DESPENSA (v2.2.0)
+Para pedir receitas ao ChatGPT já no padrão do app e alimentar o banco de receitas.
+Agora cada receita tem categoria de refeição (café, almoço, janta, lanche ou
+sobremesa) e pode vir mais elaborada: descrição curta, dificuldade, dicas e
+observação em cada ingrediente (ex.: "picado", "em cubos").
+
+COMO O APP GUARDA UMA RECEITA
+Cada receita tem estes campos:
+- name: nome da receita (obrigatório)
+- meal: categoria da refeição — um destes valores: "cafe", "almoco", "janta",
+  "lanche", "sobremesa". No app dá para filtrar as receitas por refeição.
+  (O app também aceita variações como "Café da manhã" ou "jantar" e arruma
+  sozinho, mas o padrão é usar os valores acima.)
+- description: descrição curta de apresentação (1 frase, até 240 letras).
+  Aparece no cartão da receita e na tela dela.
+- servings: porções que rende (as quantidades dos ingredientes são para esse número)
+- prepTime: tempo de preparo em minutos (0 = não mostra)
+- calories: kcal POR PORÇÃO (0 = não mostra)
+- difficulty: "facil", "media" ou "dificil" (aparece como selo na receita)
+- diet: true se for receita de dieta de emagrecimento (entra na aba Dieta)
+- noFry: true se for leve, sem fritura
+- freeze: true se der para congelar como marmita
+- favorite: sempre false (você favorita no app)
+- instructions: modo de preparo, passos numerados separados por \n
+- tips: dicas da receita (texto curto; aparece numa seção "Dicas" na receita)
+- ingredients: lista de ingredientes, cada um com name, qty (quantidade, pode
+  ser fração com ponto: 0.5), unit e, se quiser, note (observação curta, até
+  80 letras: "picado", "em cubos", "em temperatura ambiente")
+
+Todos os campos novos (meal, description, difficulty, tips e o note do
+ingrediente) são opcionais: receita antiga, sem eles, continua importando e
+funcionando igual — só fica sem categoria.
+
+UNIDADES ACEITAS (exatamente assim):
+un, kg, g, L, ml, pacote, pct, cx, lata, pote, maço, dúzia, porção, fatia, colher
+
+REGRA MAIS IMPORTANTE — NOME DO INGREDIENTE
+O app casa o ingrediente com o estoque pelo nome EXATO (ignora acento e maiúscula, mas não aceita plural nem sinônimo: "Tomates" não casa com "Tomate", "Ovo" não casa com "Ovos", "Peito de frango" não casa com "Frango").
+Por isso os ingredientes devem usar os nomes da pré-lista do app (lista completa no texto para o ChatGPT abaixo).
+O preparo do ingrediente vai no note, NUNCA no nome: name "Cebola" com note
+"picada" casa com o estoque; name "Cebola picada" não casa.
+Item comprado por unidade (garrafa, pote, pacote) usa a unidade de compra com fração se for pouco: um fio de azeite = 0.03 un. Se pedir em ml e o estoque estiver em un, o app acha que falta tudo.
+
+EXEMPLO DE RECEITA NO PADRÃO
+{
+  "name": "Frango grelhado com abobrinha e cenoura",
+  "meal": "almoco",
+  "description": "Frango dourado e suculento com legumes salteados na mesma frigideira: leve, rápido e com pouca louça.",
+  "servings": 2,
+  "prepTime": 30,
+  "calories": 320,
+  "difficulty": "facil",
+  "diet": true,
+  "noFry": true,
+  "freeze": true,
+  "favorite": false,
+  "instructions": "1. Tempere o peito de frango com o alho amassado, o limão e o sal. Deixe descansar 10 minutos fora da geladeira.\n2. Aqueça bem uma frigideira antiaderente com um fio de azeite e grelhe o frango 5 a 6 minutos de cada lado, sem mexer, até dourar e cozinhar por dentro.\n3. Retire o frango para um prato e, na mesma frigideira, salteie a abobrinha e a cenoura em cubos por 5 minutos, mexendo de vez em quando, até ficarem macias mas ainda firmes.\n4. Fatie o frango, volte para a frigideira com os legumes, misture por 1 minuto para pegar o sabor e sirva na hora.",
+  "tips": "Deixe o frango descansar 5 minutos antes de fatiar para não perder o suco. Se a frigideira não estiver bem quente, o frango solta água e cozinha em vez de dourar. Para marmita, guarde o frango e os legumes juntos e esquente com uma colher de água.",
+  "ingredients": [
+    { "name": "Peito de frango", "qty": 400, "unit": "g", "note": "em filés de espessura parecida" },
+    { "name": "Abobrinha", "qty": 300, "unit": "g", "note": "em cubos médios" },
+    { "name": "Cenoura", "qty": 200, "unit": "g", "note": "em cubos pequenos" },
+    { "name": "Alho", "qty": 2, "unit": "un", "note": "amassado" },
+    { "name": "Limão", "qty": 1, "unit": "un", "note": "só o suco" },
+    { "name": "Azeite", "qty": 0.03, "unit": "un", "note": "um fio, para untar a frigideira" },
+    { "name": "Sal", "qty": 5, "unit": "g" }
+  ]
+}
+
+------------------------------------------------------------
+TEXTO PRONTO PARA COLAR NO CHATGPT
+(Peça 10 receitas por vez e guarde cada resposta num arquivo .json)
+------------------------------------------------------------
+
+Você vai gerar receitas para o meu aplicativo Minha Despensa. Responda SOMENTE com JSON puro válido (sem markdown, sem comentários, sem texto antes ou depois): uma lista [ ... ] com 10 receitas por pedido, cada receita exatamente neste formato:
+
+{
+  "name": "Nome da receita",
+  "meal": "almoco",
+  "description": "Uma frase curta apresentando a receita",
+  "servings": 2,
+  "prepTime": 30,
+  "calories": 320,
+  "difficulty": "facil",
+  "diet": true,
+  "noFry": true,
+  "freeze": false,
+  "favorite": false,
+  "instructions": "1. Passo um...\n2. Passo dois...",
+  "tips": "Dicas curtas e úteis da receita",
+  "ingredients": [
+    { "name": "Peito de frango", "qty": 400, "unit": "g", "note": "em filés" }
+  ]
+}
+
+Regras obrigatórias:
+1. Não invente campos novos nem mude os nomes das chaves. Não inclua "id" nem "updatedAt".
+2. "meal" é a categoria da refeição, exatamente um destes valores: "cafe" (café da manhã), "almoco", "janta", "lanche" ou "sobremesa". Toda receita precisa ter a categoria certa para o momento do dia dela. Quando eu pedir variedade, misture as categorias no lote (ex.: 2 de café, 3 de almoço, 2 de janta, 1 de lanche e 2 de sobremesa); quando eu pedir uma categoria só, todas as receitas são dela.
+3. "description": uma frase curta e apetitosa apresentando a receita (até 240 letras), sem repetir o nome dela. "difficulty": exatamente "facil", "media" ou "dificil", com honestidade para quem cozinha em casa. "tips": 1 a 3 dicas curtas e práticas (ponto de cozimento, substituição, como guardar/esquentar), em texto corrido.
+4. "servings" = porções que a receita rende; as quantidades dos ingredientes são para esse número de porções. "prepTime" em minutos, contando o preparo todo. "calories" = kcal POR PORÇÃO (estimativa realista, arredondada; se não tiver base, use 0 em vez de inventar número preciso). "diet": true só para receita leve de emagrecimento. "noFry": true se não usa fritura. "freeze": true se dá para congelar como marmita. "favorite": sempre false.
+5. "instructions": texto puro com passos numerados separados por \n, elaborados o bastante para quem nunca fez: ordem certa, tempos, sinais de ponto ("até dourar", "até o garfo entrar fácil") e o que fazer enquanto espera. Sem HTML.
+6. Cada ingrediente tem "name", "qty" (número, ponto decimal, pode ser fração como 0.5), "unit" e, quando ajudar, "note" com o preparo ou observação curta (ex.: "picado", "em cubos", "em temperatura ambiente", "só o suco"). O preparo vai SEMPRE no "note", nunca no nome: name "Cebola" com note "picada", e não name "Cebola picada".
+7. Unidades permitidas, exatamente assim: un, kg, g, L, ml, pacote, pct, cx, lata, pote, maço, dúzia, porção, fatia, colher. Prefira g/kg para sólidos e ml/L para líquidos vendidos a granel. ATENÇÃO: itens comprados por unidade (garrafa, pote, pacote) devem usar a unidade de compra com fração se for pouco: Azeite, Óleo de soja, Vinagre, Leite, Molho de tomate, Extrato de tomate, Creme de leite, Leite condensado, Maionese, Ketchup, Mostarda, Requeijão, Margarina, Manteiga, Iogurte usam "un" (ex.: um fio de azeite = 0.03 un). Pão, Aveia, Café, Farinhas em pacote usam "pct" com fração se for pouco. Não use "colher", "fatia" nem "porção" para ingrediente principal.
+8. Nomes de ingredientes: use EXATAMENTE estes nomes quando o ingrediente for um deles (o app casa pelo nome exato, sem plural nem sinônimo — "Tomates" não casa com "Tomate", "Ovo" não casa com "Ovos"):
+Feira: Aipim, Alface, Alho, Banana, Batata-doce, Batata inglesa, Cenoura, Cebola, Cheiro-verde, Couve, Laranja, Limão, Mandarina, Mamão, Manga, Morango congelado, Pimentão, Tomate, Uva, Abacaxi, Abóbora, Abobrinha, Berinjela, Beterraba, Brócolis, Chuchu, Coentro, Couve-flor, Gengibre, Goiaba, Inhame, Kiwi, Maçã, Melancia, Melão, Morango, Pepino, Pera, Quiabo, Repolho, Salsa, Vagem.
+Açougue: Asinha de frango, Bisteca suína, Camarão, Costela bovina, Coxa e sobrecoxa de frango, Cupim, Linguiça calabresa, Linguiça toscana, Peixe, Peito de frango, Pernil suíno, Picanha, Ponta de agulha, Acém, Alcatra, Contrafilé, Costelinha suína, Fígado, Fraldinha, Frango inteiro, Lombo suíno, Maminha, Músculo, Patinho.
+Frios: Margarina, Queijo, Queijo ralado, Requeijão, Salsicha, Bacon, Iogurte, Manteiga, Mortadela, Mussarela, Presunto, Queijo coalho, Queijo minas, Salame.
+Mercado: Achocolatado, Açúcar, Água com gás, Azeite, Azeitona, Arroz, Aveia, Café, Carvão, Creme de leite, Ervilha, Extrato de tomate, Farinha de mandioca, Farinha de trigo, Feijão, Flocão de milho (cuscuz), Ketchup, Leite condensado, Macarrão para lasanha, Macarrão para sopa, Macarrão tradicional, Maionese, Milho verde, Mostarda, Óleo de soja, Ovos, Pão, Proteína de soja, Sal, Whey protein, Atum em lata, Biscoito, Canela, Chá, Chocolate, Coco ralado, Colorau, Cominho, Farinha de rosca, Fermento, Gelatina, Goiabada, Leite, Leite em pó, Lentilha, Mel, Milho de pipoca, Molho de tomate, Orégano, Pimenta-do-reino, Polvilho, Refrigerante, Sardinha em lata, Suco, Tapioca (goma), Vinagre.
+Se um ingrediente não estiver na lista, use um nome simples e genérico no singular (ex.: "Cebola roxa"), sabendo que ele só casa com o estoque se for comprado com esse mesmo nome.
+9. Receitas brasileiras, com ingredientes baratos e fáceis de achar no Nordeste, mas elaboradas: descrição, passos completos, dicas e observação nos ingredientes. Varie: frango, peixe, ovos, legumes, sopas, saladas e marmitas. Café da manhã e lanche devem ser práticos para o dia a dia; sobremesa pode ser simples, sem ingredientes caros. Quando eu pedir dieta, foque em emagrecimento: grelhado/assado/cozido, sem fritura, com calorias por porção estimadas com honestidade.
+10. Não repita receita que você já me mandou nesta conversa.
+
+Pedido de agora: [escreva aqui o que quer, ex.: 10 receitas variadas — 2 de café, 3 de almoço, 2 de janta, 1 de lanche e 2 de sobremesa, todas de dieta]

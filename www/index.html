@@ -277,6 +277,17 @@ details.more-details[open]>summary::after{content:"▴"}
 .recipe-import-row .lname{flex:1 1 180px;min-width:0;font-weight:700;overflow-wrap:anywhere}
 .recipe-import-row .lname small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
 .recipe-import-file{display:inline-flex;align-items:center;min-height:44px;cursor:pointer}
+/* v2.2.0 — categorias de refeição e receita elaborada.
+   Só variáveis dos 4 temas; chips com toque >=44px. */
+.meal-filter{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px}
+.mealchip{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;padding:9px 14px;font-weight:700;min-height:44px;font-size:13.5px}
+.mealchip.active{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent2)}
+.meal-filter-label{font-size:12px;color:var(--muted);font-weight:700;align-self:center}
+.recipe-desc{color:var(--text)!important;font-size:12.5px!important;margin-top:2px}
+.recipe-tips{margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.recipe-tips h4{margin:0 0 6px}
+.recipe-tips p{white-space:pre-line;margin:0;line-height:1.55}
+.ing-note{color:var(--muted);font-weight:400;font-size:12.5px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media(max-width:520px){.app{padding:14px 12px 24px}.brand h1{font-size:18px}.header-actions{flex-direction:column;align-items:stretch}.month{max-width:142px}.page-head{align-items:flex-start;flex-direction:column}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.sidebar{top:6px;padding:6px;gap:4px}.nav{font-size:11px;padding:8px 10px}}
 </style>
@@ -292,7 +303,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 2.1.0 (v28)</p>
+<p class="footer">Minha Despensa • Versão 2.2.0 (v29)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -307,7 +318,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 <div class="modal" id="useModal"><div class="dialog"><div class="dialog-head"><h3 id="useModalTitle">Usar</h3><button class="iconbtn" aria-label="Fechar" onclick="closeUseModal()">✕</button></div><div id="useModalBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeUseModal()">Cancelar</button><button type="button" class="btn" onclick="confirmUseModal()">Confirmar</button></div></div></div>
 
-<div class="modal" id="recipeModal"><div class="dialog"><div class="dialog-head"><h3 id="recipeModalTitle">Nova receita</h3><button class="iconbtn" aria-label="Fechar" onclick="closeRecipeModal()">✕</button></div><div class="formgrid"><div class="field full"><label>Nome da receita *</label><input id="recipeName" type="text" maxlength="80" placeholder="Ex.: frango assado com batata"></div><div class="field"><label>Porções base *</label><input id="recipeServings" type="number" min="1" step="1" value="4"></div><div class="field"><label>Tempo de preparo (min)</label><input id="recipePrepTime" type="number" min="0" step="1" placeholder="Ex.: 40"></div><div class="field"><label>Calorias por porção (kcal)</label><input id="recipeCalories" type="number" min="0" step="1" placeholder="Ex.: 350"></div><div class="field full"><label>Ingredientes * — um por linha, com quantidade</label><textarea id="recipeIngredients" class="quickadd" placeholder="1 kg frango&#10;500 g batata&#10;2 un tomate"></textarea></div><div class="field full"><label>Modo de preparo</label><textarea id="recipeInstructions" class="quickadd" placeholder="Como preparar, passo a passo..."></textarea></div></div><label class="checkline"><input type="checkbox" id="recipeDiet"><span>Dieta de emagrecimento — receita mais leve, aparece na aba Dieta</span></label><label class="checkline"><input type="checkbox" id="recipeNoFry"><span>Sem fritura (leve)</span></label><label class="checkline"><input type="checkbox" id="recipeFreeze"><span>Dá para congelar (marmita)</span></label><div class="actions"><button type="button" class="btn secondary" onclick="closeRecipeModal()">Cancelar</button><button type="button" class="btn" onclick="saveRecipeFromForm()">Salvar receita</button></div></div></div>
+<div class="modal" id="recipeModal"><div class="dialog"><div class="dialog-head"><h3 id="recipeModalTitle">Nova receita</h3><button class="iconbtn" aria-label="Fechar" onclick="closeRecipeModal()">✕</button></div><div class="formgrid"><div class="field full"><label>Nome da receita *</label><input id="recipeName" type="text" maxlength="80" placeholder="Ex.: frango assado com batata"></div><div class="field"><label>Porções base *</label><input id="recipeServings" type="number" min="1" step="1" value="4"></div><div class="field"><label>Tempo de preparo (min)</label><input id="recipePrepTime" type="number" min="0" step="1" placeholder="Ex.: 40"></div><div class="field"><label>Calorias por porção (kcal)</label><input id="recipeCalories" type="number" min="0" step="1" placeholder="Ex.: 350"></div><div class="field"><label>Refeição</label><select id="recipeMeal"><option value="">Sem categoria</option><option value="cafe">☕ Café</option><option value="almoco">🍽️ Almoço</option><option value="janta">🌙 Janta</option><option value="lanche">🥪 Lanche</option><option value="sobremesa">🍰 Sobremesa</option></select></div><div class="field"><label>Dificuldade</label><select id="recipeDifficulty"><option value="">Não informar</option><option value="facil">Fácil</option><option value="media">Média</option><option value="dificil">Difícil</option></select></div><div class="field full"><label>Descrição curta</label><input id="recipeDescription" type="text" maxlength="240" placeholder="Ex.: frango dourado com legumes, leve e rápido"></div><div class="field full"><label>Ingredientes * — um por linha, com quantidade (observação depois de —, ex.: 2 un tomate — picado)</label><textarea id="recipeIngredients" class="quickadd" placeholder="1 kg frango&#10;500 g batata&#10;2 un tomate — picado"></textarea></div><div class="field full"><label>Modo de preparo</label><textarea id="recipeInstructions" class="quickadd" placeholder="Como preparar, passo a passo..."></textarea></div><div class="field full"><label>Dicas</label><textarea id="recipeTips" class="quickadd" placeholder="Ex.: deixe o frango descansar 5 minutos antes de fatiar"></textarea></div></div><label class="checkline"><input type="checkbox" id="recipeDiet"><span>Dieta de emagrecimento — receita mais leve, aparece na aba Dieta</span></label><label class="checkline"><input type="checkbox" id="recipeNoFry"><span>Sem fritura (leve)</span></label><label class="checkline"><input type="checkbox" id="recipeFreeze"><span>Dá para congelar (marmita)</span></label><div class="actions"><button type="button" class="btn secondary" onclick="closeRecipeModal()">Cancelar</button><button type="button" class="btn" onclick="saveRecipeFromForm()">Salvar receita</button></div></div></div>
 
 <div class="modal" id="recipeImportModal"><div class="dialog" style="width:min(640px,100%)"><div class="dialog-head"><h3>⬆️ Importar receitas</h3><button class="iconbtn" aria-label="Fechar" onclick="closeRecipeImport()">✕</button></div><div id="recipeImportBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeRecipeImport()">Cancelar</button><button type="button" class="btn" id="recipeImportPrimaryBtn" onclick="recipeImportPrimaryUi()">Conferir receitas</button></div></div></div>
 
@@ -338,7 +349,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.1.0';
+var APP_VERSION='2.2.0';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -364,6 +375,58 @@ var PAGES=[
 
 var LIST_TYPE_IDS=['mercado','feira','farmacia','acougue','frios','limpeza'];
 var UNITS=['un','kg','g','L','ml','pacote','pct','cx','lata','pote','maço','dúzia','porção','fatia','colher'];
+/* v2.2.0 — categorias de refeição e dificuldade das receitas.
+   Ficam AQUI, antes da carga dos dados: normalize() roda na abertura
+   (db=loadData()) e normalizeRecipe valida meal/difficulty salvos.
+   Receita antiga sem categoria continua válida (campo ausente). */
+var RECIPE_MEALS=[
+  {id:'cafe',label:'Café',icon:'☕'},
+  {id:'almoco',label:'Almoço',icon:'🍽️'},
+  {id:'janta',label:'Janta',icon:'🌙'},
+  {id:'lanche',label:'Lanche',icon:'🥪'},
+  {id:'sobremesa',label:'Sobremesa',icon:'🍰'}
+];
+var RECIPE_DIFFICULTIES=[
+  {id:'facil',label:'Fácil'},
+  {id:'media',label:'Média'},
+  {id:'dificil',label:'Difícil'}
+];
+/* Aceita variações que o ChatGPT pode mandar ("Café da manhã",
+   "jantar", maiúsculas/acentos) e normaliza para o valor padrão.
+   Desconhecido vira '' (sem categoria), sem descartar a receita. */
+function normalizeMeal(v){
+  var t=normText(v);
+  if(t==='cafe'||t==='cafe da manha'||t==='cafe manha'||t==='desjejum')return 'cafe';
+  if(t==='almoco')return 'almoco';
+  if(t==='janta'||t==='jantar')return 'janta';
+  if(t==='lanche'||t==='lanche da tarde'||t==='merenda')return 'lanche';
+  if(t==='sobremesa'||t==='doce')return 'sobremesa';
+  return '';
+}
+function normalizeDifficulty(v){
+  var t=normText(v);
+  if(t==='facil')return 'facil';
+  if(t==='media'||t==='medio')return 'media';
+  if(t==='dificil')return 'dificil';
+  return '';
+}
+function mealInfo(id){
+  for(var i=0;i<RECIPE_MEALS.length;i++)if(RECIPE_MEALS[i].id===id)return RECIPE_MEALS[i];
+  return null;
+}
+function mealLabel(id){var m=mealInfo(id);return m?m.label:'';}
+function difficultyLabel(id){
+  for(var i=0;i<RECIPE_DIFFICULTIES.length;i++)if(RECIPE_DIFFICULTIES[i].id===id)return RECIPE_DIFFICULTIES[i].label;
+  return '';
+}
+/* Texto opcional da receita elaborada (description/tips/note):
+   só texto de verdade, aparado e com limite de tamanho. */
+function cleanRecipeText(v,max){
+  if(typeof v!=='string')return '';
+  var t=v.trim();
+  if(max&&t.length>max)t=t.slice(0,max).trim();
+  return t;
+}
 /* v1.1.0 — Limpeza é UM tipo só no gasto (fechamento, orçamento,
    relatórios); por dentro, os itens se dividem em Limpeza da casa e
    Higiene pessoal, só para organizar a lista. */
@@ -4205,11 +4268,23 @@ var RECIPE_TABS=[
   {id:'favoritas',label:'Favoritas'}
 ];
 var recipeTab='todas';
+var recipeMealFilter=''; /* v2.2.0: '' = todas as refeições */
 var recipeDetailId='';
 var recipeDetailServings=0;
 var recipeEditId='';
 var cookWith='';
 
+function normalizeRecipeIngredient(ing){
+  if(!ing||typeof ing!=='object')return null;
+  var name=String(ing.name||'').trim();
+  if(!name)return null;
+  var out={name:name,qty:num(ing.qty)>0?num(ing.qty):1,unit:UNITS.indexOf(ing.unit)>=0?ing.unit:'un'};
+  /* v2.2.0: note do ingrediente ("picado", "em cubos") é preservada;
+     outras chaves extras do ingrediente continuam removidas. */
+  var note=cleanRecipeText(ing.note,80);
+  if(note)out.note=note;
+  return out;
+}
 function normalizeRecipe(r){
   if(!r||typeof r!=='object')return null;
   if(!r.id)r.id=uid();
@@ -4223,13 +4298,19 @@ function normalizeRecipe(r){
   r.freeze=!!r.freeze;
   r.noFry=!!r.noFry;
   r.instructions=String(r.instructions||'');
+  /* v2.2.0: categoria de refeição + campos da receita elaborada.
+     Todos opcionais: válido é preservado (normalizado), inválido
+     ou vazio sai do registro — a receita nunca cai por isso. */
+  var meal=normalizeMeal(r.meal);
+  if(meal)r.meal=meal;else delete r.meal;
+  var difficulty=normalizeDifficulty(r.difficulty);
+  if(difficulty)r.difficulty=difficulty;else delete r.difficulty;
+  var description=cleanRecipeText(r.description,240);
+  if(description)r.description=description;else delete r.description;
+  var tips=cleanRecipeText(r.tips,2000);
+  if(tips)r.tips=tips;else delete r.tips;
   if(!Array.isArray(r.ingredients))r.ingredients=[];
-  r.ingredients=r.ingredients.map(function(ing){
-    if(!ing||typeof ing!=='object')return null;
-    var name=String(ing.name||'').trim();
-    if(!name)return null;
-    return {name:name,qty:num(ing.qty)>0?num(ing.qty):1,unit:UNITS.indexOf(ing.unit)>=0?ing.unit:'un'};
-  }).filter(function(x){return !!x;});
+  r.ingredients=r.ingredients.map(normalizeRecipeIngredient).filter(function(x){return !!x;});
   if(!r.ingredients.length)return null;
   return r;
 }
@@ -4243,14 +4324,22 @@ function parseRecipeIngredients(text){
   var lines=String(text||'').split(/\r?\n/);
   var out=[];
   lines.forEach(function(line){
-    var p=parseQuickLine(line);
-    if(p)out.push(p);
+    /* v2.2.0: observação do ingrediente depois de " — " na linha
+       (ex.: "2 un Tomate — picado") vira o note, sem entrar no nome
+       (o nome continua casando com o estoque). */
+    var parts=String(line||'').split(/\s+[—–]\s+/);
+    var p=parseQuickLine(parts[0]);
+    if(p){
+      var note=cleanRecipeText(parts.slice(1).join(' — '),80);
+      if(note)p.note=note;
+      out.push(p);
+    }
   });
   return out;
 }
 function ingredientsText(recipe){
   return (recipe.ingredients||[]).map(function(ing){
-    return String(ing.qty).replace('.',',')+' '+ing.unit+' '+ing.name;
+    return String(ing.qty).replace('.',',')+' '+ing.unit+' '+ing.name+(ing.note?' — '+ing.note:'');
   }).join('\n');
 }
 function addRecipe(data){
@@ -4263,6 +4352,7 @@ function addRecipe(data){
   var r=normalizeRecipe({
     id:uid(),name:name,servings:data.servings,prepTime:data.prepTime,calories:data.calories,
     diet:data.diet,freeze:data.freeze,noFry:data.noFry,instructions:data.instructions,
+    meal:data.meal,difficulty:data.difficulty,description:data.description,tips:data.tips,
     ingredients:ingredients,favorite:false
   });
   if(!r)return {ok:false,error:'Não consegui montar a receita — confira os ingredientes.'};
@@ -4284,9 +4374,15 @@ function updateRecipe(id,patch){
   if(patch.freeze!==undefined)r.freeze=!!patch.freeze;
   if(patch.noFry!==undefined)r.noFry=!!patch.noFry;
   if(patch.instructions!==undefined)r.instructions=String(patch.instructions||'');
+  /* v2.2.0: refeição/dificuldade/descrição/dicas editáveis;
+     valor vazio ou desconhecido limpa o campo (sem categoria). */
+  if(patch.meal!==undefined){var m2=normalizeMeal(patch.meal);if(m2)r.meal=m2;else delete r.meal;}
+  if(patch.difficulty!==undefined){var d2=normalizeDifficulty(patch.difficulty);if(d2)r.difficulty=d2;else delete r.difficulty;}
+  if(patch.description!==undefined){var de2=cleanRecipeText(patch.description,240);if(de2)r.description=de2;else delete r.description;}
+  if(patch.tips!==undefined){var t2=cleanRecipeText(patch.tips,2000);if(t2)r.tips=t2;else delete r.tips;}
   if(patch.ingredients!==undefined){
     var ings=Array.isArray(patch.ingredients)?patch.ingredients:parseRecipeIngredients(patch.ingredients);
-    ings=ings.filter(function(ing){return ing&&String(ing.name||'').trim();});
+    ings=ings.map(normalizeRecipeIngredient).filter(function(x){return !!x;});
     if(ings.length)r.ingredients=ings;
   }
   r.updatedAt=new Date().toISOString();
@@ -4331,7 +4427,9 @@ function scaledIngredients(recipe,servings){
   var target=num(servings)>0?num(servings):base;
   var f=target/base;
   return (recipe.ingredients||[]).map(function(ing){
-    return {name:ing.name,qty:round2(num(ing.qty)*f),unit:ing.unit};
+    var out={name:ing.name,qty:round2(num(ing.qty)*f),unit:ing.unit};
+    if(ing.note)out.note=ing.note;
+    return out;
   });
 }
 function recipeAvailability(recipe,servings){
@@ -4359,10 +4457,14 @@ function recipeStatusLabel(av){
 }
 /* Sugestões ordenadas: dá para fazer primeiro; depois as que usam o
    que vence antes; em empate, as com menos ingredientes faltando. */
-function recipeSuggestions(tab){
+function recipeSuggestions(tab,meal){
   var list=db.recipes.slice();
   if(tab==='dieta')list=list.filter(function(r){return r.diet;});
   else if(tab==='favoritas')list=list.filter(function(r){return r.favorite;});
+  /* v2.2.0: filtro por refeição combinável com a aba. Sem meal
+     (ou meal desconhecido), nenhuma receita é escondida. */
+  var mf=normalizeMeal(meal);
+  if(mf)list=list.filter(function(r){return normalizeMeal(r.meal)===mf;});
   var scored=list.map(function(r){
     return {recipe:r,availability:recipeAvailability(r)};
   });
@@ -4512,6 +4614,11 @@ function setRecipeTab(id){
   recipeTab=id;recipeDetailId='';render();
   return true;
 }
+function setRecipeMealFilter(id){
+  recipeMealFilter=normalizeMeal(id);
+  recipeDetailId='';render();
+  return true;
+}
 function openRecipeDetail(enc){
   var r=findRecipe(decodeURIComponent(enc));
   if(!r)return;
@@ -4579,6 +4686,10 @@ function openRecipeModal(id){
   set('recipeCalories',r&&r.calories?r.calories:'');
   set('recipeIngredients',r?ingredientsText(r):'');
   set('recipeInstructions',r?r.instructions:'');
+  set('recipeMeal',r&&r.meal?r.meal:'');
+  set('recipeDifficulty',r&&r.difficulty?r.difficulty:'');
+  set('recipeDescription',r&&r.description?r.description:'');
+  set('recipeTips',r&&r.tips?r.tips:'');
   chk('recipeDiet',r?r.diet:false);
   chk('recipeNoFry',r?r.noFry:false);
   chk('recipeFreeze',r?r.freeze:false);
@@ -4593,6 +4704,8 @@ function saveRecipeFromForm(){
     name:gv('recipeName'),servings:num(gv('recipeServings'))||1,
     prepTime:num(gv('recipePrepTime'))||0,calories:num(gv('recipeCalories'))||0,
     diet:gc('recipeDiet'),noFry:gc('recipeNoFry'),freeze:gc('recipeFreeze'),
+    meal:gv('recipeMeal'),difficulty:gv('recipeDifficulty'),
+    description:gv('recipeDescription'),tips:gv('recipeTips'),
     instructions:gv('recipeInstructions'),ingredientsText:gv('recipeIngredients')
   };
   var res=recipeEditId?updateRecipe(recipeEditId,data):addRecipe(data);
@@ -4613,6 +4726,10 @@ function deleteRecipeUi(enc){
 }
 function recipeBadgesHtml(r){
   var badges=[];
+  var mi=mealInfo(normalizeMeal(r.meal));
+  if(mi)badges.push('<span class="badge">'+mi.icon+' '+esc(mi.label)+'</span>');
+  var dl=difficultyLabel(normalizeDifficulty(r.difficulty));
+  if(dl)badges.push('<span class="badge">'+esc(dl)+'</span>');
   if(r.diet)badges.push('<span class="badge">🥗 Dieta</span>');
   if(r.favorite)badges.push('<span class="badge">⭐ Favorita</span>');
   if(r.noFry)badges.push('<span class="badge">Leve · sem fritura</span>');
@@ -4632,8 +4749,9 @@ function recipeCardHtml(r,av){
   }
   var missTxt=av.missing.length?'<small>Falta: '+av.missing.map(function(m){return esc(m.name)+' ('+fmtQty(m.need,m.unit)+')';}).join(', ')+'</small>':'';
   var costTxt='<small>'+esc(recipeCostText(r))+'</small>';
+  var descTxt=r.description?'<small class="recipe-desc">'+esc(r.description)+'</small>':'';
   return '<div class="list-row"><span class="lic">🍲</span>'
-    +'<span class="lname">'+esc(r.name)+' '+recipeBadgesHtml(r)
+    +'<span class="lname">'+esc(r.name)+' '+recipeBadgesHtml(r)+descTxt
     +'<small>Tem '+av.have+' de '+av.total+' ingredientes'+esc(urg)+'</small>'+missTxt+costTxt+'</span>'
     +'<span class="badge'+statusCls+'">'+esc(recipeStatusLabel(av))+'</span>'
     +(av.missing.length
@@ -4684,6 +4802,7 @@ function renderRecipeDetail(r){
   var html=pageHead(r.name,'Receita — '+servings+' porção(ões).');
   html+='<div class="actions" style="justify-content:flex-start;margin-bottom:14px"><button type="button" class="btn secondary" onclick="closeRecipeDetail()">← Voltar para Receitas</button></div>';
   html+='<section class="panel"><h3>🍲 '+esc(r.name)+'</h3><p>'+recipeBadgesHtml(r)+'</p>';
+  if(r.description)html+='<p class="sub" style="font-size:14px">'+esc(r.description)+'</p>';
   if(r.diet){
     html+='<p class="sub">🥗 Receita de dieta — aparece na aba Dieta.</p>';
     var swaps=recipeSwaps(r);
@@ -4707,13 +4826,16 @@ function renderRecipeDetail(r){
     var ok=hv>=num(ing.qty)-1e-9;
     var ingEst=estimatedCostFor(ing.name,ing.qty,ing.unit);
     return '<div class="list-row"><span class="lic">'+itemIconHtml(ing.name)+'</span>'
-      +'<span class="lname">'+esc(ing.name)+'<small>'+(ok?'Em casa: '+fmtQty(hv,ing.unit):'Falta '+fmtQty(round2(num(ing.qty)-hv),ing.unit)+' (tem '+fmtQty(hv,ing.unit)+')')
+      +'<span class="lname">'+esc(ing.name)+(ing.note?' <span class="ing-note">— '+esc(ing.note)+'</span>':'')+'<small>'+(ok?'Em casa: '+fmtQty(hv,ing.unit):'Falta '+fmtQty(round2(num(ing.qty)-hv),ing.unit)+' (tem '+fmtQty(hv,ing.unit)+')')
       +' · '+(ingEst?fmtBRL(ingEst.cost)+' ('+esc(estimatedCostText(ingEst))+')':'sem preço conhecido')+'</small></span>'
       +'<span><b>'+fmtQty(ing.qty,ing.unit)+'</b></span>'
       +'<span class="badge'+(ok?' ok':' danger')+'">'+(ok?'✓ Tem':'Falta')+'</span></div>';
   }).join('');
   if(r.instructions){
     html+='<h4 style="margin:16px 0 8px">Modo de preparo</h4><p style="white-space:pre-line">'+esc(r.instructions)+'</p>';
+  }
+  if(r.tips){
+    html+='<div class="recipe-tips"><h4>💡 Dicas</h4><p>'+esc(r.tips)+'</p></div>';
   }
   html+='<div class="stock-actions">'
     +(av.missing.length
@@ -4737,20 +4859,33 @@ function renderReceitas(){
     var count=t.id==='todas'?db.recipes.length:t.id==='dieta'?dietRecipes().length:favoriteRecipes().length;
     return '<button type="button" class="subtab'+(recipeTab===t.id?' active':'')+'" onclick="setRecipeTab(\''+t.id+'\')">'+t.label+' ('+count+')</button>';
   }).join('')+'</div>';
+  /* v2.2.0: filtro por refeição (chips), combinável com as abas.
+     A contagem de cada chip respeita a aba atual. */
+  var tabList=recipeTab==='dieta'?dietRecipes():recipeTab==='favoritas'?favoriteRecipes():db.recipes;
+  html+='<div class="meal-filter" role="group" aria-label="Filtrar por refeição"><span class="meal-filter-label">Refeição:</span>'
+    +'<button type="button" class="mealchip'+(recipeMealFilter===''?' active':'')+'" onclick="setRecipeMealFilter(\'\')">Todas ('+tabList.length+')</button>'
+    +RECIPE_MEALS.map(function(m){
+      var c=tabList.filter(function(r){return normalizeMeal(r.meal)===m.id;}).length;
+      return '<button type="button" class="mealchip'+(recipeMealFilter===m.id?' active':'')+'" onclick="setRecipeMealFilter(\''+m.id+'\')">'+m.icon+' '+m.label+' ('+c+')</button>';
+    }).join('')+'</div>';
   html+='<div class="toolbar"><button type="button" class="btn secondary" onclick="openRecipeModal()">＋ Nova receita</button><button type="button" class="btn secondary" onclick="openRecipeImport()">⬆️ Importar receitas</button></div>';
   if(!db.recipes.length){
     return html+emptyPanel('🍲','Nenhuma receita cadastrada','Cadastre suas receitas para receber sugestões a partir do estoque, priorizando o que vence primeiro. O que faltar vai para a lista com um toque.');
   }
-  var sugg=recipeSuggestions(recipeTab);
+  var sugg=recipeSuggestions(recipeTab,recipeMealFilter);
   if(!sugg.length){
-    var emptyTxt=recipeTab==='dieta'
+    var mealLbl=mealLabel(recipeMealFilter);
+    var emptyTxt=mealLbl
+      ?'Nenhuma receita de '+mealLbl.toLowerCase()+' aqui ainda — escolha a refeição ao cadastrar ou editar uma receita, ou toque em “Todas” para ver tudo.'
+      :recipeTab==='dieta'
       ?'Nenhuma receita de dieta ainda — marque “dieta de emagrecimento” ao cadastrar ou editar uma receita.'
       :recipeTab==='favoritas'
       ?'Nenhuma favorita ainda — toque em “☆ Favoritar” numa receita para marcar.'
       :'Nenhuma receita nesta aba.';
     html+=emptyPanel('🍲','Nada por aqui ainda',emptyTxt);
   }else{
-    html+='<section class="panel"><h3>'+(recipeTab==='dieta'?'🥗 Receitas de dieta':recipeTab==='favoritas'?'⭐ Favoritas':'🍲 Sugestões para você')+'</h3><p class="sub">Ordenadas por: dá para fazer primeiro, depois as que usam o que vence antes.</p>'+sugg.map(function(s){return recipeCardHtml(s.recipe,s.availability);}).join('')+'</section>';
+    var mealHead=recipeMealFilter?mealInfo(recipeMealFilter):null;
+    html+='<section class="panel"><h3>'+(recipeTab==='dieta'?'🥗 Receitas de dieta':recipeTab==='favoritas'?'⭐ Favoritas':'🍲 Sugestões para você')+(mealHead?' · '+mealHead.icon+' '+mealHead.label:'')+'</h3><p class="sub">Ordenadas por: dá para fazer primeiro, depois as que usam o que vence antes.</p>'+sugg.map(function(s){return recipeCardHtml(s.recipe,s.availability);}).join('')+'</section>';
   }
   var stockNames=stockProducts();
   html+='<section class="panel"><h3>🍅 O que cozinhar com isto?</h3><p class="sub">Escolha um item do estoque e veja as receitas que usam ele.</p><div class="formgrid"><div class="field full"><label>Item do estoque</label><select onchange="setCookWith(this.value)"><option value="">— Escolher —</option>'+stockNames.map(function(n){return '<option value="'+esc(n)+'"'+(cookWith===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div></div>'+(cookWith?cookWithHtml():'')+'</section>';
@@ -4847,7 +4982,8 @@ function recipeImportRowHtml(it,i){
     var parts=[it.recipe.servings+(it.recipe.servings===1?' porção':' porções'),
       it.recipe.ingredients.length+(it.recipe.ingredients.length===1?' ingrediente':' ingredientes')];
     if(it.recipe.calories>0)parts.push(String(it.recipe.calories).replace('.',',')+' kcal por porção');
-    meta='<small>'+esc(parts.join(' · '))+'</small>';
+    meta='<small>'+esc(parts.join(' · '))+'</small>'
+      +(it.recipe.description?'<small class="recipe-desc">'+esc(it.recipe.description)+'</small>':'');
   }
   var statusBadge='';
   if(it.status==='invalid')statusBadge=' <span class="badge danger">Pulada — '+esc(it.reason)+'</span>';
@@ -7735,6 +7871,22 @@ function mergeBackupData(data,opts){
     }
     return changed;
   }
+  /* v2.2.0: mesclar backup antigo (sem refeição/dificuldade/
+     descrição/dicas/note) não apaga esses campos da receita atual;
+     e campo que só existe no backup preenche a receita daqui. */
+  function mergeRecipeExtras(target,other){
+    var changed=false;
+    ['meal','difficulty','description','tips'].forEach(function(k){
+      if(!target[k]&&other[k]){target[k]=other[k];changed=true;}
+    });
+    (target.ingredients||[]).forEach(function(ing){
+      if(ing.note)return;
+      var match=(other.ingredients||[]).filter(function(o){
+        return normText(o.name)===normText(ing.name)&&o.note;})[0];
+      if(match){ing.note=match.note;changed=true;}
+    });
+    return changed;
+  }
   (incoming.products||[]).forEach(function(rec){
     var p=normalizeProduct(JSON.parse(JSON.stringify(rec)));
     if(!p)return;
@@ -7771,7 +7923,11 @@ function mergeBackupData(data,opts){
       var existing=null;
       for(var i=0;i<next2[c].length;i++)if(next2[c][i].id===r.id){existing=next2[c][i];break;}
       if(!existing){next2[c].push(r);added++;return;}
-      if(String(r.updatedAt||'')>String(existing.updatedAt||'')){next2[c][next2[c].indexOf(existing)]=r;updated++;}
+      if(String(r.updatedAt||'')>String(existing.updatedAt||'')){
+        if(c==='recipes')mergeRecipeExtras(r,existing);
+        next2[c][next2[c].indexOf(existing)]=r;updated++;
+      }
+      else if(c==='recipes'&&mergeRecipeExtras(existing,r))updated++;
       else skipped++;
     });
   });
@@ -10764,7 +10920,12 @@ window.__md={
   addItemFromForm:addItemFromForm,quickAddFromForm:quickAddFromForm,
   repeatLastMonthUi:repeatLastMonthUi,restoreNotFoundUi:restoreNotFoundUi,
   WEEK_DAYS:WEEK_DAYS,RECIPE_TABS:RECIPE_TABS,
+  RECIPE_MEALS:RECIPE_MEALS,RECIPE_DIFFICULTIES:RECIPE_DIFFICULTIES,
+  normalizeMeal:normalizeMeal,normalizeDifficulty:normalizeDifficulty,
+  mealLabel:mealLabel,difficultyLabel:difficultyLabel,
   get recipeTab(){return recipeTab;},set recipeTab(v){recipeTab=v;},
+  get recipeMealFilter(){return recipeMealFilter;},set recipeMealFilter(v){recipeMealFilter=v;},
+  setRecipeMealFilter:setRecipeMealFilter,
   get recipeDetailId(){return recipeDetailId;},set recipeDetailId(v){recipeDetailId=v;},
   get recipeDetailServings(){return recipeDetailServings;},set recipeDetailServings(v){recipeDetailServings=v;},
   get recipeEditId(){return recipeEditId;},set recipeEditId(v){recipeEditId=v;},

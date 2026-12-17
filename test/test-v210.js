@@ -1,4 +1,4 @@
-/* Testes automatizados — Minha Despensa v2.1.0: importar receitas.
+/* Testes automatizados — Minha Despensa v2.2.0: importar receitas.
    Botão "Importar receitas" na tela Receitas: colar texto JSON ou
    escolher arquivo .json (lista [ ... ] no padrão do app, objeto
    solto e cercas markdown ```json também), conferência com caixinha
@@ -356,21 +356,21 @@ console.log('== Arquivo .json escolhido no celular ==');
     w2.close();
   }
 
-  console.log('== Versão 2.1.0 / v28 consistente ==');
+  console.log('== Versão 2.2.0 / v29 consistente ==');
   {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
     const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-    check('package.json 2.1.0 e npm test inclui esta suíte',
-      pkg.version === '2.1.0' && pkg.scripts.test.includes('test-v210.js'));
-    check('build.gradle versionCode 28 / versionName 2.1.0',
-      /versionCode 28\b/.test(gradle) && /versionName "2\.1\.0"/.test(gradle));
-    check('rodapé e APP_VERSION 2.1.0 (v28)',
-      HTML.includes('Versão 2.1.0 (v28)') && HTML.includes("APP_VERSION='2.1.0'"));
-    check('artefato do workflow minha-despensa-nova-v2.1.0',
-      workflow.includes('name: minha-despensa-nova-v2.1.0'));
+    check('package.json 2.2.0 e npm test inclui esta suíte',
+      pkg.version === '2.2.0' && pkg.scripts.test.includes('test-v210.js'));
+    check('build.gradle versionCode 29 / versionName 2.2.0',
+      /versionCode 29\b/.test(gradle) && /versionName "2\.2\.0"/.test(gradle));
+    check('rodapé e APP_VERSION 2.2.0 (v29)',
+      HTML.includes('Versão 2.2.0 (v29)') && HTML.includes("APP_VERSION='2.2.0'"));
+    check('artefato do workflow minha-despensa-nova-v2.2.0',
+      workflow.includes('name: minha-despensa-nova-v2.2.0'));
   }
 
-  console.log('\nv2.1.0: ' + pass + ' passaram, ' + fail + ' falharam.');
+  console.log('\nv2.2.0: ' + pass + ' passaram, ' + fail + ' falharam.');
   if (fail) { console.log('Falhas: ' + failures.join(' | ')); process.exit(1); }
 })();
