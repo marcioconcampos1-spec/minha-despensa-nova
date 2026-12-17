@@ -1,3 +1,60 @@
+# Minha Despensa (novo) — Entrega v2.3.1 (filtro de dificuldade + caixinha de receitas com rolagem interna)
+
+Data: 17/12/2026. Os dois pedidos do Marcio na tela Receitas: (1) "tem as categorias fáceis né... médio ou difícil... a gente não tem nenhum marcador pra gente selecionar isso" e (2) as receitas "dentro de uma caixinha... uma [janelinha] que a gente rola ali e vê tipo quatro, cinco receitas... do que ficar aquela tela gigante". Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.0 sem perder dados; nenhum dado, cálculo ou função removido — só filtro novo e apresentação da lista. Testes automatizados (mock/fixture, **não** no aparelho real): **2.149 checks, 100% verde** (`npm test` exit 0, 30 suítes, incluindo a nova `test/test-v231.js` com 45 checks).
+
+## APK final instalável
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v33.apk`
+- **Tamanho:** 12.612.991 bytes (~12,0 MB) · **MD5:** `e284433161ae49cbc403b03f6417d260` (conferido igual no Drive)
+- **Versão:** 2.3.1 · **versionCode:** 33 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v32; assinatura v2 conferida com androguard — não há `apksigner`/`aapt` neste ambiente), instala por cima da v2.3.0 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1zlars-_UjIZpd0wVXoGCo4-qG_zSxaJy/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50184400886 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v2.3.1`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`, commit `557a9b0`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 33, versionName 2.3.1, label "Minha Despensa"), mesma chave da v32, 6 plugins em `capacitor.plugins.json`, permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `a8a7baa1e40420f916249dbdf3bcfc08`, com o filtro de dificuldade e a caixinha dentro), Client ID do projeto Google próprio presente 1× e igual ao da v32 (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (arquivos de ícone/`res` iguais aos da v32), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## O que mudou
+
+### 1. Marcador de dificuldade para selecionar
+- Nova fileira **"Dificuldade:"** logo abaixo da de refeição, no mesmo padrão visual (rótulo fixo à esquerda + chips numa fileira única rolável na horizontal, toque ≥44px, chip ativo marcado): **Todas / Fácil / Média / Difícil**, cada um com a contagem.
+- **Combinável** com as abas (Todas/Dieta/Favoritas) e com o filtro de refeição: dá para pedir, por exemplo, Dieta + Almoço + Fácil. A contagem de cada fileira respeita a aba e o outro filtro, então o número do chip é exatamente o que aparece ao tocar nele. O título da lista sinaliza o recorte ("Sugestões para você · 🍽️ Almoço · Fácil") e o vazio explica o recorte inteiro, sem sumir os chips.
+- **Decisão sobre receita sem dificuldade ("Sem marcar"):** ela continua aparecendo em "Todas" (nunca some sem explicação) e ganha o chip **"Sem marcar" só quando existe alguma no recorte atual** (ou quando ele está selecionado, para poder desfazer) — assim dá para achar as que faltam marcar sem um chip morto ocupando a fileira quando está tudo marcado.
+- Arrastar a fileira de dificuldade para o lado rola só a fileira e **nunca troca de aba** (mesma proteção da v2.2.2, estendida aos chips novos); toque simples seleciona normalmente.
+
+### 2. Caixinha de receitas com rolagem interna
+- A lista de sugestões da aba/filtros atuais fica dentro de uma **caixinha de altura limitada** (até 80% da altura da tela, teto de 760px) com **rolagem dentro dela**: rola ali dentro para ver o resto, em vez de a página ficar gigante com cento e tantas receitas. "O que cozinhar com isto?" e o cardápio da semana ficam **logo abaixo da caixinha**, alcançáveis com uma rolagem curta da página.
+- Indicação de que há mais: o próximo cartão aparece **cortado** na borda de baixo da caixinha, a barra de rolagem fina fica visível e, com mais de 5 receitas, um aviso diz quantas são ("📜 30 receitas — role dentro da caixinha para ver todas.").
+- **Quantas cabem à vista:** o cartão de receita é alto (nome, selos, descrição, o que tem/falta, custo estimado e 3 botões — cerca de 190–240px no celular), então na caixinha cabem **umas 3 inteiras + a próxima cortada** (perto das "quatro, cinco" que ele imaginou; para caberem 5 inteiras teria que enxugar o cartão e tirar informação dele). Dentro da caixinha o cartão ficou um pouco mais compacto (botões numa linha só, selo de status no topo), **sem tirar informação nenhuma**.
+- Com poucas receitas a caixinha **encolhe** (só altura máxima, sem espaço vazio feio) e o aviso de rolagem some.
+- Os resultados de **"O que cozinhar com isto?"** seguem o mesmo padrão (também podem ser muitos); o **cardápio da semana não** (são só 7 dias fixos).
+- **Gestos:** rolar dentro da caixinha (vertical ou horizontal) nunca troca de aba — a proteção de gesto da v2.2.2 foi estendida à caixinha — e a rolagem da página fora dela continua normal (ao chegar no fim da caixinha, continuar rolando segue para o resto da tela). Deslize fora da caixinha e das fileiras continua trocando de aba como antes.
+
+### 3. Telas vizinhas (só relato, sem mudança nesta versão)
+- **Estoque:** a lista de produtos também cresce sem limite (um cartão por produto, sem caixinha); o histórico de movimentações já fica recolhido num painel que só abre ao tocar. Se o estoque crescer muito, o mesmo problema das receitas aparece ali.
+- **Preços:** o "Histórico por produto" lista todos os produtos sem limite e, dentro de um produto, "Todas as compras" lista todas as compras dele; as "Últimas conferências" já são limitadas a 20. Também é candidato à caixinha se ele quiser — **nada foi mudado nessas telas nesta versão**, como combinado.
+
+### Checks novos (45, em `test/test-v231.js`)
+Filtro de dificuldade combinando com abas e refeição (incl. os três juntos), contagens das duas fileiras respeitando o outro filtro, receita sem dificuldade em "Todas" + chip "Sem marcar" aparecendo/sumindo conforme o recorte, vazio explicado com o recorte inteiro, caixinha presente com altura limitada e rolagem interna (CSS), todas as receitas dentro dela, aviso de contagem, "O que cozinhar com isto?" na caixinha e cardápio fora, gesto simulado dentro da caixinha e nos chips de dificuldade sem trocar de aba (e deslize fora trocando), versão 2.3.1/v33 consistente. As asserções antigas de versão foram atualizadas, e o recorte dos 6 chips de refeição em `test-v221.js` passou a ir até a fileira de dificuldade.
+
+## Verificação visual
+
+- Capturas em `capturas-v231/` (`receitas-padrao.png`, `receitas-feira.png`, `receitas-feira-pagina-inteira.png`): Chromium headless em largura de celular (412px), com 30 receitas de exemplo semeadas pelo próprio app, nos temas Padrão e Feira. Conferido nas imagens: fileira "Dificuldade:" com contagens abaixo da de refeição, caixinha com borda e barra de rolagem, 3 cartões inteiros + o 4º cortado, aviso "30 receitas — role dentro da caixinha", e na página inteira "O que cozinhar com isto?" e o cardápio logo abaixo da caixinha, rodapé "Versão 2.3.1 (v33)".
+- **Limite honesto:** é renderização em navegador de computador, **não** o aparelho real — a rolagem interna com o dedo, o tamanho da tela e a WebView do celular do Marcio só se confirmam instalando e testando (checklist abaixo).
+
+## Limites honestos (v2.3.1)
+
+- **Nada foi testado no aparelho real nesta entrega** — os 2.149 checks são automatizados (jsdom, gesto simulado) e as capturas são de navegador. A validação que falta é instalar por cima da v2.3.0 no celular e fazer o checklist abaixo, principalmente rolar dentro da caixinha com o dedo.
+- Na caixinha cabem umas 3 receitas inteiras + a próxima cortada, não 5 inteiras — o cartão completo é alto; enxugar mais exigiria tirar informação do cartão (descrição/custo/botões), o que não foi feito sem ele pedir.
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da v2.3.0** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.3.1 (v33)".
+2. **Dificuldade:** em Receitas, tocar em Fácil/Média/Difícil e conferir que só aparecem as daquela dificuldade, com as contagens batendo; combinar com uma refeição (ex.: Almoço + Fácil) e com a aba Dieta/Favoritas; se tiver receita sem dificuldade, conferir o chip "Sem marcar".
+3. **Caixinha:** com muitas receitas, rolar **dentro da caixinha** com o dedo para ver o resto — tem que rolar só ali dentro, sem trocar de aba e sem a página fugir; depois rolar a página e conferir que "O que cozinhar com isto?" e o cardápio estão logo abaixo.
+4. **Gestos:** puxar os chips de dificuldade para o lado e soltar (fica em Receitas); deslizar no resto da tela continua trocando de aba.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.3.0 (unidades do cotidiano, sem duplicidade, com conteúdo da embalagem)
 
 Data: 17/12/2026. Execução da análise aprovada pelo Marcio ("vamos eliminar essas duplicidades e usar os nomes que fazem sentido no uso cotidiano"): embalagens e medidas de cozinha novas, duplicidades resolvidas, conteúdo da embalagem para a baixa sair fracionada e pré-lista falando a língua da compra real. Mesma chave `minhaDespensa_v1`, instala por cima da v2.2.2 sem perder dados; backup antigo e JSON de receitas antigo continuam funcionando. Testes automatizados (mock/fixture, **não** no aparelho real): **2.104 checks, 100% verde** (`npm test` exit 0, 29 suítes, incluindo a nova `test/test-v230.js` com 72 checks).
