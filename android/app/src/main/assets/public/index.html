@@ -300,6 +300,29 @@ details.more-details[open]>summary::after{content:"▴"}
 .recipe-actions{display:flex;gap:8px;margin-bottom:14px}
 .recipe-actions .btn{flex:1 1 0;min-width:0;padding:10px 8px;min-height:44px;font-size:14px;white-space:nowrap}
 .recipe-desc{color:var(--text)!important;font-size:12.5px!important;margin-top:2px}
+/* v2.3.1 — filtro de dificuldade (mesmo padrão visual dos chips de
+   refeição) e caixinha de receitas com rolagem interna: a lista fica
+   num painel de altura limitada (umas 4–5 receitas à vista, o próximo
+   cartão cortado indica que há mais) e rola DENTRO da caixinha, sem
+   alongar a página — "O que cozinhar com isto?" e o cardápio ficam
+   logo abaixo. Só max-height: com poucas receitas a caixinha encolhe
+   e não deixa espaço vazio. Só variáveis dos 4 temas. */
+.diff-filter{margin-top:-2px}
+.recipe-scrollbox{max-height:min(760px,80vh);max-height:min(760px,80dvh);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;border:1px solid var(--line);border-radius:16px;background:var(--input-bg);padding:8px 8px 0;scrollbar-width:thin;scrollbar-color:var(--accent-border) transparent}
+.recipe-scrollbox::-webkit-scrollbar{width:6px}
+.recipe-scrollbox::-webkit-scrollbar-thumb{background:var(--accent-border);border-radius:999px}
+/* Cartão um pouco mais compacto dentro da caixinha (sem tirar
+   informação nenhuma): é o que faz caberem umas 4 receitas à vista
+   em vez de 2, já que o cartão completo é alto no celular. */
+.recipe-scrollbox .list-row{padding:9px 10px;gap:7px;margin-bottom:6px;align-items:flex-start}
+.recipe-scrollbox .lic{width:24px;font-size:19px;padding-top:2px}
+.recipe-scrollbox .lname{flex:1 1 calc(100% - 175px);line-height:1.32;font-size:15px}
+.recipe-scrollbox .list-row>.badge{flex:none;margin-top:2px}
+.recipe-scrollbox .lname small{line-height:1.35;margin-top:1px;font-size:11.5px}
+.recipe-scrollbox .badge{padding:1px 7px;font-size:10.5px}
+.recipe-scrollbox .rowbtn{min-height:40px;padding:7px 10px}
+.recipe-scrollbox .list-row:last-child{margin-bottom:8px}
+.recipe-scroll-hint{font-size:12.5px}
 .recipe-tips{margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
 .recipe-tips h4{margin:0 0 6px}
 .recipe-tips p{white-space:pre-line;margin:0;line-height:1.55}
@@ -319,7 +342,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.3.0 (v32)</p>
+<p class="footer">Minha Despensa • Versão 2.3.1 (v33)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -365,7 +388,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.3.0';
+var APP_VERSION='2.3.1';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -490,6 +513,28 @@ function mealLabel(id){var m=mealInfo(id);return m?m.label:'';}
 function difficultyLabel(id){
   for(var i=0;i<RECIPE_DIFFICULTIES.length;i++)if(RECIPE_DIFFICULTIES[i].id===id)return RECIPE_DIFFICULTIES[i].label;
   return '';
+}
+/* v2.3.1 — filtro de dificuldade da tela Receitas: '' = todas,
+   'facil'/'media'/'dificil' = só aquela, 'sem' = sem dificuldade
+   marcada (chip "Sem marcar", que só aparece quando existe receita
+   sem marcar no recorte atual — assim nenhuma receita some sem
+   explicação e dá para achar as que faltam marcar). Valor
+   desconhecido vira '' (não esconde nada), como no filtro de
+   refeição. */
+function normalizeDifficultyFilter(v){
+  var t=normText(v);
+  if(t==='sem'||t==='sem marcar')return 'sem';
+  return normalizeDifficulty(v);
+}
+function difficultyFilterLabel(id){
+  if(id==='sem')return 'Sem marcar';
+  return difficultyLabel(id);
+}
+function recipeMatchesDifficulty(recipe,filter){
+  var df=normalizeDifficultyFilter(filter);
+  if(!df)return true;
+  if(df==='sem')return !normalizeDifficulty(recipe&&recipe.difficulty);
+  return normalizeDifficulty(recipe&&recipe.difficulty)===df;
 }
 /* Texto opcional da receita elaborada (description/tips/note):
    só texto de verdade, aparado e com limite de tamanho. */
@@ -1294,7 +1339,9 @@ function goToBackupSettings(){return goToSettingsSection('backupPanel');}
 function goToBudgetSettings(){return goToSettingsSection('comprasPanel');}
 /* v2.2.2: o gesto que COMEÇA sobre uma fileira rolável horizontal
    (chips de refeição em Receitas, sub-abas de tipo na Lista/Preços,
-   filtros de local no Estoque) rola só a fileira e NUNCA troca de
+   filtros de local no Estoque, chips de dificuldade e a caixinha de
+   receitas com rolagem interna da v2.3.1) rola só a fileira/caixinha
+   e NUNCA troca de
    aba — antes, puxar os chips pro lado e soltar mudava de página.
    Decisão: nas fileiras conhecidas (.meal-chips/.subtabs) o bloqueio
    vale sempre, mesmo se o conteúdo couber sem rolar — a faixa é dos
@@ -1304,7 +1351,7 @@ function goToBudgetSettings(){return goToSettingsSection('comprasPanel');}
 function startsOnHorizontalScroller(el,root){
   var n=el;
   while(n&&n!==root&&n.nodeType===1){
-    if(n.classList&&(n.classList.contains('meal-chips')||n.classList.contains('subtabs')))return true;
+    if(n.classList&&(n.classList.contains('meal-chips')||n.classList.contains('diff-chips')||n.classList.contains('subtabs')||n.classList.contains('recipe-scrollbox')))return true;
     try{
       var ox=window.getComputedStyle?window.getComputedStyle(n).overflowX:'';
       if((ox==='auto'||ox==='scroll')&&n.scrollWidth>n.clientWidth+1)return true;
@@ -4589,6 +4636,7 @@ var RECIPE_TABS=[
 ];
 var recipeTab='todas';
 var recipeMealFilter=''; /* v2.2.0: '' = todas as refeições */
+var recipeDifficultyFilter=''; /* v2.3.1: '' = todas as dificuldades; 'sem' = sem marcar */
 var recipeDetailId='';
 var recipeDetailServings=0;
 var recipeEditId='';
@@ -4781,7 +4829,7 @@ function recipeStatusLabel(av){
 }
 /* Sugestões ordenadas: dá para fazer primeiro; depois as que usam o
    que vence antes; em empate, as com menos ingredientes faltando. */
-function recipeSuggestions(tab,meal){
+function recipeSuggestions(tab,meal,difficulty){
   var list=db.recipes.slice();
   if(tab==='dieta')list=list.filter(function(r){return r.diet;});
   else if(tab==='favoritas')list=list.filter(function(r){return r.favorite;});
@@ -4789,6 +4837,11 @@ function recipeSuggestions(tab,meal){
      (ou meal desconhecido), nenhuma receita é escondida. */
   var mf=normalizeMeal(meal);
   if(mf)list=list.filter(function(r){return normalizeMeal(r.meal)===mf;});
+  /* v2.3.1: filtro por dificuldade combinável com aba e refeição.
+     Sem difficulty (ou desconhecida), nenhuma receita é escondida;
+     'sem' mostra só as sem dificuldade marcada. */
+  var df=normalizeDifficultyFilter(difficulty);
+  if(df)list=list.filter(function(r){return recipeMatchesDifficulty(r,df);});
   var scored=list.map(function(r){
     return {recipe:r,availability:recipeAvailability(r)};
   });
@@ -4943,6 +4996,11 @@ function setRecipeMealFilter(id){
   recipeDetailId='';render();
   return true;
 }
+function setRecipeDifficultyFilter(id){
+  recipeDifficultyFilter=normalizeDifficultyFilter(id);
+  recipeDetailId='';render();
+  return true;
+}
 function openRecipeDetail(enc){
   var r=findRecipe(decodeURIComponent(enc));
   if(!r)return;
@@ -5086,11 +5144,19 @@ function recipeCardHtml(r,av){
     +'<button type="button" class="rowbtn" onclick="toggleFavoriteUi(\''+idEnc+'\')" aria-label="Favoritar '+esc(r.name)+'">'+(r.favorite?'★ Favorita':'☆ Favoritar')+'</button>'
     +'</div>';
 }
+/* v2.3.1: caixinha com rolagem interna da lista de receitas.
+   Vale para as sugestões da aba/filtros e para os resultados de
+   "O que cozinhar com isto?" (também podem ser muitos) — o cardápio
+   da semana não entra: são só 7 dias fixos. */
+function recipeScrollBoxHtml(cardsHtml,count,label){
+  var hint=count>5?'<p class="sub recipe-scroll-hint">📜 '+count+' receitas — role dentro da caixinha para ver todas.</p>':'';
+  return hint+'<div class="recipe-scrollbox" tabindex="0" role="region" aria-label="'+esc(label||'Lista de receitas')+'">'+cardsHtml+'</div>';
+}
 function cookWithHtml(){
   var list=recipesByIngredient(cookWith);
   if(!list.length)return '<p class="sub">Nenhuma receita cadastrada usa '+esc(cookWith)+' ainda.</p>';
   return '<p class="sub">Receitas que usam '+esc(cookWith)+':</p>'
-    +list.map(function(r){return recipeCardHtml(r,recipeAvailability(r));}).join('');
+    +recipeScrollBoxHtml(list.map(function(r){return recipeCardHtml(r,recipeAvailability(r));}).join(''),list.length,'Receitas que usam '+cookWith);
 }
 function menuHtml(){
   var plan=menuPlan();
@@ -5185,35 +5251,64 @@ function renderReceitas(){
     return '<button type="button" class="subtab'+(recipeTab===t.id?' active':'')+'" onclick="setRecipeTab(\''+t.id+'\')">'+t.label+' ('+count+')</button>';
   }).join('')+'</div>';
   /* v2.2.0: filtro por refeição (chips), combinável com as abas.
-     A contagem de cada chip respeita a aba atual. */
+     v2.3.1: filtro por dificuldade (chips no mesmo padrão),
+     combinável com aba E refeição. A contagem de cada fileira
+     respeita a aba e o outro filtro, para o número do chip ser
+     exatamente o que aparece ao tocar nele. */
   var tabList=recipeTab==='dieta'?dietRecipes():recipeTab==='favoritas'?favoriteRecipes():db.recipes;
-  /* v2.2.1: chips numa fileira única rolável (rótulo "Refeição:"
-     fixo à esquerda, fora da rolagem) e ações numa fileira própria,
-     lado a lado — nada escondido, contagens e filtro iguais. */
+  var mealBase=tabList.filter(function(r){return recipeMatchesDifficulty(r,recipeDifficultyFilter);});
+  var diffBase=tabList.filter(function(r){return !recipeMealFilter||normalizeMeal(r.meal)===recipeMealFilter;});
+  /* v2.2.1: chips numa fileira única rolável (rótulo fixo à
+     esquerda, fora da rolagem) e ações numa fileira própria,
+     lado a lado — nada escondido. v2.3.1: a fileira de
+     dificuldade segue o mesmo desenho, logo abaixo da refeição. */
   html+='<div class="meal-filter" role="group" aria-label="Filtrar por refeição"><span class="meal-filter-label">Refeição:</span><div class="meal-chips">'
-    +'<button type="button" class="mealchip'+(recipeMealFilter===''?' active':'')+'" aria-pressed="'+(recipeMealFilter===''?'true':'false')+'" onclick="setRecipeMealFilter(\'\')">Todas ('+tabList.length+')</button>'
+    +'<button type="button" class="mealchip'+(recipeMealFilter===''?' active':'')+'" aria-pressed="'+(recipeMealFilter===''?'true':'false')+'" onclick="setRecipeMealFilter(\'\')">Todas ('+mealBase.length+')</button>'
     +RECIPE_MEALS.map(function(m){
-      var c=tabList.filter(function(r){return normalizeMeal(r.meal)===m.id;}).length;
+      var c=mealBase.filter(function(r){return normalizeMeal(r.meal)===m.id;}).length;
       return '<button type="button" class="mealchip'+(recipeMealFilter===m.id?' active':'')+'" aria-pressed="'+(recipeMealFilter===m.id?'true':'false')+'" onclick="setRecipeMealFilter(\''+m.id+'\')">'+m.icon+' '+m.label+' ('+c+')</button>';
     }).join('')+'</div></div>';
+  var semMarcar=diffBase.filter(function(r){return !normalizeDifficulty(r.difficulty);}).length;
+  html+='<div class="meal-filter diff-filter" role="group" aria-label="Filtrar por dificuldade"><span class="meal-filter-label">Dificuldade:</span><div class="meal-chips diff-chips">'
+    +'<button type="button" class="mealchip diffchip'+(recipeDifficultyFilter===''?' active':'')+'" aria-pressed="'+(recipeDifficultyFilter===''?'true':'false')+'" onclick="setRecipeDifficultyFilter(\'\')">Todas ('+diffBase.length+')</button>'
+    +RECIPE_DIFFICULTIES.map(function(d){
+      var c=diffBase.filter(function(r){return normalizeDifficulty(r.difficulty)===d.id;}).length;
+      return '<button type="button" class="mealchip diffchip'+(recipeDifficultyFilter===d.id?' active':'')+'" aria-pressed="'+(recipeDifficultyFilter===d.id?'true':'false')+'" onclick="setRecipeDifficultyFilter(\''+d.id+'\')">'+d.label+' ('+c+')</button>';
+    }).join('')
+    /* Decisão v2.3.1: receita sem dificuldade aparece em "Todas" e
+       ganha o chip "Sem marcar" só quando existe alguma no recorte
+       atual (ou quando ele está selecionado) — assim ela nunca some
+       sem explicação e dá para achar as que faltam marcar, sem um
+       chip morto ocupando a fileira quando está tudo marcado. */
+    +((semMarcar>0||recipeDifficultyFilter==='sem')
+      ?'<button type="button" class="mealchip diffchip'+(recipeDifficultyFilter==='sem'?' active':'')+'" aria-pressed="'+(recipeDifficultyFilter==='sem'?'true':'false')+'" onclick="setRecipeDifficultyFilter(\'sem\')">Sem marcar ('+semMarcar+')</button>'
+      :'')
+    +'</div></div>';
   html+='<div class="recipe-actions"><button type="button" class="btn secondary" onclick="openRecipeModal()">＋ Nova receita</button><button type="button" class="btn secondary" onclick="openRecipeImport()">⬆️ Importar receitas</button></div>';
   if(!db.recipes.length){
     return html+emptyPanel('🍲','Nenhuma receita cadastrada','Cadastre suas receitas para receber sugestões a partir do estoque, priorizando o que vence primeiro. O que faltar vai para a lista com um toque.');
   }
-  var sugg=recipeSuggestions(recipeTab,recipeMealFilter);
+  var sugg=recipeSuggestions(recipeTab,recipeMealFilter,recipeDifficultyFilter);
   if(!sugg.length){
     var mealLbl=mealLabel(recipeMealFilter);
-    var emptyTxt=mealLbl
-      ?'Nenhuma receita de '+mealLbl.toLowerCase()+' aqui ainda — escolha a refeição ao cadastrar ou editar uma receita, ou toque em “Todas” para ver tudo.'
-      :recipeTab==='dieta'
-      ?'Nenhuma receita de dieta ainda — marque “dieta de emagrecimento” ao cadastrar ou editar uma receita.'
-      :recipeTab==='favoritas'
-      ?'Nenhuma favorita ainda — toque em “☆ Favoritar” numa receita para marcar.'
-      :'Nenhuma receita nesta aba.';
+    var diffLbl=difficultyFilterLabel(recipeDifficultyFilter);
+    var emptyTxt;
+    if(mealLbl||diffLbl){
+      var recorte=[];
+      if(mealLbl)recorte.push('de '+mealLbl.toLowerCase());
+      if(diffLbl)recorte.push(recipeDifficultyFilter==='sem'?'sem dificuldade marcada':'de dificuldade '+diffLbl.toLowerCase());
+      emptyTxt='Nenhuma receita '+recorte.join(' ')+' aqui ainda — escolha a refeição e a dificuldade ao cadastrar ou editar uma receita, ou toque em “Todas” nos filtros para ver tudo.';
+    }
+    else if(recipeTab==='dieta')emptyTxt='Nenhuma receita de dieta ainda — marque “dieta de emagrecimento” ao cadastrar ou editar uma receita.';
+    else if(recipeTab==='favoritas')emptyTxt='Nenhuma favorita ainda — toque em “☆ Favoritar” numa receita para marcar.';
+    else emptyTxt='Nenhuma receita nesta aba.';
     html+=emptyPanel('🍲','Nada por aqui ainda',emptyTxt);
   }else{
     var mealHead=recipeMealFilter?mealInfo(recipeMealFilter):null;
-    html+='<section class="panel"><h3>'+(recipeTab==='dieta'?'🥗 Receitas de dieta':recipeTab==='favoritas'?'⭐ Favoritas':'🍲 Sugestões para você')+(mealHead?' · '+mealHead.icon+' '+mealHead.label:'')+'</h3><p class="sub">Ordenadas por: dá para fazer primeiro, depois as que usam o que vence antes.</p>'+sugg.map(function(s){return recipeCardHtml(s.recipe,s.availability);}).join('')+'</section>';
+    var diffHead=difficultyFilterLabel(recipeDifficultyFilter);
+    html+='<section class="panel"><h3>'+(recipeTab==='dieta'?'🥗 Receitas de dieta':recipeTab==='favoritas'?'⭐ Favoritas':'🍲 Sugestões para você')+(mealHead?' · '+mealHead.icon+' '+mealHead.label:'')+(diffHead?' · '+esc(diffHead):'')+'</h3><p class="sub">Ordenadas por: dá para fazer primeiro, depois as que usam o que vence antes.</p>'
+      +recipeScrollBoxHtml(sugg.map(function(s){return recipeCardHtml(s.recipe,s.availability);}).join(''),sugg.length,'Lista de receitas')
+      +'</section>';
   }
   var stockNames=stockProducts();
   html+='<section class="panel"><h3>🍅 O que cozinhar com isto?</h3><p class="sub">Escolha um item do estoque e veja as receitas que usam ele.</p><div class="formgrid"><div class="field full"><label>Item do estoque</label><select onchange="setCookWith(this.value)"><option value="">— Escolher —</option>'+stockNames.map(function(n){return '<option value="'+esc(n)+'"'+(cookWith===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div></div>'+(cookWith?cookWithHtml():'')+'</section>';
@@ -11340,6 +11435,10 @@ window.__md={
   get recipeTab(){return recipeTab;},set recipeTab(v){recipeTab=v;},
   get recipeMealFilter(){return recipeMealFilter;},set recipeMealFilter(v){recipeMealFilter=v;},
   setRecipeMealFilter:setRecipeMealFilter,
+  get recipeDifficultyFilter(){return recipeDifficultyFilter;},set recipeDifficultyFilter(v){recipeDifficultyFilter=v;},
+  setRecipeDifficultyFilter:setRecipeDifficultyFilter,
+  normalizeDifficultyFilter:normalizeDifficultyFilter,difficultyFilterLabel:difficultyFilterLabel,
+  recipeMatchesDifficulty:recipeMatchesDifficulty,recipeScrollBoxHtml:recipeScrollBoxHtml,
   get recipeDetailId(){return recipeDetailId;},set recipeDetailId(v){recipeDetailId=v;},
   get recipeDetailServings(){return recipeDetailServings;},set recipeDetailServings(v){recipeDetailServings=v;},
   get recipeEditId(){return recipeEditId;},set recipeEditId(v){recipeEditId=v;},

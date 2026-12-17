@@ -1,4 +1,4 @@
-/* Testes automatizados — Minha Despensa v2.3.0: duas correções a
+/* Testes automatizados — Minha Despensa v2.3.1: duas correções a
    partir de prints do Marcio.
    1) Topo da tela Receitas organizado em 3 fileiras limpas: abas,
       refeição (rótulo fixo + chips numa fileira ÚNICA rolável na
@@ -98,7 +98,9 @@ console.log('== Topo de Receitas: estrutura, contagens e filtro × abas ==');
     iTabs >= 0 && iTabs < iMeal && iMeal < iChips && iChips < iActions && iActions < iSugg);
   check('rótulo "Refeição:" fora da fileira rolável de chips',
     html.indexOf('meal-filter-label">Refeição:</span><div class="meal-chips">') >= 0);
-  const chipsHtml = html.slice(iChips, iActions);
+  /* v2.3.1: a fileira de dificuldade fica entre a de refeição e as
+     ações; o recorte dos 6 chips de refeição vai até ela. */
+  const chipsHtml = html.slice(iChips, html.indexOf('diff-filter'));
   check('6 chips dentro da fileira rolável, com contagens',
     (chipsHtml.match(/class="mealchip/g) || []).length === 6
     && chipsHtml.includes('Todas (6)') && chipsHtml.includes('☕ Café (1)')
@@ -225,20 +227,20 @@ console.log('== Rodapé: organização do Minhas Finanças, cor do tema ==');
   window.close();
 }
 
-console.log('== Versão 2.3.0 / v32 consistente ==');
+console.log('== Versão 2.3.1 / v33 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-  check('package.json 2.3.0 e npm test inclui esta suíte',
-    pkg.version === '2.3.0' && pkg.scripts.test.includes('test-v221.js'));
-  check('build.gradle versionCode 32 / versionName 2.3.0',
-    /versionCode 32\b/.test(gradle) && /versionName "2\.3\.0"/.test(gradle));
-  check('rodapé e APP_VERSION 2.3.0 (v32)',
-    HTML.includes('Versão 2.3.0 (v32)') && HTML.includes("APP_VERSION='2.3.0'"));
-  check('artefato do workflow minha-despensa-nova-v2.3.0',
-    workflow.includes('name: minha-despensa-nova-v2.3.0'));
+  check('package.json 2.3.1 e npm test inclui esta suíte',
+    pkg.version === '2.3.1' && pkg.scripts.test.includes('test-v221.js'));
+  check('build.gradle versionCode 33 / versionName 2.3.1',
+    /versionCode 33\b/.test(gradle) && /versionName "2\.3\.1"/.test(gradle));
+  check('rodapé e APP_VERSION 2.3.1 (v33)',
+    HTML.includes('Versão 2.3.1 (v33)') && HTML.includes("APP_VERSION='2.3.1'"));
+  check('artefato do workflow minha-despensa-nova-v2.3.1',
+    workflow.includes('name: minha-despensa-nova-v2.3.1'));
 }
 
-console.log('\nv2.3.0: ' + pass + ' passaram, ' + fail + ' falharam.');
+console.log('\nv2.3.1: ' + pass + ' passaram, ' + fail + ' falharam.');
 if (fail) { console.log('Falhas: ' + failures.join(' | ')); process.exit(1); }
