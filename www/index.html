@@ -247,7 +247,7 @@ details.more-details[open]>summary::after{content:"▴"}
 <p class="footer">Minha Despensa • Versão 1.6.0 (v25)</p>
 </div>
 
-<div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
+<div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
 
 <div class="modal" id="onboardingModal"><div class="dialog"><div class="dialog-head"><h3 id="onbTitle">Bem-vindo ao Minha Despensa</h3><button class="iconbtn" aria-label="Fechar" onclick="onboardingSkip()">✕</button></div><div class="onb-dots" id="onbDots">● ○ ○</div><div id="onbBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="onboardingSkip()">Pular</button><button type="button" class="btn" id="onbNextBtn" onclick="onboardingNext()">Próximo</button></div></div></div>
 
@@ -261,7 +261,11 @@ details.more-details[open]>summary::after{content:"▴"}
 
 <div class="modal" id="recipeModal"><div class="dialog"><div class="dialog-head"><h3 id="recipeModalTitle">Nova receita</h3><button class="iconbtn" aria-label="Fechar" onclick="closeRecipeModal()">✕</button></div><div class="formgrid"><div class="field full"><label>Nome da receita *</label><input id="recipeName" type="text" maxlength="80" placeholder="Ex.: frango assado com batata"></div><div class="field"><label>Porções base *</label><input id="recipeServings" type="number" min="1" step="1" value="4"></div><div class="field"><label>Tempo de preparo (min)</label><input id="recipePrepTime" type="number" min="0" step="1" placeholder="Ex.: 40"></div><div class="field"><label>Calorias por porção (kcal)</label><input id="recipeCalories" type="number" min="0" step="1" placeholder="Ex.: 350"></div><div class="field full"><label>Ingredientes * — um por linha, com quantidade</label><textarea id="recipeIngredients" class="quickadd" placeholder="1 kg frango&#10;500 g batata&#10;2 un tomate"></textarea></div><div class="field full"><label>Modo de preparo</label><textarea id="recipeInstructions" class="quickadd" placeholder="Como preparar, passo a passo..."></textarea></div></div><label class="checkline"><input type="checkbox" id="recipeDiet"><span>Dieta de emagrecimento — receita mais leve, aparece na aba Dieta</span></label><label class="checkline"><input type="checkbox" id="recipeNoFry"><span>Sem fritura (leve)</span></label><label class="checkline"><input type="checkbox" id="recipeFreeze"><span>Dá para congelar (marmita)</span></label><div class="actions"><button type="button" class="btn secondary" onclick="closeRecipeModal()">Cancelar</button><button type="button" class="btn" onclick="saveRecipeFromForm()">Salvar receita</button></div></div></div>
 
-<div class="modal" id="backupModal"><div class="dialog"><div class="dialog-head"><h3>Importar backup</h3><button class="iconbtn" aria-label="Fechar" onclick="closeBackupModal()">✕</button></div><div id="backupModalBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeBackupModal()">Cancelar</button><button type="button" class="btn" id="backupImportKeepBtn" onclick="confirmBackupImport('keep-both')">Importar</button><button type="button" class="btn" id="backupImportMergeBtn" style="display:none" onclick="confirmBackupImport('merge-names')">Importar juntando os iguais</button></div></div></div>
+<div class="modal" id="backupModal"><div class="dialog"><div class="dialog-head"><h3>Importar backup</h3><button class="iconbtn" aria-label="Fechar" onclick="closeBackupModal()">✕</button></div><div id="backupModalBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeBackupModal()">Cancelar</button><button type="button" class="btn secondary" id="backupImportReplaceBtn" onclick="confirmBackupImport('replace')">Substituir tudo</button><button type="button" class="btn" id="backupImportKeepBtn" onclick="confirmBackupImport('keep-both')">Importar</button><button type="button" class="btn" id="backupImportMergeBtn" style="display:none" onclick="confirmBackupImport('merge-names')">Importar juntando os iguais</button></div></div></div>
+
+<div class="modal" id="driveRestoreModal"><div class="dialog"><div class="dialog-head"><h3>☁️ Restaurar do Google Drive</h3><button class="iconbtn" aria-label="Fechar" onclick="closeDriveRestoreModal()">✕</button></div><div id="driveRestoreBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeDriveRestoreModal()">Fechar</button></div></div></div>
+
+<div class="modal" id="backupPasswordModal"><div class="dialog"><div class="dialog-head"><h3 id="backupPasswordTitle">Backup com senha</h3><button class="iconbtn" aria-label="Fechar" onclick="closeBackupPasswordModal()">✕</button></div><p class="sub" id="backupPasswordText"></p><div class="formgrid"><div class="field"><label>Senha do backup *</label><input id="backupPasswordInput" type="password" autocomplete="off" placeholder="Senha"></div><div class="field" id="backupPasswordConfirmField"><label>Confirmar senha *</label><input id="backupPasswordConfirm" type="password" autocomplete="off" placeholder="Repita a senha"></div></div><div class="lock-error" id="backupPasswordError"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeBackupPasswordModal()">Cancelar</button><button type="button" class="btn" id="backupPasswordBtn" onclick="submitBackupPassword()">Continuar</button></div></div></div>
 
 <div class="modal" id="backupResultModal"><div class="dialog"><div class="dialog-head"><h3 id="backupResultTitle">Backup pronto</h3><button class="iconbtn" aria-label="Fechar" onclick="closeBackupResult()">✕</button></div><div id="backupResultBody"></div><textarea class="backup-text" id="backupTextArea" readonly style="display:none"></textarea><div class="actions"><button type="button" class="btn secondary" id="backupCopyBtn" onclick="copyBackupText()">📋 Copiar backup</button><button type="button" class="btn secondary" id="backupShareBtn" onclick="shareLastFile()">📤 Compartilhar</button><button type="button" class="btn" id="backupDownloadBtn" onclick="downloadLastFile()">⬇️ Baixar novamente</button><button type="button" class="btn secondary" id="backupCloseBtn" onclick="closeBackupResult()">Fechar</button></div></div></div>
 
@@ -284,6 +288,9 @@ var APP_VERSION='1.6.0';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
+/* Evolução etapa 1: cópia automática de antes da última restauração
+   (chave separada do aparelho; nunca vai dentro do backup). */
+var PRE_RESTORE_KEY='minhaDespensa_v1_antes_de_restaurar';
 var SCHEMA_VERSION=1;
 
 var THEMES={
@@ -660,6 +667,56 @@ function hashPin(pin){
 }
 function lockIsEnabled(){return !!(db.settings&&db.settings.lockEnabled&&db.settings.pinHash);}
 
+/* PIN — limite de tentativas (evolução etapa 1): após erros repetidos,
+   espera progressiva antes da próxima tentativa pelo PIN (3º erro: 30s,
+   depois dobra a cada erro, teto de 15 min). O contador fica numa chave
+   separada do aparelho (não vai no backup, sobrevive a fechar o app) e
+   zera ao acertar o PIN ou ao desbloquear pela digital — a digital
+   continua como caminho durante a espera, sem bloqueio irrecuperável.
+   Apagar os dados/recomeçar também zera o contador. */
+var PIN_ATTEMPTS_KEY='minhaDespensa_v1_pin_tentativas';
+function pinWaitSecondsForFails(fails){
+  var f=Number(fails)||0;
+  if(f<3)return 0;
+  return Math.min(900,30*Math.pow(2,f-3));
+}
+function pinAttemptsLoad(){
+  try{
+    var raw=store.get(PIN_ATTEMPTS_KEY);
+    if(!raw)return {fails:0,lockedUntil:0};
+    var v=JSON.parse(raw);
+    if(!v||typeof v!=='object')return {fails:0,lockedUntil:0};
+    return {fails:Math.max(0,Math.floor(Number(v.fails)||0)),lockedUntil:Number(v.lockedUntil)||0};
+  }catch(e){return {fails:0,lockedUntil:0};}
+}
+function pinAttemptsSave(state){
+  try{store.set(PIN_ATTEMPTS_KEY,JSON.stringify({fails:state.fails||0,lockedUntil:state.lockedUntil||0}));return true;}
+  catch(e){return false;}
+}
+function pinAttemptsClear(){try{store.remove(PIN_ATTEMPTS_KEY);}catch(e){}}
+function pinLockStatus(nowMs){
+  var now=(typeof nowMs==='number')?nowMs:Date.now();
+  var st=pinAttemptsLoad();
+  var waitMs=Math.max(0,(st.lockedUntil||0)-now);
+  return {fails:st.fails,lockedUntil:st.lockedUntil||0,waitSeconds:Math.ceil(waitMs/1000),waiting:waitMs>0};
+}
+function pinRegisterFailure(nowMs){
+  var now=(typeof nowMs==='number')?nowMs:Date.now();
+  var st=pinAttemptsLoad();
+  st.fails=(st.fails||0)+1;
+  var wait=pinWaitSecondsForFails(st.fails);
+  st.lockedUntil=wait>0?now+wait*1000:0;
+  pinAttemptsSave(st);
+  return {fails:st.fails,waitSeconds:wait,lockedUntil:st.lockedUntil};
+}
+function pinWaitText(seconds){
+  var s=Math.max(0,Math.ceil(Number(seconds)||0));
+  if(s<60)return s+(s===1?' segundo':' segundos');
+  var m=Math.floor(s/60),r=s%60;
+  var mt=m+(m===1?' minuto':' minutos');
+  return r?mt+' e '+r+(r===1?' segundo':' segundos'):mt;
+}
+
 /* DIGITAL — a mesma já cadastrada no celular, via @capgo/capacitor-native-biometric.
    useFallback:false: o PIN do celular NUNCA é usado como alternativa; cancelar
    a digital volta ao PIN do app. Sem digital cadastrada, só o PIN. */
@@ -692,6 +749,8 @@ function showLockScreen(){
   var m=$('lockScreen');if(m)m.style.display='flex';
   var b=$('lockBioBtn');if(b)b.style.display=(db.settings&&db.settings.lockBiometric)?'':'none';
   lockMsg('');
+  var _pinSt=pinLockStatus();
+  if(_pinSt.waiting)lockMsg('Muitas tentativas de PIN. Espere '+pinWaitText(_pinSt.waitSeconds)+' antes de tentar de novo.'+((db.settings&&db.settings.lockBiometric)?' A digital continua funcionando.':''));
   var inp=$('lockPinInput');
   if(inp){inp.value='';try{inp.focus();}catch(e){}}
   if(db.settings&&db.settings.lockBiometric){
@@ -700,21 +759,30 @@ function showLockScreen(){
 }
 function hideLockScreen(){var m=$('lockScreen');if(m)m.style.display='none';}
 function afterUnlock(){hideLockScreen();render();maybeShowOnboarding();try{var _br=scheduleBackupReminder();if(_br&&_br.catch)_br.catch(function(){});}catch(e){}}
-function unlockWithPin(){
+function unlockWithPin(nowMs){
   var inp=$('lockPinInput');
   var pin=inp?String(inp.value||'').trim():'';
-  if(!/^\d{4}$/.test(pin)){lockMsg('Digite os 4 dígitos do PIN.');return;}
-  if(hashPin(pin)!==(db.settings&&db.settings.pinHash)){
-    lockMsg('PIN errado. Tente de novo.');
-    if(inp){inp.value='';inp.focus();}
-    return;
+  var st=pinLockStatus(nowMs);
+  if(st.waiting){
+    lockMsg('Muitas tentativas de PIN. Espere '+pinWaitText(st.waitSeconds)+' antes de tentar de novo.'+((db.settings&&db.settings.lockBiometric)?' A digital continua funcionando.':''));
+    return {ok:false,error:'pin-wait',waitSeconds:st.waitSeconds,fails:st.fails};
   }
+  if(!/^\d{4}$/.test(pin)){lockMsg('Digite os 4 dígitos do PIN.');return {ok:false,error:'pin-format'};}
+  if(hashPin(pin)!==(db.settings&&db.settings.pinHash)){
+    var reg=pinRegisterFailure(nowMs);
+    if(reg.waitSeconds>0)lockMsg('PIN errado. Por segurança, espere '+pinWaitText(reg.waitSeconds)+' antes de tentar de novo.'+((db.settings&&db.settings.lockBiometric)?' A digital continua funcionando.':''));
+    else lockMsg('PIN errado. Tente de novo.');
+    if(inp){inp.value='';inp.focus();}
+    return {ok:false,error:'pin-wrong',fails:reg.fails,waitSeconds:reg.waitSeconds};
+  }
+  pinAttemptsClear();
   lockMsg('');afterUnlock();
+  return {ok:true};
 }
 async function tryBiometricUnlock(silent){
   try{
     var r=await bioVerify();
-    if(r&&r.ok){afterUnlock();return true;}
+    if(r&&r.ok){pinAttemptsClear();afterUnlock();return true;}
     if(!silent)lockMsg(r&&r.supported===false?'Digital não disponível neste aparelho — use o PIN.':'Digital não reconhecida — tente de novo ou use o PIN.');
     return false;
   }catch(e){
@@ -726,6 +794,8 @@ function forgotPinReset(){
   openConfirm('Apagar dados e recomeçar?','<p>Isso apaga <b>todos os dados</b> deste aparelho: listas, estoque, preços e receitas. Depois dá para recuperar tudo importando um backup em Ajustes.</p>',function(){
     store.remove(KEY);
     store.remove(BACKUP_KEY);
+    pinAttemptsClear();
+    try{store.remove(PRE_RESTORE_KEY);}catch(e){}
     db=defaults();hideLockScreen();
     try{if(typeof location!=='undefined'&&location.reload)location.reload();}catch(e){}
     render();maybeShowOnboarding();
@@ -767,6 +837,7 @@ function savePinSetup(){
   if(pinModalMode==='disable'){
     if(hashPin(pin)!==db.settings.pinHash){showToast('PIN errado — o bloqueio continua ligado.');return;}
     db.settings.lockEnabled=false;db.settings.pinHash='';db.settings.lockBiometric=false;
+    pinAttemptsClear();
     saveData();closePinModal();render();
     showToast('Bloqueio desligado. O app abre sem pedir PIN.');
     return;
@@ -778,6 +849,7 @@ function savePinSetup(){
   db.settings.pinHash=hashPin(pin);
   db.settings.lockEnabled=true;
   db.settings.lockBiometric=!!(chk&&chk.checked);
+  pinAttemptsClear();
   saveData();closePinModal();render();
   showToast('Bloqueio ligado. O app vai pedir o PIN ao abrir. Lembre-se: o PIN não vai no backup.');
 }
@@ -4388,8 +4460,8 @@ function renderAjustes(){
   +'<div class="field"><label>Dias de aviso antes de vencer (separados por vírgula)</label><input id="expiryAlertDaysInput" type="text" inputmode="numeric" value="'+esc(expiryAlertDays().join(', '))+'" placeholder="3, 1, 0"></div>'
   +'<div class="field"><label>Estoque mínimo padrão</label><input id="defaultMinStockInput" type="number" min="1" step="any" value="'+esc(String(num(db.settings.defaultMinStock)>0?db.settings.defaultMinStock:1))+'"></div>'
   +'</div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveStockSettings()">Salvar alertas de validade</button></div></section>'
-+'<section class="panel" id="backupPanel"><h3>💾 Backup e sincronização</h3><p class="sub">Guarde uma cópia dos seus dados para recuperar tudo neste ou em outro celular.</p><p class="sub" style="margin-top:8px">📅 '+esc(lastBackupText())+'</p>'+backupReminderHtml()+'<div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button></div>'+driveAccountHtml()+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" class="backup-pair"><button class="btn secondary" type="button" onclick="exportBackup()">⬇️ Exportar backup</button><label for="backupFileInput" class="btn secondary" style="cursor:pointer">⬆️ Importar backup</label></div><input type="file" id="backupFileInput" class="file-input-hidden" accept=".json,application/json" onchange="handleBackupFile(event)"><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="textbtn" type="button" onclick="shareBackupFile(\'drive\')">📤 Compartilhar backup</button><button class="textbtn" type="button" onclick="exportExcel()">📊 Exportar para Excel</button></div><p class="sub" style="margin-top:12px">Fica em Documentos &gt; minha-despensa-backup-DD-MM-AAAA-HH-MM.json. Para recuperar, toque em Importar backup e escolha esse arquivo.</p><details><summary>Saiba mais</summary><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p><p class="sub"><b>Google Drive — como funciona:</b> toque em “Sincronizar com Google Drive” e entre com a sua conta Google (uma vez). O app procura no SEU Drive uma pasta chamada “Minha Despensa”; se não existir, cria automaticamente na raiz. O backup vai para dentro dessa pasta. Cada pessoa usa a PRÓPRIA conta e a PRÓPRIA pasta no PRÓPRIO Drive — nada se mistura, e o backup de uma pessoa nunca vai para o Drive de outra. O app só tem acesso aos arquivos que ELE criou no Drive (escopo drive.file): não vê o resto do seu Drive. Para sair, toque em “Sair da conta Google” — os backups já enviados ficam no Drive e os dados do aparelho não são apagados.</p><p class="sub">O Drive precisa de internet; sem conexão o botão avisa e não finge que enviou. O app continua funcionando offline: Exportar, Importar e Excel não precisam de internet nem de login.</p><p class="sub">Sem login, dá para guardar o backup do mesmo jeito: “Compartilhar backup” abre a folha do celular — lá você escolhe Google Drive ou Gmail.</p><p class="sub">Enquanto o projeto do Google estiver em modo de teste, o login só funciona para quem estiver na lista de usuários de teste do projeto (até 100 e-mails, sem custo). Abrir para qualquer pessoa depois vai precisar da verificação do Google — fica para depois.</p><p class="sub">A importação só acrescenta sem duplicar: registros com o mesmo identificador não entram duas vezes. Em caso de conflito, prevalece o mais recente, com aviso de quantos foram atualizados.</p></details></section>'
-+'<section class="panel"><h3>🔒 Bloqueio do app</h3><p class="sub">'+esc(lockStatus)+'</p><p class="sub">O PIN tem 4 dígitos e fica guardado só como resumo — nunca em texto. A digital é a mesma já cadastrada no celular; o PIN do app é separado do PIN do celular. Sem digital, o app usa só o PIN. Cancelar a digital volta ao PIN do app.</p><div class="actions" style="justify-content:flex-start;flex-wrap:wrap">'
++'<section class="panel" id="backupPanel"><h3>💾 Backup e sincronização</h3><p class="sub">Guarde uma cópia dos seus dados para recuperar tudo neste ou em outro celular.</p><p class="sub" style="margin-top:8px">📅 '+esc(lastBackupText())+'</p>'+backupReminderHtml()+'<div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button></div><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn secondary" type="button" onclick="listDriveBackups()">☁️ Restaurar do Google Drive</button></div>'+driveAccountHtml()+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" class="backup-pair"><button class="btn secondary" type="button" onclick="exportBackup()">⬇️ Exportar backup</button><label for="backupFileInput" class="btn secondary" style="cursor:pointer">⬆️ Importar backup</label></div><input type="file" id="backupFileInput" class="file-input-hidden" accept=".json,application/json" onchange="handleBackupFile(event)"><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="textbtn" type="button" onclick="shareBackupFile(\'drive\')">📤 Compartilhar backup</button><button class="textbtn" type="button" onclick="openBackupPasswordModal(\'export\')">🔐 Exportar com senha</button><button class="textbtn" type="button" onclick="exportExcel()">📊 Exportar para Excel</button></div>'+preRestoreBackupHtml()+'<p class="sub" style="margin-top:12px">Fica em Documentos &gt; minha-despensa-backup-DD-MM-AAAA-HH-MM.json. Para recuperar, toque em Importar backup e escolha esse arquivo.</p><details><summary>Saiba mais</summary><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p><p class="sub"><b>Google Drive — como funciona:</b> toque em “Sincronizar com Google Drive” e entre com a sua conta Google (uma vez). O app procura no SEU Drive uma pasta chamada “Minha Despensa”; se não existir, cria automaticamente na raiz. O backup vai para dentro dessa pasta. Cada pessoa usa a PRÓPRIA conta e a PRÓPRIA pasta no PRÓPRIO Drive — nada se mistura, e o backup de uma pessoa nunca vai para o Drive de outra. O app só tem acesso aos arquivos que ELE criou no Drive (escopo drive.file): não vê o resto do seu Drive. Para sair, toque em “Sair da conta Google” — os backups já enviados ficam no Drive e os dados do aparelho não são apagados.</p><p class="sub">O Drive precisa de internet; sem conexão o botão avisa e não finge que enviou. O app continua funcionando offline: Exportar, Importar e Excel não precisam de internet nem de login.</p><p class="sub">Sem login, dá para guardar o backup do mesmo jeito: “Compartilhar backup” abre a folha do celular — lá você escolhe Google Drive ou Gmail.</p><p class="sub">Enquanto o projeto do Google estiver em modo de teste, o login só funciona para quem estiver na lista de usuários de teste do projeto (até 100 e-mails, sem custo). Abrir para qualquer pessoa depois vai precisar da verificação do Google — fica para depois.</p><p class="sub">A importação só acrescenta sem duplicar: registros com o mesmo identificador não entram duas vezes. Em caso de conflito, prevalece o mais recente, com aviso de quantos foram atualizados.</p><p class="sub"><b>Restaurar do Google Drive:</b> o botão lista os backups que o próprio app guardou na pasta “Minha Despensa” do seu Drive, com data e tamanho. Toque num deles para ver o resumo (quantos itens de lista, estoque, receitas e compras) e só então confirmar. Sem internet, sem login ou sem nenhum backup lá, o app avisa e nada é alterado.</p><p class="sub"><b>Antes de restaurar:</b> o app guarda sozinho uma cópia de como os dados estavam antes (neste aparelho e, quando dá, também em Documentos). Se a restauração não ficar do seu jeito, volte por “Restaurar a cópia de antes” aqui nesta seção. Arquivo incompleto ou corrompido é recusado antes de mexer em qualquer dado.</p><p class="sub"><b>Backup com senha (opcional):</b> “Exportar com senha” guarda o arquivo embaralhado com a sua senha — só abre com ela, nem o app consegue abrir sem. Guarde a senha num lugar seguro: <b>sem a senha, esse backup não abre</b>. O backup comum e a sincronização com o Drive continuam sem senha, como antes.</p></details></section>'
++'<section class="panel"><h3>🔒 Bloqueio do app</h3><p class="sub">'+esc(lockStatus)+'</p><p class="sub">O PIN tem 4 dígitos e fica guardado só como resumo — nunca em texto. A digital é a mesma já cadastrada no celular; o PIN do app é separado do PIN do celular. Sem digital, o app usa só o PIN. Cancelar a digital volta ao PIN do app. Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro (até 15 minutos); a digital, quando ligada, continua funcionando durante a espera, e acertar o PIN zera a contagem.</p><div class="actions" style="justify-content:flex-start;flex-wrap:wrap">'
     +(lock.lockEnabled
       ?'<button class="btn secondary" type="button" onclick="openPinModal(\'change\')">Trocar PIN</button><button class="btn secondary" type="button" onclick="toggleLockBiometric()">'+(lock.lockBiometric?'Desligar digital':'Ligar digital')+'</button><button class="btn secondary" type="button" onclick="openPinModal(\'disable\')">Desligar bloqueio</button>'
       :'<button class="btn" type="button" onclick="openPinModal(\'setup\')">Ligar bloqueio com PIN</button>')
@@ -4410,6 +4482,8 @@ function askClearAllData(){
   openConfirm('Apagar todos os dados?','<p>Isso apaga <b>tudo</b> que está neste aparelho: listas, estoque, preços, receitas e ajustes. <b>Não dá para desfazer.</b></p><p class="sub">Depois dá para recuperar tudo importando um backup em Ajustes (seção Backup e sincronização).</p>',function(){
     store.remove(KEY);
     store.remove(BACKUP_KEY);
+    pinAttemptsClear();
+    try{store.remove(PRE_RESTORE_KEY);}catch(e){}
     db=defaults();
     page='inicio';
     render();
@@ -4477,7 +4551,9 @@ var BACKUP_FORMAT_VERSION=SCHEMA_VERSION;
 var BACKUP_REMINDER_ID=999002;
 var BACKUP_PERMISSION_PATH='Configurações do celular > Apps > Minha Despensa > Permissões';
 var lastResultFile=null,lastExcelBlob=null,lastExcelName=null;
-var pendingBackup=null,pendingBackupName='';
+var pendingBackup=null,pendingBackupName='',pendingBackupOrigin='',pendingBackupFileDate='';
+var pendingEncryptedBackup=null,backupPasswordMode='export';
+var driveBackupFiles=[];
 
 /* --- Ponte Capacitor (Filesystem / Share / Local Notifications) ---
    É o que faz o salvar em Documentos funcionar dentro do APK: o
@@ -4734,14 +4810,31 @@ function buildBackupFile(){
 }
 function validateBackupData(data){
   if(!data||typeof data!=='object'||Array.isArray(data))return {ok:false,error:'not-object'};
+  if(isEncryptedBackup(data))return {ok:false,error:'encrypted-needs-password'};
   if(data.app!==BACKUP_APP)return {ok:false,error:'wrong-app'};
-  if(typeof data.schemaVersion!=='number')return {ok:false,error:'no-schema-version'};
+  if(typeof data.schemaVersion!=='number'||!isFinite(data.schemaVersion))return {ok:false,error:'no-schema-version'};
   if(data.schemaVersion>SCHEMA_VERSION)return {ok:false,error:'newer-version'};
+  if(data.schemaVersion<1||Math.floor(data.schemaVersion)!==data.schemaVersion)return {ok:false,error:'no-schema-version'};
+  if(data.exportedAt!=null&&isNaN(new Date(data.exportedAt).getTime()))return {ok:false,error:'bad-exported-at'};
   var missing=[];
   COLLECTIONS.forEach(function(c){if(!Array.isArray(data[c]))missing.push(c);});
   if(missing.length)return {ok:false,error:'missing-collections',missing:missing};
-  if(data.settings!=null&&typeof data.settings!=='object')return {ok:false,error:'bad-settings'};
-  if(data.weeklyMenu!=null&&typeof data.weeklyMenu!=='object')return {ok:false,error:'bad-weekly-menu'};
+  /* Evolução etapa 1 — integridade: cada registro tem que ser um objeto
+     (categoria antiga pode ser texto). Arquivo truncado/corrompido com
+     registros quebrados é recusado aqui, antes de mexer em qualquer dado. */
+  var badRecords=false;
+  COLLECTIONS.forEach(function(c){
+    data[c].forEach(function(rec){
+      if(c==='categories'&&typeof rec==='string')return;
+      if(!rec||typeof rec!=='object'||Array.isArray(rec))badRecords=true;
+    });
+  });
+  if(Array.isArray(data.preList))data.preList.forEach(function(rec){if(!rec||typeof rec!=='object'||Array.isArray(rec))badRecords=true;});
+  if(Array.isArray(data.marketNames))data.marketNames.forEach(function(rec){if(!rec||typeof rec!=='object'||Array.isArray(rec))badRecords=true;});
+  if(Array.isArray(data.importedNfceKeys))data.importedNfceKeys.forEach(function(rec){if(typeof rec!=='string'&&(!rec||typeof rec!=='object'||Array.isArray(rec)))badRecords=true;});
+  if(badRecords)return {ok:false,error:'bad-records'};
+  if(data.settings!=null&&(typeof data.settings!=='object'||Array.isArray(data.settings)))return {ok:false,error:'bad-settings'};
+  if(data.weeklyMenu!=null&&(typeof data.weeklyMenu!=='object'||Array.isArray(data.weeklyMenu)))return {ok:false,error:'bad-weekly-menu'};
   /* Backup antigo (v1.0.9) não tem preList — é válido; se vier, tem que ser lista. */
   if(data.preList!=null&&!Array.isArray(data.preList))return {ok:false,error:'bad-prelist'};
   if(data.importedNfceKeys!=null&&!Array.isArray(data.importedNfceKeys))return {ok:false,error:'bad-nfce-keys'};
@@ -4762,9 +4855,248 @@ function importErrorText(err){
     case 'bad-prelist':return 'Esse backup tem uma pré-lista inválida. Nada foi alterado.';
     case 'bad-nfce-keys':return 'Esse backup tem notas importadas inválidas. Nada foi alterado.';
     case 'bad-market-names':return 'Esse backup tem nomes de mercado inválidos. Nada foi alterado.';
+    case 'bad-records':return 'Esse backup está corrompido (há registros quebrados dentro dele). Nada foi alterado.';
+    case 'bad-exported-at':return 'Esse backup tem uma data inválida — pode estar corrompido. Nada foi alterado.';
+    case 'bad-weekly-menu':return 'Esse backup tem um cardápio inválido. Nada foi alterado.';
+    case 'encrypted-needs-password':return 'Esse backup tem senha. Digite a senha para abrir. Nada foi alterado.';
+    case 'wrong-password':return 'Senha errada — esse backup não abriu. Confira a senha e tente de novo. Nada foi alterado.';
+    case 'encrypted-invalid':return 'Esse backup com senha está incompleto ou corrompido. Nada foi alterado.';
+    case 'encrypted-newer-version':return 'Esse backup com senha foi feito numa versão mais nova do app. Atualize o app e tente de novo. Nada foi alterado.';
+    case 'pre-restore-failed':return 'Não consegui guardar a cópia de segurança de antes da restauração, então não restaurei nada. Exporte um backup manual primeiro e tente de novo.';
     case 'save-failed':return 'Não consegui salvar os dados importados. Nada foi alterado.';
     default:return 'Arquivo de backup inválido. Nada foi alterado.';
   }
+}
+
+/* --- Evolução etapa 1: backup com senha (OPCIONAL) ---
+   Web Crypto do próprio aparelho (AES-GCM + PBKDF2/SHA-256, 600 mil
+   voltas, sal e IV aleatórios por arquivo) — sem biblioteca nova.
+   O arquivo continua .json, mas por dentro é um envelope embaralhado:
+   sem a senha ele não abre, nem para o app. O backup comum e a
+   sincronização com o Drive continuam sem senha, como antes. Se o
+   aparelho não tiver Web Crypto, o app avisa e não finge que protegeu. */
+var ENCRYPTED_BACKUP_FORMAT='minha-despensa-backup-com-senha';
+var BACKUP_KDF_ITERATIONS=600000;
+function isEncryptedBackup(data){
+  return !!(data&&typeof data==='object'&&!Array.isArray(data)
+    &&data.app===BACKUP_APP&&data.encrypted===true&&data.format===ENCRYPTED_BACKUP_FORMAT);
+}
+function validateEncryptedBackup(data){
+  if(!isEncryptedBackup(data))return {ok:false,error:'not-encrypted'};
+  if(data.version!==1)return {ok:false,error:'encrypted-newer-version'};
+  var kdf=data.kdf||{},cipher=data.cipher||{};
+  if(kdf.name!=='PBKDF2'||kdf.hash!=='SHA-256')return {ok:false,error:'encrypted-invalid'};
+  if(typeof kdf.iterations!=='number'||kdf.iterations<100000||kdf.iterations>2000000)return {ok:false,error:'encrypted-invalid'};
+  if(cipher.name!=='AES-GCM')return {ok:false,error:'encrypted-invalid'};
+  var salt=base64ToBytes(kdf.salt),iv=base64ToBytes(cipher.iv),body=base64ToBytes(data.data);
+  if(!salt||salt.length<16||!iv||iv.length<12||!body||body.length<17)return {ok:false,error:'encrypted-invalid'};
+  return {ok:true};
+}
+function cryptoSubtle(){
+  try{
+    var c=(typeof window!=='undefined'&&window.crypto)||(typeof crypto!=='undefined'?crypto:null);
+    return c&&c.subtle&&c.getRandomValues?c:null;
+  }catch(e){return null;}
+}
+function bytesToBase64(bytes){
+  try{
+    var bin='',CHUNK=8192,i;
+    for(i=0;i<bytes.length;i+=CHUNK){bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+CHUNK));}
+    return btoa(bin);
+  }catch(e){return '';}
+}
+function base64ToBytes(b64){
+  try{
+    if(typeof b64!=='string'||!b64)return null;
+    var bin=atob(b64);
+    var bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    return bytes;
+  }catch(e){return null;}
+}
+async function deriveBackupKey(c,password,salt,iterations){
+  var base=await c.subtle.importKey('raw',utf8Bytes(String(password||'')),'PBKDF2',false,['deriveKey']);
+  return c.subtle.deriveKey(
+    {name:'PBKDF2',salt:salt,iterations:iterations,hash:'SHA-256'},
+    base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encryptBackupData(data,password){
+  var c=cryptoSubtle();
+  if(!c)return {ok:false,error:'crypto-unavailable',message:'Este aparelho não tem a proteção com senha disponível. Use o Exportar backup comum e guarde o arquivo num lugar seguro.'};
+  if(!password||String(password).length<6)return {ok:false,error:'weak-password',message:'A senha precisa ter pelo menos 6 caracteres. Uma frase que só você sabe funciona bem.'};
+  var v=validateBackupData(data);
+  if(!v.ok)return {ok:false,error:v.error};
+  try{
+    var salt=new Uint8Array(16),iv=new Uint8Array(12);
+    c.getRandomValues(salt);c.getRandomValues(iv);
+    var key=await deriveBackupKey(c,password,salt,BACKUP_KDF_ITERATIONS);
+    var cipherBuf=await c.subtle.encrypt(
+      {name:'AES-GCM',iv:iv,additionalData:utf8Bytes(ENCRYPTED_BACKUP_FORMAT+' v1')},
+      key,utf8Bytes(JSON.stringify(data)));
+    var envelope={
+      app:BACKUP_APP,encrypted:true,format:ENCRYPTED_BACKUP_FORMAT,version:1,
+      exportedAt:data.exportedAt||new Date().toISOString(),
+      kdf:{name:'PBKDF2',hash:'SHA-256',iterations:BACKUP_KDF_ITERATIONS,salt:bytesToBase64(salt)},
+      cipher:{name:'AES-GCM',iv:bytesToBase64(iv)},
+      data:bytesToBase64(new Uint8Array(cipherBuf))
+    };
+    return {ok:true,envelope:envelope};
+  }catch(e){return {ok:false,error:'encrypt-failed',message:'Não consegui proteger o backup com senha. Nada foi salvo — tente de novo ou use o Exportar backup comum.'};}
+}
+async function decryptBackupEnvelope(envelope,password){
+  var v=validateEncryptedBackup(envelope);
+  if(!v.ok)return {ok:false,error:v.error,message:'Esse arquivo com senha está incompleto ou corrompido. Nada foi alterado.'};
+  var c=cryptoSubtle();
+  if(!c)return {ok:false,error:'crypto-unavailable',message:'Este aparelho não consegue abrir backup com senha. Tente num aparelho atualizado. Nada foi alterado.'};
+  if(!password)return {ok:false,error:'wrong-password',message:'Digite a senha desse backup.'};
+  try{
+    var key=await deriveBackupKey(c,password,base64ToBytes(envelope.kdf.salt),envelope.kdf.iterations);
+    var plainBuf=await c.subtle.decrypt(
+      {name:'AES-GCM',iv:base64ToBytes(envelope.cipher.iv),additionalData:utf8Bytes(ENCRYPTED_BACKUP_FORMAT+' v1')},
+      key,base64ToBytes(envelope.data));
+    var parsed=null;
+    try{parsed=JSON.parse(utf8Decode(new Uint8Array(plainBuf)));}catch(e){parsed=null;}
+    if(!parsed)return {ok:false,error:'encrypted-invalid',message:'O backup abriu, mas o conteúdo está corrompido. Nada foi alterado.'};
+    var vv=validateBackupData(parsed);
+    if(!vv.ok)return {ok:false,error:vv.error,message:importErrorText(vv.error)};
+    return {ok:true,data:parsed};
+  }catch(e){
+    return {ok:false,error:'wrong-password',message:'Senha errada — esse backup não abriu. Confira a senha e tente de novo. Nada foi alterado.'};
+  }
+}
+function encryptedBackupFileName(date){
+  return 'minha-despensa-backup-'+backupStamp(date)+'-com-senha.json';
+}
+async function buildEncryptedBackupFile(password){
+  var data=buildBackupData();
+  var enc=await encryptBackupData(data,password);
+  if(!enc.ok)return enc;
+  var json=JSON.stringify(enc.envelope,null,2);
+  var name=encryptedBackupFileName();
+  var blob=null;
+  try{blob=new Blob([json],{type:'application/json'});}catch(e){blob=null;}
+  lastResultFile={blob:blob,name:name,json:json,type:'application/json'};
+  return {ok:true,data:data,envelope:enc.envelope,json:json,name:name,blob:blob};
+}
+/* Janela da senha: serve para exportar com senha e para abrir um
+   backup com senha (arquivo ou Drive). A senha nunca é guardada. */
+function backupPasswordMsg(msg){var e=$('backupPasswordError');if(e)e.textContent=msg||'';}
+function openBackupPasswordModal(mode){
+  backupPasswordMode=mode==='import'?'import':'export';
+  var t=$('backupPasswordTitle'),txt=$('backupPasswordText'),cf=$('backupPasswordConfirmField'),btn=$('backupPasswordBtn');
+  var inp=$('backupPasswordInput'),conf=$('backupPasswordConfirm');
+  if(inp)inp.value='';if(conf)conf.value='';
+  backupPasswordMsg('');
+  if(backupPasswordMode==='import'){
+    if(t)t.textContent='🔐 Backup com senha';
+    if(txt)txt.textContent='Esse backup foi protegido com senha. Digite a senha para ver o resumo e confirmar a restauração. Sem a senha, ele não abre.';
+    if(cf)cf.style.display='none';
+    if(btn)btn.textContent='Abrir backup';
+  }else{
+    if(t)t.textContent='🔐 Exportar backup com senha';
+    if(txt)txt.textContent='O arquivo vai embaralhado com a sua senha (pelo menos 6 caracteres) e só abre com ela. Guarde a senha num lugar seguro: sem a senha, esse backup não abre — nem o app consegue recuperar.';
+    if(cf)cf.style.display='';
+    if(btn)btn.textContent='Exportar com senha';
+  }
+  var m=$('backupPasswordModal');
+  if(m)m.classList.add('open');
+  document.body.classList.add('modal-open');
+  if(inp)try{inp.focus();}catch(e){}
+  return {ok:true,mode:backupPasswordMode};
+}
+function closeBackupPasswordModal(){
+  var m=$('backupPasswordModal');
+  if(m)m.classList.remove('open');
+  document.body.classList.remove('modal-open');
+  var inp=$('backupPasswordInput'),conf=$('backupPasswordConfirm');
+  if(inp)inp.value='';if(conf)conf.value='';
+  if(backupPasswordMode==='import')pendingEncryptedBackup=null;
+}
+async function submitBackupPassword(){
+  var inp=$('backupPasswordInput'),conf=$('backupPasswordConfirm');
+  var pw=inp?String(inp.value||''):'';
+  if(backupPasswordMode==='export'){
+    if(pw.length<6){backupPasswordMsg('A senha precisa ter pelo menos 6 caracteres.');return {ok:false,error:'weak-password'};}
+    if(conf&&String(conf.value||'')!==pw){backupPasswordMsg('As duas senhas não são iguais. Digite de novo.');return {ok:false,error:'password-mismatch'};}
+    closeBackupPasswordModal();
+    return exportBackupEncrypted(pw);
+  }
+  if(!pendingEncryptedBackup){closeBackupPasswordModal();return {ok:false,error:'no-pending-encrypted'};}
+  if(!pw){backupPasswordMsg('Digite a senha desse backup.');return {ok:false,error:'wrong-password'};}
+  var pending=pendingEncryptedBackup;
+  var dec=await decryptBackupEnvelope(pending.envelope,pw);
+  if(!dec.ok){backupPasswordMsg(dec.message||importErrorText(dec.error));return dec;}
+  pendingEncryptedBackup=null;
+  closeBackupPasswordModal();
+  var r=importBackupText(JSON.stringify(dec.data),pending.fileName,{origin:pending.origin,fileDate:pending.fileDate});
+  if(!r.ok)showToast(importErrorText(r.error));
+  return r;
+}
+
+/* --- Evolução etapa 1: cópia automática de antes da restauração ---
+   Antes de importar/restaurar (arquivo ou Drive), o estado atual é
+   guardado numa cópia recuperável: chave separada neste aparelho
+   (conferida na hora, relendo e validando) e, no app, também um
+   arquivo em Documentos. Se a cópia interna não puder ser guardada,
+   a restauração NÃO acontece — nada é alterado. Só a última cópia
+   fica guardada. Apagar todos os dados também apaga essa cópia. */
+function preRestoreFileName(date){
+  var d=date?new Date(date):new Date();
+  return 'minha-despensa-antes-de-restaurar-'+backupStamp(d)+'-'+pad2(d.getSeconds())+'.json';
+}
+function createPreRestoreBackup(origin){
+  var data;
+  try{data=buildBackupData();}catch(e){return {ok:false,error:'pre-restore-failed'};}
+  var now=new Date();
+  var payload={at:now.toISOString(),name:preRestoreFileName(now),origin:origin||'',documents:false,data:data};
+  var json;
+  try{json=JSON.stringify(payload);}catch(e){return {ok:false,error:'pre-restore-failed'};}
+  try{store.set(PRE_RESTORE_KEY,json);}catch(e){return {ok:false,error:'pre-restore-failed'};}
+  var back=loadPreRestoreBackup();
+  if(!back||back.name!==payload.name)return {ok:false,error:'pre-restore-failed'};
+  var result={ok:true,name:payload.name,at:payload.at,internal:true,documents:false};
+  if(isCapacitorApp()){
+    var fileJson=JSON.stringify(data,null,2);
+    result.documentsPromise=(async function(){
+      try{
+        var saved=await saveFileToDocuments(payload.name,textToBase64(fileJson),'application/json');
+        if(!saved.ok)return {ok:false,error:saved.error||'save-failed'};
+        var ver=await verifyBackupInDocuments(payload.name,fileJson,saved.uri);
+        if(!ver.ok)return {ok:false,error:ver.error||'verify-failed'};
+        try{
+          var cur=loadPreRestoreBackup();
+          if(cur&&cur.name===payload.name){cur.documents=true;store.set(PRE_RESTORE_KEY,JSON.stringify(cur));}
+        }catch(e){}
+        return {ok:true,name:payload.name};
+      }catch(e){return {ok:false,error:String(e&&e.message||e)};}
+    })();
+  }
+  return result;
+}
+function loadPreRestoreBackup(){
+  try{
+    var raw=store.get(PRE_RESTORE_KEY);
+    if(!raw)return null;
+    var v=JSON.parse(raw);
+    if(!v||typeof v!=='object'||!v.data)return null;
+    if(!validateBackupData(v.data).ok)return null;
+    return v;
+  }catch(e){return null;}
+}
+function clearPreRestoreBackup(){try{store.remove(PRE_RESTORE_KEY);}catch(e){}}
+function preRestoreBackupHtml(){
+  var pre=loadPreRestoreBackup();
+  if(!pre)return '';
+  var when=backupDisplayBR(pre.at);
+  return '<p class="sub" style="margin-top:12px">↩️ Cópia de antes da última restauração: <b>'+esc(pre.name)+'</b>'
+    +(when?' · '+esc(when):'')
+    +' — guardada '+(pre.documents?'neste aparelho e em Documentos':'neste aparelho')+'.</p>'
+    +'<div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="textbtn" type="button" onclick="restorePreRestoreBackup()">↩️ Restaurar a cópia de antes</button></div>';
+}
+function restorePreRestoreBackup(){
+  var pre=loadPreRestoreBackup();
+  if(!pre){showToast('Não há cópia de antes da restauração guardada neste aparelho.');return {ok:false,error:'no-pre-restore'};}
+  return importBackupText(JSON.stringify(pre.data),pre.name,{origin:'Cópia de antes da última restauração',fileDate:pre.at});
 }
 
 /* --- Gravação em Documentos + confirmação em 3 passos --- */
@@ -4833,7 +5165,7 @@ async function verifyBackupInDocuments(name,json,uri){
   }
   var parsed=null;
   try{parsed=JSON.parse(readText);}catch(e){return {ok:false,error:'invalid-json',step:'conferir-conteudo',steps:{exists:true,readable:true,valid:false},size:statSize,statConfirmed:statConfirmed};}
-  var v=validateBackupData(parsed);
+  var v=isEncryptedBackup(parsed)?validateEncryptedBackup(parsed):validateBackupData(parsed);
   if(!v.ok)return {ok:false,error:v.error,step:'conferir-conteudo',steps:{exists:true,readable:true,valid:false},size:statSize,statConfirmed:statConfirmed};
   var expected=null;
   try{expected=JSON.parse(json);}catch(e){}
@@ -4998,13 +5330,28 @@ function downloadLastFile(){
 async function exportBackup(){
   var file;
   try{file=buildBackupFile();}catch(e){showToast('Não consegui gerar o backup. Tente de novo.');return {ok:false,error:'build-failed'};}
+  return saveExportedBackupFile(file,{});
+}
+/* Evolução etapa 1: exportar com senha (opcional). Sem senha informada,
+   abre a janela da senha; com senha, gera o arquivo embaralhado e salva
+   pelo mesmo caminho conferido do backup comum. */
+async function exportBackupEncrypted(password){
+  if(password==null)return openBackupPasswordModal('export');
+  var file=await buildEncryptedBackupFile(password);
+  if(!file.ok){showToast(file.message||'Não consegui gerar o backup com senha. Nada foi salvo.');return file;}
+  var r=await saveExportedBackupFile(file,{encrypted:true});
+  if(r&&typeof r==='object')r.encrypted=true;
+  return r;
+}
+async function saveExportedBackupFile(file,opts){
+  opts=opts||{};
   if(isCapacitorApp()){
     var saved=await saveFileToDocuments(file.name,textToBase64(file.json),'application/json');
     if(!saved.ok){showBackupSaveFailed({error:saved.error||'save-failed',permission:!!saved.permission,step:'gravar'},'backup');return {ok:false,error:saved.error||'save-failed',step:'gravar',permission:!!saved.permission};}
     var ver=await verifyBackupInDocuments(file.name,file.json,saved.uri);
     if(ver.ok){
       markBackupDone();
-      showToast('Backup salvo em Documentos: '+file.name+'. Abra o app Arquivos para ver.');
+      showToast((opts.encrypted?'Backup com senha salvo em Documentos: ':'Backup salvo em Documentos: ')+file.name+'. Abra o app Arquivos para ver.'+(opts.encrypted?' Guarde a senha: sem ela esse backup não abre.':''));
       if(page==='ajustes'){try{render();}catch(e){}}
       return {ok:true,mode:'documents',name:file.name};
     }
@@ -5017,8 +5364,8 @@ async function exportBackup(){
   var ok=downloadBlob(file.blob,file.name);
   if(ok){
     markBackupDone();
-    showBackupResult('Backup pronto','<p class="sub">Backup baixado: <b>'+esc(file.name)+'</b></p><p class="sub" style="margin-top:8px">Confira a pasta Downloads do celular.</p>',file.json,{primary:'download'});
-    showToast('Backup baixado: '+file.name+'. Confira a pasta Downloads do celular.');
+    showBackupResult(opts.encrypted?'Backup com senha pronto':'Backup pronto','<p class="sub">Backup baixado: <b>'+esc(file.name)+'</b></p><p class="sub" style="margin-top:8px">Confira a pasta Downloads do celular.</p>'+(opts.encrypted?'<p class="sub" style="margin-top:8px">Esse arquivo só abre com a sua senha. Guarde a senha num lugar seguro: <b>sem a senha, esse backup não abre</b>.</p>':''),file.json,{primary:'download'});
+    showToast('Backup baixado: '+file.name+'. Confira a pasta Downloads do celular.'+(opts.encrypted?' Sem a senha, esse backup não abre.':''));
     if(page==='ajustes'){try{render();}catch(e){}}
     return {ok:true,mode:'download',name:file.name};
   }
@@ -5220,6 +5567,12 @@ async function driveApi(path,opts,token,retried){
   }catch(e){return {ok:false,error:'offline'};}
   if(!res)return {ok:false,error:'no-fetch'};
   var data=null;
+  if(opts.responseType==='text'&&res.status>=200&&res.status<300){
+    var text=null;
+    try{text=await res.text();}catch(e){text=null;}
+    if(text==null)return {ok:false,error:'drive-error',status:res.status,data:null};
+    return {ok:true,status:res.status,text:text,data:null};
+  }
   try{data=await res.json();}catch(e){data=null;}
   if(res.status===401&&!retried){
     var lg=await driveLogin();
@@ -5265,6 +5618,158 @@ async function driveUploadBackup(token,folderId,file){
   if(!id)return {ok:false,error:'upload-no-id',message:'O Google não confirmou o envio. Confira no Drive se o arquivo chegou.'};
   return {ok:true,id:id};
 }
+
+/* --- Evolução etapa 1: restaurar direto do Google Drive ---
+   Lista os backups que o próprio app criou na pasta "Minha Despensa"
+   (escopo drive.file: só arquivos do app), mostra data e tamanho,
+   baixa o escolhido e passa pelo MESMO resumo/confirmação da
+   importação por arquivo — com cópia automática de antes. Erros
+   honestos (sem internet, não conectado, nenhum backup, arquivo
+   inválido) não alteram nada. */
+async function driveFindFolderOnly(token){
+  var q="name='"+DRIVE_FOLDER_NAME+"' and mimeType='application/vnd.google-apps.folder' and trashed=false";
+  var list=await driveApi('/drive/v3/files?q='+encodeURIComponent(q)+'&spaces=drive&fields=files(id,name)&pageSize=10',{method:'GET'},token);
+  if(!list.ok)return {ok:false,error:list.error,message:driveApiErrorText(list)};
+  var files=list.data&&Array.isArray(list.data.files)?list.data.files:[];
+  return {ok:true,id:files.length&&files[0].id?files[0].id:null};
+}
+function formatFileSize(bytes){
+  var n=Number(bytes);
+  if(!isFinite(n)||n<0)return '';
+  if(n<1024)return Math.round(n)+' B';
+  if(n<1024*1024)return (n/1024).toFixed(n<10240?1:0).replace('.',',')+' KB';
+  return (n/(1024*1024)).toFixed(1).replace('.',',')+' MB';
+}
+function isDriveBackupName(name){
+  return /^minha-despensa-backup-.+\.json$/i.test(String(name||''));
+}
+async function driveListBackups(token,folderId){
+  var q="'"+folderId+"' in parents and trashed=false";
+  var path='/drive/v3/files?q='+encodeURIComponent(q)
+    +'&spaces=drive&fields='+encodeURIComponent('files(id,name,size,modifiedTime,createdTime,mimeType)')
+    +'&orderBy='+encodeURIComponent('modifiedTime desc')+'&pageSize=50';
+  var r=await driveApi(path,{method:'GET'},token);
+  if(!r.ok)return {ok:false,error:r.error,message:driveApiErrorText(r)};
+  var files=(r.data&&Array.isArray(r.data.files)?r.data.files:[])
+    .filter(function(f){return f&&f.id&&isDriveBackupName(f.name);})
+    .map(function(f){
+      return {id:f.id,name:f.name,size:Number(f.size)||0,
+        modifiedTime:f.modifiedTime||f.createdTime||'',createdTime:f.createdTime||''};
+    })
+    .sort(function(a,b){return String(b.modifiedTime).localeCompare(String(a.modifiedTime));});
+  return {ok:true,files:files,folderId:folderId};
+}
+async function driveDownloadBackup(token,fileId){
+  var r=await driveApi('/drive/v3/files/'+encodeURIComponent(fileId)+'?alt=media',{method:'GET',responseType:'text'},token);
+  if(!r.ok)return {ok:false,error:r.error,message:driveApiErrorText(r)};
+  return {ok:true,text:r.text};
+}
+function closeDriveRestoreModal(){
+  var m=$('driveRestoreModal');
+  if(m)m.classList.remove('open');
+  document.body.classList.remove('modal-open');
+}
+function showDriveBackupList(files){
+  driveBackupFiles=files||[];
+  var body=$('driveRestoreBody');
+  if(!body)return;
+  if(!driveBackupFiles.length){
+    body.innerHTML='<p class="sub">Nenhum backup encontrado na pasta “'+esc(DRIVE_FOLDER_NAME)+'” do seu Google Drive.</p>'
+      +'<p class="sub" style="margin-top:8px">Toque em “Sincronizar com Google Drive” para enviar o primeiro backup. Nada foi alterado.</p>';
+  }else{
+    body.innerHTML='<p class="sub">Backups que o app guardou na pasta “'+esc(DRIVE_FOLDER_NAME)+'” do seu Drive. Toque num deles para ver o resumo antes de restaurar — nada muda até você confirmar.</p>'
+      +driveBackupFiles.map(function(f){
+        var when=backupDisplayBR(f.modifiedTime);
+        var size=formatFileSize(f.size);
+        return '<div class="hist-row" style="align-items:center;gap:8px"><span class="lname"><b>'+esc(f.name)+'</b>'
+          +'<br><span class="sub">'+esc(when||'data não informada')+(size?' · '+esc(size):'')+'</span></span>'
+          +'<button class="btn secondary" type="button" onclick="restoreDriveBackupById(\''+esc(f.id)+'\')">Restaurar</button></div>';
+      }).join('');
+  }
+  var m=$('driveRestoreModal');
+  if(m)m.classList.add('open');
+  document.body.classList.add('modal-open');
+}
+async function listDriveBackups(){
+  if(!driveConfigured()){
+    showToast('A conexão com o Google Drive ainda não foi configurada neste app. Use Importar backup com o arquivo. Nada foi alterado.');
+    return {ok:false,error:'not-configured'};
+  }
+  if(!driveIsOnline()){
+    showToast('Sem internet. O Drive precisa de conexão — confira a internet e tente de novo. Nada foi alterado.');
+    return {ok:false,error:'offline'};
+  }
+  if(!capSocialLogin()){
+    showToast('O login com Google não está disponível nesta versão do app. Use Importar backup com o arquivo. Nada foi alterado.');
+    return {ok:false,error:'no-plugin'};
+  }
+  showToast('Procurando backups no seu Google Drive…');
+  var tk=await driveEnsureToken();
+  if(!tk.ok){
+    showToast((tk.message||'Google Drive não conectado. Entre com a sua conta Google para restaurar.')+' Nada foi alterado.');
+    return {ok:false,error:tk.error||'not-connected'};
+  }
+  var acc=driveAccount();
+  var folderId=(db.settings&&db.settings.driveFolderId&&db.settings.driveAccount&&db.settings.driveAccount.email===(acc&&acc.email))?db.settings.driveFolderId:null;
+  var listed=null;
+  if(folderId){
+    listed=await driveListBackups(tk.token,folderId);
+    if(!listed.ok&&listed.error==='not-found'){
+      if(db.settings){db.settings.driveFolderId=null;saveData();}
+      folderId=null;listed=null;
+    }
+  }
+  if(!folderId){
+    var folder=await driveFindFolderOnly(tk.token);
+    if(!folder.ok){
+      showToast((folder.message||'Não consegui procurar a pasta no Drive.')+' Nada foi alterado.');
+      return {ok:false,error:folder.error||'folder-failed'};
+    }
+    if(!folder.id){
+      showDriveBackupList([]);
+      return {ok:false,error:'no-backups',files:[]};
+    }
+    folderId=folder.id;
+    if(db.settings){db.settings.driveFolderId=folderId;saveData();}
+    listed=await driveListBackups(tk.token,folderId);
+  }
+  if(!listed.ok){
+    showToast((listed.message||'Não consegui listar os backups do Drive.')+' Nada foi alterado.');
+    return {ok:false,error:listed.error||'list-failed'};
+  }
+  showDriveBackupList(listed.files);
+  if(!listed.files.length)return {ok:false,error:'no-backups',files:[]};
+  return {ok:true,files:listed.files,folderId:folderId};
+}
+async function restoreDriveBackup(meta){
+  if(!meta||!meta.id)return {ok:false,error:'no-file'};
+  if(!driveIsOnline()){
+    showToast('Sem internet. O Drive precisa de conexão — confira a internet e tente de novo. Nada foi alterado.');
+    return {ok:false,error:'offline'};
+  }
+  var tk=await driveEnsureToken();
+  if(!tk.ok){
+    showToast((tk.message||'Google Drive não conectado. Entre com a sua conta Google para restaurar.')+' Nada foi alterado.');
+    return {ok:false,error:tk.error||'not-connected'};
+  }
+  showToast('Baixando o backup do Drive…');
+  var dl=await driveDownloadBackup(tk.token,meta.id);
+  if(!dl.ok){
+    showToast((dl.message||'Não consegui baixar esse backup do Drive.')+' Nada foi alterado.');
+    return {ok:false,error:dl.error||'download-failed'};
+  }
+  var r=importBackupText(dl.text,meta.name,{origin:'Google Drive · pasta "'+DRIVE_FOLDER_NAME+'"',fileDate:meta.modifiedTime||''});
+  if(r.ok||r.encrypted)closeDriveRestoreModal();
+  else showToast(importErrorText(r.error));
+  return r;
+}
+function restoreDriveBackupById(id){
+  var meta=null;
+  driveBackupFiles.forEach(function(f){if(f.id===id)meta=f;});
+  if(!meta){showToast('Não encontrei esse backup na lista. Toque em “Restaurar do Google Drive” de novo. Nada foi alterado.');return {ok:false,error:'no-file'};}
+  return restoreDriveBackup(meta);
+}
+
 /* --- Sincronizar com Google Drive: login (se preciso) → pasta → envio.
    Nunca marca backup feito nem avisa sucesso sem a confirmação do Drive.
    Cancelar o login não marca nada. Sem Client ID configurado, explica o
@@ -5329,7 +5834,7 @@ async function syncBackup(){
     '<p class="sub">Arquivo: <b>'+esc(file.name)+'</b></p>'
     +'<p class="sub" style="margin-top:8px">Pasta: <b>'+esc(DRIVE_FOLDER_NAME)+'</b>'+(folder.created?' (criada agora no seu Drive)':'')+'</p>'
     +'<p class="sub" style="margin-top:8px">Conta: <b>'+esc(acc&&acc.email?acc.email:'')+'</b></p>'
-    +'<p class="sub" style="margin-top:8px">O arquivo foi confirmado pelo Google Drive. Para recuperar, importe o arquivo pelo app ou baixe-o do Drive.</p>',
+    +'<p class="sub" style="margin-top:8px">O arquivo foi confirmado pelo Google Drive. Para recuperar, toque em “Restaurar do Google Drive” aqui em Ajustes e escolha esse arquivo.</p>',
     null,{hideShare:true,hideDownload:true,primary:'close'});
   showToast('Backup enviado ao Drive: '+file.name);
   if(page==='ajustes'){try{render();}catch(e){}}
@@ -5373,11 +5878,18 @@ function findNameDuplicates(data){
   });
   return dups;
 }
-function previewImport(data){
+function backupSummary(data){
+  var counts=countBackupItems(data||{});
+  return {counts:counts,total:counts.total,exportedAt:(data&&data.exportedAt)||null};
+}
+function previewImport(data,opts){
+  opts=opts||{};
   var v=validateBackupData(data);
   if(!v.ok)return {ok:false,error:v.error};
   var counts=countBackupItems(data);
-  return {ok:true,counts:counts,total:counts.total,fullRestore:!hasAnyData(),duplicates:findNameDuplicates(data),exportedAt:data.exportedAt||null};
+  return {ok:true,counts:counts,total:counts.total,fullRestore:!hasAnyData(),duplicates:findNameDuplicates(data),
+    exportedAt:data.exportedAt||opts.fileDate||null,origin:opts.origin||'Arquivo importado',
+    currentCounts:countBackupItems(buildBackupData())};
 }
 function showBackupConfirm(pv,fileName){
   var body=$('backupModalBody');
@@ -5385,15 +5897,24 @@ function showBackupConfirm(pv,fileName){
   var rows=COLLECTIONS.concat(['preList']).map(function(c){
     return '<div class="hist-row"><span class="lname">'+COUNT_LABELS[c]+'</span><b>'+(pv.counts[c]||0)+'</b></div>';
   }).join('');
-  var html='<p class="sub">Arquivo: <b>'+esc(fileName||'')+'</b>'+(pv.exportedAt?' · exportado em '+esc(backupDisplayBR(pv.exportedAt)):'')+'</p>'
+  var when=pv.exportedAt?backupDisplayBR(pv.exportedAt):'';
+  var html='<p class="sub">Origem: <b>'+esc(pv.origin||'Arquivo importado')+'</b></p>'
+    +'<p class="sub">Arquivo: <b>'+esc(fileName||'')+'</b>'+(when?' · data do backup: <b>'+esc(when)+'</b>':'')+'</p>'
+    +'<p class="sub" style="margin-top:8px">Resumo do backup:</p>'
     +rows
-    +'<p class="sub" style="margin-top:12px">Total: <b>'+pv.total+' registro(s)</b>. A importação só acrescenta sem duplicar: registros com o mesmo identificador não entram duas vezes.</p>'
-    +(pv.fullRestore?'<p class="notice">Restauração total: este aparelho está vazio (ou os dados foram apagados). O backup vira a base completa, após você confirmar.</p>':'')
+    +'<p class="sub" style="margin-top:12px">Total: <b>'+pv.total+' registro(s)</b>'
+    +(pv.currentCounts?' · neste aparelho agora: <b>'+pv.currentCounts.total+' registro(s)</b>':'')+'.</p>'
+    +(pv.fullRestore
+      ?'<p class="notice">Restauração total: este aparelho está vazio (ou os dados foram apagados). O backup vira a base completa, após você confirmar.</p>'
+      :'<p class="sub"><b>Importar</b> junta o backup com o que já existe, sem duplicar (em conflito vale o mais recente). <b>Substituir tudo</b> troca os dados deste aparelho pelos do backup.</p>')
     +(pv.duplicates.length?'<p class="notice">Possível duplicidade: '+pv.duplicates.map(function(d){return esc(d.name);}).join(', ')+' já existe(m) aqui com outro identificador. Sem confirmar a junção, os dois são mantidos.</p>':'')
-    +'<p class="sub">O tema deste aparelho não muda com a importação: o tema é preferência do aparelho e fica como está. O PIN e o bloqueio nunca vêm no backup.</p>';
+    +'<p class="notice">Antes de restaurar, o app guarda sozinho uma cópia de como os dados estão agora — se não ficar do seu jeito, dá para voltar em Ajustes &gt; Backup e sincronização.</p>'
+    +'<p class="sub">O tema deste aparelho não muda com a importação: o tema é preferência do aparelho e fica como está. O PIN e o bloqueio nunca vêm no backup — o bloqueio deste aparelho continua como está.</p>';
   body.innerHTML=html;
   var mergeBtn=$('backupImportMergeBtn');
   if(mergeBtn)mergeBtn.style.display=pv.duplicates.length?'':'none';
+  var replaceBtn=$('backupImportReplaceBtn');
+  if(replaceBtn)replaceBtn.style.display=pv.fullRestore?'none':'';
   var keepBtn=$('backupImportKeepBtn');
   if(keepBtn)keepBtn.textContent=pv.duplicates.length?'Importar mantendo os dois':'Importar';
   var m=$('backupModal');
@@ -5404,16 +5925,27 @@ function closeBackupModal(){
   var m=$('backupModal');
   if(m)m.classList.remove('open');
   document.body.classList.remove('modal-open');
-  pendingBackup=null;pendingBackupName='';
+  pendingBackup=null;pendingBackupName='';pendingBackupOrigin='';pendingBackupFileDate='';
 }
-function importBackupText(text,fileName){
+function importBackupText(text,fileName,opts){
+  opts=opts||{};
   var parsed=null;
   try{parsed=JSON.parse(text);}catch(e){return {ok:false,error:'invalid-json'};}
-  var pv=previewImport(parsed);
+  /* Backup com senha: pede a senha antes de qualquer resumo/mudança. */
+  if(isEncryptedBackup(parsed)){
+    var ve=validateEncryptedBackup(parsed);
+    if(!ve.ok)return {ok:false,error:ve.error};
+    pendingEncryptedBackup={envelope:parsed,fileName:fileName||'',origin:opts.origin||'Arquivo importado',fileDate:opts.fileDate||''};
+    openBackupPasswordModal('import');
+    return {ok:false,error:'encrypted-needs-password',encrypted:true,needsPassword:true,
+      exportedAt:parsed.exportedAt||opts.fileDate||null,origin:pendingEncryptedBackup.origin};
+  }
+  var pv=previewImport(parsed,opts);
   if(!pv.ok)return pv;
   pendingBackup=parsed;pendingBackupName=fileName||'';
+  pendingBackupOrigin=pv.origin;pendingBackupFileDate=opts.fileDate||'';
   showBackupConfirm(pv,fileName||'');
-  var out={ok:true,counts:pv.counts,total:pv.total,fullRestore:pv.fullRestore,duplicates:pv.duplicates,exportedAt:pv.exportedAt};
+  var out={ok:true,counts:pv.counts,total:pv.total,fullRestore:pv.fullRestore,duplicates:pv.duplicates,exportedAt:pv.exportedAt,origin:pv.origin,currentCounts:pv.currentCounts};
   return out;
 }
 function handleBackupFile(ev){
@@ -5426,8 +5958,9 @@ function handleBackupFile(ev){
   try{
     var reader=new FileReader();
     reader.onload=function(){
-      var r=importBackupText(String(reader.result||''),f.name);
-      if(!r.ok)showToast(importErrorText(r.error));
+      var r=importBackupText(String(reader.result||''),f.name,{origin:'Arquivo importado'});
+      if(r.encrypted)showToast('Esse backup tem senha. Digite a senha para abrir.');
+      else if(!r.ok)showToast(importErrorText(r.error));
     };
     reader.onerror=function(){showToast('Não consegui ler esse arquivo. Tente escolher o arquivo .json de novo.');};
     reader.readAsText(f);
@@ -5450,7 +5983,11 @@ function mergeBackupData(data,opts){
   if(!v.ok)return {ok:false,error:v.error};
   var incoming=JSON.parse(JSON.stringify(data));
   var counts=countBackupItems(incoming);
-  var fullRestore=!hasAnyData();
+  var hadData=hasAnyData();
+  /* Substituir tudo (evolução etapa 1): o backup vira a base completa
+     mesmo com dados no aparelho. Sem esse modo, aparelho vazio continua
+     sendo restauração total e aparelho com dados continua mesclando. */
+  var fullRestore=opts.replace===true||!hadData;
   if(fullRestore){
     var next=defaults();
     COLLECTIONS.forEach(function(c){
@@ -5471,7 +6008,11 @@ function mergeBackupData(data,opts){
     next.settings.driveAccount=keepDriveAcc;
     next.settings.driveFolderId=keepDriveFolder;
     next.settings.lastDriveBackup=keepLastDrive;
-    next.settings.lockEnabled=false;next.settings.pinHash='';next.settings.lockBiometric=false;
+    /* PIN e bloqueio são do aparelho e nunca vêm no backup: restaurar
+       (inclusive substituir tudo) não liga nem desliga o bloqueio. */
+    next.settings.lockEnabled=!!db.settings.lockEnabled;
+    next.settings.pinHash=db.settings.pinHash||'';
+    next.settings.lockBiometric=!!db.settings.lockBiometric;
     next.weeklyMenu=normalizeWeeklyMenu(incoming.weeklyMenu,next.recipes);
     /* v1.1.0: backup novo traz a pré-lista dele; backup antigo (sem o
        campo) NÃO apaga nem volta à padrão a pré-lista deste aparelho. */
@@ -5505,7 +6046,7 @@ function mergeBackupData(data,opts){
     var old=db;db=next;db=normalize(db);
     if(!saveData()){db=old;return {ok:false,error:'save-failed'};}
     refreshExpiryNotifications();
-    return {ok:true,fullRestore:true,added:counts.total,updated:0,skipped:0,mergedDuplicates:0,total:counts.total};
+    return {ok:true,fullRestore:true,replaced:opts.replace===true&&hadData,added:counts.total,updated:0,skipped:0,mergedDuplicates:0,total:counts.total};
   }
   var next2=JSON.parse(JSON.stringify(db));
   var added=0,updated=0,skipped=0,mergedDuplicates=0;
@@ -5630,14 +6171,31 @@ function mergeBackupData(data,opts){
 function confirmBackupImport(mode){
   if(!pendingBackup){closeBackupModal();return {ok:false,error:'no-pending'};}
   var data=pendingBackup;
+  var origin=pendingBackupOrigin||'Arquivo importado';
+  /* Valida de novo e guarda a cópia de antes ANTES de mexer em
+     qualquer dado. Se a cópia não puder ser guardada, nada muda. */
+  var v=validateBackupData(data);
+  if(!v.ok){showToast(importErrorText(v.error));return {ok:false,error:v.error};}
+  var pre=createPreRestoreBackup(origin);
+  if(!pre.ok){showToast(importErrorText('pre-restore-failed'));return {ok:false,error:'pre-restore-failed'};}
   closeBackupModal();
-  var r=mergeBackupData(data,{mergeNameDuplicates:mode==='merge-names'});
-  pendingBackup=null;pendingBackupName='';
-  if(!r.ok){showToast(importErrorText(r.error));return r;}
+  var r=mergeBackupData(data,{mergeNameDuplicates:mode==='merge-names',replace:mode==='replace'});
+  pendingBackup=null;pendingBackupName='';pendingBackupOrigin='';pendingBackupFileDate='';
+  r.preRestore={name:pre.name,at:pre.at,internal:true,documents:false};
+  if(pre.documentsPromise){
+    r.preRestoreDocumentsPromise=pre.documentsPromise.then(function(dr){
+      r.preRestore.documents=!!(dr&&dr.ok);
+      return dr;
+    });
+  }
+  if(!r.ok){showToast(importErrorText(r.error)+' A cópia de antes continua guardada em Ajustes.');return r;}
   render();
-  var msg=r.fullRestore
+  var msg=r.replaced
+    ?'Dados substituídos pelo backup: '+r.added+' registro(s) restaurado(s).'
+    :r.fullRestore
     ?'Restauração total: '+r.added+' registro(s) recuperado(s) do backup.'
     :'Backup importado: '+r.added+' novo(s), '+r.updated+' atualizado(s)'+(r.mergedDuplicates?', '+r.mergedDuplicates+' produto(s) com o mesmo nome juntado(s)':'')+', sem duplicar os que já existiam.';
+  msg+=' Cópia de antes guardada — dá para voltar em Ajustes > Backup e sincronização.';
   showToast(msg);
   return r;
 }
@@ -7148,12 +7706,15 @@ window.__md={
   lockIsEnabled:lockIsEnabled,applyTheme:applyTheme,setTheme:setTheme,
   goPage:goPage,goPageDelta:goPageDelta,render:render,hasAnyData:hasAnyData,
   goToBackupSettings:goToBackupSettings,goToBudgetSettings:goToBudgetSettings,goToSettingsSection:goToSettingsSection,
-  bioAvailable:bioAvailable,bioVerify:bioVerify,toggleLockBiometric:toggleLockBiometric,
+  bioAvailable:bioAvailable,bioVerify:bioVerify,tryBiometricUnlock:tryBiometricUnlock,toggleLockBiometric:toggleLockBiometric,
   store:store,
   shouldShowOnboarding:shouldShowOnboarding,showOnboarding:showOnboarding,
   onboardingNext:onboardingNext,onboardingSkip:onboardingSkip,replayOnboarding:replayOnboarding,
   openPinModal:openPinModal,savePinSetup:savePinSetup,askClearAllData:askClearAllData,saveOwnerName:saveOwnerName,
-  unlockWithPin:unlockWithPin,showLockScreen:showLockScreen,
+  unlockWithPin:unlockWithPin,showLockScreen:showLockScreen,lockIsEnabled:lockIsEnabled,
+  pinWaitSecondsForFails:pinWaitSecondsForFails,pinAttemptsLoad:pinAttemptsLoad,
+  pinAttemptsClear:pinAttemptsClear,pinLockStatus:pinLockStatus,
+  pinRegisterFailure:pinRegisterFailure,pinWaitText:pinWaitText,PIN_ATTEMPTS_KEY:PIN_ATTEMPTS_KEY,
   LIST_TYPES:LIST_TYPES,LIST_TYPE_IDS:LIST_TYPE_IDS,UNITS:UNITS,PAYMENT_METHODS:PAYMENT_METHODS,
   LIMPEZA_SUBGROUPS:LIMPEZA_SUBGROUPS,limpezaSubgroupLabel:limpezaSubgroupLabel,validSubgroup:validSubgroup,
   PRELIST_SEED:PRELIST_SEED,PRELIST_GROUP_ORDER:PRELIST_GROUP_ORDER,
@@ -7275,12 +7836,29 @@ window.__md={
   showBackupSaveFailed:showBackupSaveFailed,showBackupSavedNotVerified:showBackupSavedNotVerified,downloadBlob:downloadBlob,
   copyBackupText:copyBackupText,shareFileGeneric:shareFileGeneric,
   shareLastFile:shareLastFile,downloadLastFile:downloadLastFile,
-  exportBackup:exportBackup,shareBackupFile:shareBackupFile,syncBackup:syncBackup,
+  exportBackup:exportBackup,exportBackupEncrypted:exportBackupEncrypted,
+  saveExportedBackupFile:saveExportedBackupFile,shareBackupFile:shareBackupFile,syncBackup:syncBackup,
+  isEncryptedBackup:isEncryptedBackup,validateEncryptedBackup:validateEncryptedBackup,
+  encryptBackupData:encryptBackupData,decryptBackupEnvelope:decryptBackupEnvelope,
+  buildEncryptedBackupFile:buildEncryptedBackupFile,encryptedBackupFileName:encryptedBackupFileName,
+  openBackupPasswordModal:openBackupPasswordModal,closeBackupPasswordModal:closeBackupPasswordModal,
+  submitBackupPassword:submitBackupPassword,ENCRYPTED_BACKUP_FORMAT:ENCRYPTED_BACKUP_FORMAT,
+  get pendingEncryptedBackup(){return pendingEncryptedBackup;},
+  PRE_RESTORE_KEY:PRE_RESTORE_KEY,preRestoreFileName:preRestoreFileName,
+  createPreRestoreBackup:createPreRestoreBackup,loadPreRestoreBackup:loadPreRestoreBackup,
+  clearPreRestoreBackup:clearPreRestoreBackup,preRestoreBackupHtml:preRestoreBackupHtml,
+  restorePreRestoreBackup:restorePreRestoreBackup,backupSummary:backupSummary,
   driveConfigured:driveConfigured,driveIsOnline:driveIsOnline,
   driveAccount:driveAccount,driveAccountHtml:driveAccountHtml,
   driveLastBackupText:driveLastBackupText,driveLogin:driveLogin,
   driveEnsureToken:driveEnsureToken,driveFindOrCreateFolder:driveFindOrCreateFolder,
   driveUploadBackup:driveUploadBackup,driveDisconnect:driveDisconnect,
+  driveFindFolderOnly:driveFindFolderOnly,driveListBackups:driveListBackups,
+  driveDownloadBackup:driveDownloadBackup,listDriveBackups:listDriveBackups,
+  restoreDriveBackup:restoreDriveBackup,restoreDriveBackupById:restoreDriveBackupById,
+  showDriveBackupList:showDriveBackupList,closeDriveRestoreModal:closeDriveRestoreModal,
+  formatFileSize:formatFileSize,isDriveBackupName:isDriveBackupName,
+  get driveBackupFiles(){return driveBackupFiles;},
   driveSaveTokenSecure:driveSaveTokenSecure,driveLoadTokenSecure:driveLoadTokenSecure,
   driveClearTokenSecure:driveClearTokenSecure,driveApi:driveApi,
   driveLoginErrorText:driveLoginErrorText,driveApiErrorText:driveApiErrorText,

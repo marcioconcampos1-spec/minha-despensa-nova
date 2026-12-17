@@ -36,6 +36,16 @@ android {
         versionCode 25
         versionName "1.6.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        // Evolução etapa 1 — tamanho do APK: o leitor de QR code (ML Kit)
+        // traz bibliotecas nativas para 4 arquiteturas; x86/x86_64 só
+        // servem para emulador e somavam ~11,6 MB dos ~25,9 MB do APK
+        // v25. Celulares Android usam ARM: manter arm64-v8a (atual) e
+        // armeabi-v7a (aparelhos 32 bits) preserva a instalação e a
+        // leitura de QR code, com APK esperado em torno de 14 MB.
+        // Confirmação do tamanho final é no build da entrega.
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a'
+        }
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
@@ -45,6 +55,10 @@ android {
     buildTypes {
         release {
             minifyEnabled true
+            // Remove recursos não usados das bibliotecas (exige o
+            // minifyEnabled acima). Ícones/splash referenciados no
+            // manifesto são mantidos. Conferir no build da entrega.
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.release
         }

@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test/test-etapa1.js && node test/test-etapa2.js && node test/test-etapa3.js && node test/test-etapa4.js && node test/test-etapa5.js && node test/test-etapa6.js && node test/test-etapa7.js && node test/test-plugins.js && node test/test-icon.js && node test/test-v109.js && node test/test-v110.js && node test/test-v111.js && node test/test-v120.js && node test/test-v130.js && node test/test-v131.js && node test/test-v140.js && node test/test-v141.js && node test/test-v150.js && node test/test-v160.js"
+    "test": "node test/test-etapa1.js && node test/test-etapa2.js && node test/test-etapa3.js && node test/test-etapa4.js && node test/test-etapa5.js && node test/test-etapa6.js && node test/test-etapa7.js && node test/test-plugins.js && node test/test-icon.js && node test/test-v109.js && node test/test-v110.js && node test/test-v111.js && node test/test-v120.js && node test/test-v130.js && node test/test-v131.js && node test/test-v140.js && node test/test-v141.js && node test/test-v150.js && node test/test-v160.js && node test/test-evolucao-etapa1.js"
   },
   "keywords": [],
   "author": "",
