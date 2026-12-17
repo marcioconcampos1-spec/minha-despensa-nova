@@ -30,7 +30,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;ma
 h1{font-size:21px;margin:0;overflow-wrap:anywhere}
 header p{margin:3px 0 0;color:var(--muted);font-size:13px}
 .header-actions{display:flex;gap:8px;align-items:center}
-.month{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:10px;border-radius:10px}
+.month{background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:6px 8px;border-radius:9px;font-size:13px;max-width:152px}
 .layout{display:grid;grid-template-columns:220px 1fr;gap:20px}
 .sidebar{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:12px;height:max-content;position:sticky;top:16px;z-index:10}
 .nav{width:100%;border:0;background:transparent;color:var(--muted);padding:12px 14px;border-radius:13px;text-align:left;margin:3px 0;display:flex;gap:11px;align-items:center;font-weight:600}
@@ -66,10 +66,10 @@ main{min-width:0}
 .modal{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;z-index:1000}
 .modal.open{display:flex}
 #confirmModal{z-index:1100}
-.dialog{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;max-height:90vh;overflow:auto}
-.dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.dialog{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:0 20px;max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;scroll-padding-bottom:96px}
+.dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:4;background:var(--panel);margin:0 -20px 16px;padding:14px 12px 10px 20px;border-bottom:1px solid var(--line);border-radius:18px 18px 0 0}
 .dialog-head h3{margin:0}
-.iconbtn{border:0;background:transparent;color:var(--muted);padding:8px;min-width:36px;min-height:36px}
+.iconbtn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:8px;min-width:44px;min-height:44px;border-radius:12px;font-size:18px;line-height:1;flex:none}
 body.modal-open .sidebar{display:none!important}
 body.modal-open{overflow:hidden}
 .toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.94);background:var(--toast-bg);color:var(--toast-text);border:1px solid var(--toast-border);font-weight:700;padding:16px 20px;border-radius:18px;box-shadow:0 18px 44px rgba(0,0,0,.65);opacity:0;pointer-events:none;transition:opacity .4s ease,transform .4s ease;z-index:2000;max-width:min(420px,calc(100vw - 48px));text-align:center}
@@ -183,7 +183,8 @@ body.market-mode .list-row .lname{font-size:19px}
 body.market-mode .list-row .mini{font-size:17px;padding:12px 8px}
 body.market-mode .list-row .rowbtn{display:none}
 body.market-mode .addform{display:none}
-body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:none}
+body.market-mode .page-head p{display:none}
+body.market-mode .action-groups{grid-template-columns:1fr}
 /* Resumo do mês */
 .sumgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:14px}
 .sumcard{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:14px}
@@ -193,7 +194,43 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
 .sumcard.over .v{color:var(--red)}
 @media(max-width:520px){.sumgrid{grid-template-columns:1fr 1fr}.list-row .mini{width:64px}.list-row .mini.price{width:88px}}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.app{padding:18px 14px 28px}.sidebar{position:sticky;top:8px;z-index:10;display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;padding:8px;background:var(--sidebar-mobile-bg);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.55);overflow-x:auto;scrollbar-width:none;margin-bottom:16px}.sidebar::-webkit-scrollbar{display:none}.nav{white-space:nowrap;width:auto;flex:0 0 auto;padding:9px 12px;flex-direction:row;gap:7px;justify-content:center;font-size:12px;margin:0}.nav .ic{font-size:16px;width:auto}.nav span:last-child{display:block}.nav.active{box-shadow:none;border:1px solid var(--accent-border)}}
-@media(max-width:520px){.app{padding:14px 12px 24px}.brand h1{font-size:18px}.header-actions{flex-direction:column;align-items:stretch}.month{max-width:170px}.page-head{align-items:flex-start;flex-direction:column}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.sidebar{top:6px;padding:6px;gap:4px}.nav{font-size:11px;padding:8px 10px}}
+
+/* v1.6.0 — reorganização dos botões (ordem, destaque e agrupamento) */
+.textbtn{border:0;background:transparent;color:var(--accent2);font-weight:700;padding:9px 10px;min-height:40px;border-radius:10px;text-decoration:underline;text-underline-offset:3px}
+.textbtn.danger{color:var(--red)}
+.action-groups{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.action-group{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.action-group h4{margin:0 0 10px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.action-group .toolbar{margin-bottom:0}
+@media(max-width:640px){.action-groups{grid-template-columns:1fr}}
+details.collapse{padding:0;overflow:hidden}
+details.collapse>summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:800;color:var(--secondary);min-height:52px;display:flex;align-items:center;gap:8px}
+details.collapse>summary::-webkit-details-marker{display:none}
+details.collapse>summary::after{content:"▾";margin-left:auto;color:var(--muted);font-size:18px}
+details.collapse[open]>summary::after{content:"▴"}
+.collapse-body{padding:0 18px 18px}
+details.more-details{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+details.more-details>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:700;min-height:44px;display:flex;align-items:center}
+details.more-details>summary::-webkit-details-marker{display:none}
+details.more-details>summary::after{content:"▾";margin-left:auto;color:var(--muted)}
+details.more-details[open]>summary::after{content:"▴"}
+.more-details-body{padding:0 14px 14px}
+.inline-field{display:flex;gap:8px;align-items:stretch}
+.inline-field input{flex:1;min-width:0}
+.inline-field .btn{flex:none;padding:10px 14px}
+.sticky-checkout{position:sticky;bottom:10px;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--accent-border);border-radius:16px;padding:12px 14px;margin:14px 0 8px;box-shadow:var(--shadow)}
+.sticky-checkout .sticky-totals{font-size:14px}
+.sticky-checkout .btn{flex:none}
+.list-row .rowbtn.primary{background:linear-gradient(145deg,var(--accent-grad1),var(--accent-grad2));color:var(--on-accent);border-color:transparent;box-shadow:var(--btn-shadow)}
+.list-row .remove-btn{margin-left:auto;color:var(--red)}
+.dialog>.actions{position:sticky;bottom:0;z-index:4;background:var(--panel);margin:16px -20px 0;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);justify-content:space-between;align-items:center;border-radius:0 0 18px 18px}
+.dialog>.actions .footer-total{font-weight:800;white-space:nowrap}
+.ver-mais{color:var(--accent2);font-weight:800;white-space:nowrap}
+.min-stock-input{width:54px;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 6px;font-size:13px;text-align:center}
+.undo-line{margin-top:6px}
+.remove-recipe-line{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.backup-pair .btn{flex:1;text-align:center}
+@media(max-width:520px){.app{padding:14px 12px 24px}.brand h1{font-size:18px}.header-actions{flex-direction:column;align-items:stretch}.month{max-width:142px}.page-head{align-items:flex-start;flex-direction:column}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.sidebar{top:6px;padding:6px;gap:4px}.nav{font-size:11px;padding:8px 10px}}
 </style>
 </head>
 <body>
@@ -207,34 +244,34 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 1.5.0 (v24)</p>
+<p class="footer">Minha Despensa • Versão 1.6.0 (v25)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
 
-<div class="modal" id="onboardingModal"><div class="dialog"><div class="dialog-head"><h3 id="onbTitle">Bem-vindo ao Minha Despensa</h3><button class="iconbtn" onclick="onboardingSkip()">✕</button></div><div class="onb-dots" id="onbDots">● ○ ○</div><div id="onbBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="onboardingSkip()">Pular</button><button type="button" class="btn" id="onbNextBtn" onclick="onboardingNext()">Próximo</button></div></div></div>
+<div class="modal" id="onboardingModal"><div class="dialog"><div class="dialog-head"><h3 id="onbTitle">Bem-vindo ao Minha Despensa</h3><button class="iconbtn" aria-label="Fechar" onclick="onboardingSkip()">✕</button></div><div class="onb-dots" id="onbDots">● ○ ○</div><div id="onbBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="onboardingSkip()">Pular</button><button type="button" class="btn" id="onbNextBtn" onclick="onboardingNext()">Próximo</button></div></div></div>
 
-<div class="modal" id="pinModal"><div class="dialog"><div class="dialog-head"><h3 id="pinModalTitle">Criar PIN</h3><button class="iconbtn" onclick="closePinModal()">✕</button></div><p class="sub" id="pinModalText"></p><div class="formgrid"><div class="field"><label id="pinSetupLabel">PIN (4 dígitos) *</label><input id="pinSetupInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></div><div class="field" id="pinConfirmField"><label>Confirmar PIN *</label><input id="pinSetupConfirm" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></div></div><label class="checkline" id="pinBioLine"><input type="checkbox" id="pinBiometricCheck"><span>Usar a digital já cadastrada no celular para desbloquear</span></label><div class="actions"><button type="button" class="btn secondary" onclick="closePinModal()">Cancelar</button><button type="button" class="btn" id="pinSaveBtn" onclick="savePinSetup()">Salvar PIN</button></div></div></div>
+<div class="modal" id="pinModal"><div class="dialog"><div class="dialog-head"><h3 id="pinModalTitle">Criar PIN</h3><button class="iconbtn" aria-label="Fechar" onclick="closePinModal()">✕</button></div><p class="sub" id="pinModalText"></p><div class="formgrid"><div class="field"><label id="pinSetupLabel">PIN (4 dígitos) *</label><input id="pinSetupInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></div><div class="field" id="pinConfirmField"><label>Confirmar PIN *</label><input id="pinSetupConfirm" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></div></div><label class="checkline" id="pinBioLine"><input type="checkbox" id="pinBiometricCheck"><span>Usar a digital já cadastrada no celular para desbloquear</span></label><div class="actions"><button type="button" class="btn secondary" onclick="closePinModal()">Cancelar</button><button type="button" class="btn" id="pinSaveBtn" onclick="savePinSetup()">Salvar PIN</button></div></div></div>
 
-<div class="modal" id="confirmModal"><div class="dialog"><div class="dialog-head"><h3 id="confirmTitle">Confirmar</h3><button class="iconbtn" onclick="closeConfirm()">✕</button></div><div id="confirmBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeConfirm()">Cancelar</button><button type="button" class="btn danger" id="confirmYesBtn">Confirmar</button></div></div></div>
+<div class="modal" id="confirmModal"><div class="dialog"><div class="dialog-head"><h3 id="confirmTitle">Confirmar</h3><button class="iconbtn" aria-label="Fechar" onclick="closeConfirm()">✕</button></div><div id="confirmBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeConfirm()">Cancelar</button><button type="button" class="btn danger" id="confirmYesBtn">Confirmar</button></div></div></div>
 
-<div class="modal" id="checkoutModal"><div class="dialog"><div class="dialog-head"><h3 id="checkoutTitle">Fechar compra</h3><button class="iconbtn" onclick="closeCheckout()">✕</button></div><div id="checkoutBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeCheckout()">Cancelar</button><button type="button" class="btn" onclick="saveCheckout()">Salvar compra</button></div></div></div>
+<div class="modal" id="checkoutModal"><div class="dialog"><div class="dialog-head"><h3 id="checkoutTitle">Fechar compra</h3><button class="iconbtn" aria-label="Fechar" onclick="closeCheckout()">✕</button></div><div id="checkoutBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeCheckout()">Cancelar</button><span class="footer-total" id="checkoutFooterTotal"></span><button type="button" class="btn" onclick="saveCheckout()">Salvar compra</button></div></div></div>
 
-<div class="modal" id="useModal"><div class="dialog"><div class="dialog-head"><h3 id="useModalTitle">Usar</h3><button class="iconbtn" onclick="closeUseModal()">✕</button></div><div id="useModalBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeUseModal()">Cancelar</button><button type="button" class="btn" onclick="confirmUseModal()">Confirmar</button></div></div></div>
+<div class="modal" id="useModal"><div class="dialog"><div class="dialog-head"><h3 id="useModalTitle">Usar</h3><button class="iconbtn" aria-label="Fechar" onclick="closeUseModal()">✕</button></div><div id="useModalBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeUseModal()">Cancelar</button><button type="button" class="btn" onclick="confirmUseModal()">Confirmar</button></div></div></div>
 
-<div class="modal" id="recipeModal"><div class="dialog"><div class="dialog-head"><h3 id="recipeModalTitle">Nova receita</h3><button class="iconbtn" onclick="closeRecipeModal()">✕</button></div><div class="formgrid"><div class="field full"><label>Nome da receita *</label><input id="recipeName" type="text" maxlength="80" placeholder="Ex.: frango assado com batata"></div><div class="field"><label>Porções base *</label><input id="recipeServings" type="number" min="1" step="1" value="4"></div><div class="field"><label>Tempo de preparo (min)</label><input id="recipePrepTime" type="number" min="0" step="1" placeholder="Ex.: 40"></div><div class="field"><label>Calorias por porção (kcal)</label><input id="recipeCalories" type="number" min="0" step="1" placeholder="Ex.: 350"></div><div class="field full"><label>Ingredientes * — um por linha, com quantidade</label><textarea id="recipeIngredients" class="quickadd" placeholder="1 kg frango&#10;500 g batata&#10;2 un tomate"></textarea></div><div class="field full"><label>Modo de preparo</label><textarea id="recipeInstructions" class="quickadd" placeholder="Como preparar, passo a passo..."></textarea></div></div><label class="checkline"><input type="checkbox" id="recipeDiet"><span>Dieta de emagrecimento — receita mais leve, aparece na aba Dieta</span></label><label class="checkline"><input type="checkbox" id="recipeNoFry"><span>Sem fritura (leve)</span></label><label class="checkline"><input type="checkbox" id="recipeFreeze"><span>Dá para congelar (marmita)</span></label><div class="actions"><button type="button" class="btn secondary" onclick="closeRecipeModal()">Cancelar</button><button type="button" class="btn" onclick="saveRecipeFromForm()">Salvar receita</button></div></div></div>
+<div class="modal" id="recipeModal"><div class="dialog"><div class="dialog-head"><h3 id="recipeModalTitle">Nova receita</h3><button class="iconbtn" aria-label="Fechar" onclick="closeRecipeModal()">✕</button></div><div class="formgrid"><div class="field full"><label>Nome da receita *</label><input id="recipeName" type="text" maxlength="80" placeholder="Ex.: frango assado com batata"></div><div class="field"><label>Porções base *</label><input id="recipeServings" type="number" min="1" step="1" value="4"></div><div class="field"><label>Tempo de preparo (min)</label><input id="recipePrepTime" type="number" min="0" step="1" placeholder="Ex.: 40"></div><div class="field"><label>Calorias por porção (kcal)</label><input id="recipeCalories" type="number" min="0" step="1" placeholder="Ex.: 350"></div><div class="field full"><label>Ingredientes * — um por linha, com quantidade</label><textarea id="recipeIngredients" class="quickadd" placeholder="1 kg frango&#10;500 g batata&#10;2 un tomate"></textarea></div><div class="field full"><label>Modo de preparo</label><textarea id="recipeInstructions" class="quickadd" placeholder="Como preparar, passo a passo..."></textarea></div></div><label class="checkline"><input type="checkbox" id="recipeDiet"><span>Dieta de emagrecimento — receita mais leve, aparece na aba Dieta</span></label><label class="checkline"><input type="checkbox" id="recipeNoFry"><span>Sem fritura (leve)</span></label><label class="checkline"><input type="checkbox" id="recipeFreeze"><span>Dá para congelar (marmita)</span></label><div class="actions"><button type="button" class="btn secondary" onclick="closeRecipeModal()">Cancelar</button><button type="button" class="btn" onclick="saveRecipeFromForm()">Salvar receita</button></div></div></div>
 
-<div class="modal" id="backupModal"><div class="dialog"><div class="dialog-head"><h3>Importar backup</h3><button class="iconbtn" onclick="closeBackupModal()">✕</button></div><div id="backupModalBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeBackupModal()">Cancelar</button><button type="button" class="btn" id="backupImportKeepBtn" onclick="confirmBackupImport('keep-both')">Importar</button><button type="button" class="btn" id="backupImportMergeBtn" style="display:none" onclick="confirmBackupImport('merge-names')">Importar juntando os iguais</button></div></div></div>
+<div class="modal" id="backupModal"><div class="dialog"><div class="dialog-head"><h3>Importar backup</h3><button class="iconbtn" aria-label="Fechar" onclick="closeBackupModal()">✕</button></div><div id="backupModalBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeBackupModal()">Cancelar</button><button type="button" class="btn" id="backupImportKeepBtn" onclick="confirmBackupImport('keep-both')">Importar</button><button type="button" class="btn" id="backupImportMergeBtn" style="display:none" onclick="confirmBackupImport('merge-names')">Importar juntando os iguais</button></div></div></div>
 
-<div class="modal" id="backupResultModal"><div class="dialog"><div class="dialog-head"><h3 id="backupResultTitle">Backup pronto</h3><button class="iconbtn" onclick="closeBackupResult()">✕</button></div><div id="backupResultBody"></div><textarea class="backup-text" id="backupTextArea" readonly style="display:none"></textarea><div class="actions"><button type="button" class="btn secondary" id="backupCopyBtn" onclick="copyBackupText()">📋 Copiar backup</button><button type="button" class="btn secondary" id="backupShareBtn" onclick="shareLastFile()">📤 Compartilhar</button><button type="button" class="btn" id="backupDownloadBtn" onclick="downloadLastFile()">⬇️ Baixar novamente</button><button type="button" class="btn secondary" onclick="closeBackupResult()">Fechar</button></div></div></div>
+<div class="modal" id="backupResultModal"><div class="dialog"><div class="dialog-head"><h3 id="backupResultTitle">Backup pronto</h3><button class="iconbtn" aria-label="Fechar" onclick="closeBackupResult()">✕</button></div><div id="backupResultBody"></div><textarea class="backup-text" id="backupTextArea" readonly style="display:none"></textarea><div class="actions"><button type="button" class="btn secondary" id="backupCopyBtn" onclick="copyBackupText()">📋 Copiar backup</button><button type="button" class="btn secondary" id="backupShareBtn" onclick="shareLastFile()">📤 Compartilhar</button><button type="button" class="btn" id="backupDownloadBtn" onclick="downloadLastFile()">⬇️ Baixar novamente</button><button type="button" class="btn secondary" id="backupCloseBtn" onclick="closeBackupResult()">Fechar</button></div></div></div>
 
-<div class="modal" id="nfceModal"><div class="dialog" style="width:min(680px,100%)"><div class="dialog-head"><h3>🧾 Guardar as compras pela nota</h3><button class="iconbtn" onclick="closeNfceImport()">✕</button></div><div id="nfceBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeNfceImport()">Cancelar</button><button type="button" class="btn" id="nfceConfirmBtn" style="display:none" onclick="nfceConfirmUi()">Guardar no estoque e fechar a compra</button></div></div></div>
+<div class="modal" id="nfceModal"><div class="dialog" style="width:min(680px,100%)"><div class="dialog-head"><h3>🧾 Guardar as compras pela nota</h3><button class="iconbtn" aria-label="Fechar" onclick="closeNfceImport()">✕</button></div><div id="nfceBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeNfceImport()">Cancelar</button><span class="footer-total" id="nfceFooterTotal" style="display:none"></span><button type="button" class="btn" id="nfceConfirmBtn" style="display:none" onclick="nfceConfirmUi()">Guardar no estoque e fechar a compra</button></div></div></div>
 
 <div id="nfceScannerOverlay"><p style="margin:0 0 12px;font-weight:700">Aponte a câmera para o QR code do cupom fiscal.</p><button type="button" class="btn secondary" onclick="nfceCancelScan()">Cancelar leitura</button></div>
 
-<div class="modal" id="preListModal"><div class="dialog" style="width:min(640px,100%)"><div class="dialog-head"><h3>📋 Pré-lista</h3><button class="iconbtn" onclick="closePreList()">✕</button></div><div id="preListBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closePreList()">Fechar</button><button type="button" class="btn" id="preListAddBtn" onclick="addPreListSelectedUi()">Adicionar escolhidos à lista do mês</button></div></div></div>
+<div class="modal" id="preListModal"><div class="dialog" style="width:min(640px,100%)"><div class="dialog-head"><h3>📋 Pré-lista</h3><button class="iconbtn" aria-label="Fechar" onclick="closePreList()">✕</button></div><div id="preListBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closePreList()">Cancelar</button><button type="button" class="btn" id="preListAddBtn" onclick="addPreListSelectedUi()">Adicionar escolhidos à lista do mês</button></div></div></div>
 
-<div class="modal" id="nextMonthModal"><div class="dialog" style="width:min(640px,100%)"><div class="dialog-head"><h3>🗓 Montar lista do próximo mês</h3><button class="iconbtn" onclick="closeNextMonthList()">✕</button></div><div id="nextMonthBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeNextMonthList()">Cancelar</button><button type="button" class="btn" id="nextMonthAddBtn" onclick="confirmNextMonthListUi()">Adicionar escolhidos à lista</button></div></div></div>
+<div class="modal" id="nextMonthModal"><div class="dialog" style="width:min(640px,100%)"><div class="dialog-head"><h3>🗓 Montar lista do próximo mês</h3><button class="iconbtn" aria-label="Fechar" onclick="closeNextMonthList()">✕</button></div><div id="nextMonthBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeNextMonthList()">Cancelar</button><button type="button" class="btn" id="nextMonthAddBtn" onclick="confirmNextMonthListUi()">Adicionar escolhidos à lista</button></div></div></div>
 
 <div class="toast" id="toast"></div>
 <script>
@@ -243,7 +280,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='1.5.0';
+var APP_VERSION='1.6.0';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -817,6 +854,9 @@ function showToast(msg){
 /* NAVEGAÇÃO */
 function goPage(id){
   if(!PAGES.some(function(p){return p.id===id;}))return false;
+  /* v1.6.0: o "Mercado mais barato" de Preços abre na aba que ficou
+     aberta na Lista. */
+  if(id==='precos'&&typeof listTab!=='undefined')cheapestListType=listTab;
   page=id;render();
   try{window.scrollTo(0,0);}catch(e){}
   return true;
@@ -825,9 +865,20 @@ function goPageDelta(d){
   var idx=PAGES.findIndex(function(p){return p.id===page;});
   var next=idx+d;
   if(next<0||next>=PAGES.length)return false; /* trava na primeira e na última */
+  if(PAGES[next].id==='precos'&&typeof listTab!=='undefined')cheapestListType=listTab;
   page=PAGES[next].id;render();
   return true;
 }
+/* v1.6.0: atalhos do Início que levam direto à seção em Ajustes. */
+function goToSettingsSection(panelId){
+  page='ajustes';render();
+  try{window.scrollTo(0,0);}catch(e){}
+  var el=$(panelId);
+  if(el&&el.scrollIntoView){try{el.scrollIntoView({block:'start'});}catch(e2){}}
+  return true;
+}
+function goToBackupSettings(){return goToSettingsSection('backupPanel');}
+function goToBudgetSettings(){return goToSettingsSection('comprasPanel');}
 function initSwipeNav(){
   var main=$('main');
   if(!main||main._swipeInit)return;
@@ -860,6 +911,12 @@ var LIST_TYPES={
 var PAYMENT_METHODS=[{id:'pix',label:'Pix'},{id:'dinheiro',label:'Dinheiro'},{id:'cartao',label:'Cartão'},{id:'vale-alimentacao',label:'Vale alimentação'},{id:'vale-refeicao',label:'Vale refeição'}];
 var listTab='mercado';
 var marketMode=false;
+/* v1.6.0: painéis recolhidos lembram se estavam abertos ao re-renderizar
+   (ex.: adicionar um item não fecha o formulário na cara da pessoa). */
+var addFormOpen=false;
+var addFormDetailsOpen=false;
+var stockFormOpen=false;
+var stockHistoryOpen=false;
 var sortByCorridor=false;
 var checkoutExtras=[];
 var checkoutPayments=[];
@@ -2059,7 +2116,9 @@ function saveShoppingSettings(){
 }
 function setListTab(id){
   if(LIST_TYPE_IDS.indexOf(id)<0)return false;
-  listTab=id;render();
+  listTab=id;
+  cheapestListType=id; /* v1.6.0: Preços acompanha a aba da Lista */
+  render();
   return true;
 }
 function toggleMarketMode(){
@@ -2827,7 +2886,7 @@ function stockCardHtml(name){
   var head='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">'
     +'<span class="lic" style="font-size:26px">'+itemIconHtml(name)+'</span>'
     +'<span style="flex:1 1 120px;min-width:0"><b>'+esc(name)+'</b><br><span class="sub">Total: '+fmtQty(t.qty,t.unit)+(belowMin?' · <span class="badge">Abaixo do mínimo</span>':'')+'</span></span>'
-    +'<label class="sub">Mínimo <input type="number" min="0" step="any" value="'+min+'" style="width:72px;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px" onchange="setMinStockUi(\''+enc+'\',this.value)" aria-label="Estoque mínimo de '+esc(name)+'"> '+esc(t.unit)+'</label>'
+    +'<label class="sub" style="font-size:11px">Mínimo <input class="min-stock-input" type="number" min="0" step="any" value="'+min+'" onchange="setMinStockUi(\''+enc+'\',this.value)" aria-label="Estoque mínimo de '+esc(name)+'"> '+esc(t.unit)+'</label>'
     +'</div>';
   var lotsHtml=lots.map(function(l){
     var du=l.expires?daysUntil(l.expires):null;
@@ -2855,8 +2914,8 @@ function stockCardHtml(name){
     +'<button type="button" class="btn" onclick="useOneUi(\''+enc+'\')">Usei 1</button>'
     +'<button type="button" class="btn secondary" onclick="confirmFinishUi(\''+enc+'\')">Acabou</button>'
     +'<button type="button" class="btn secondary" onclick="confirmDiscardUi(\''+enc+'\')">Joguei fora</button>'
-    +(lastMov?'<button type="button" class="btn secondary" onclick="undoLastUi(\''+enc+'\')">Desfazer última baixa</button>':'')
-    +'</div>';
+    +'</div>'
+    +(lastMov?'<div class="undo-line"><button type="button" class="textbtn" onclick="undoLastUi(\''+enc+'\')">Desfazer última baixa</button></div>':'');
   return '<div class="card" data-stock-card data-stock-name="'+esc(name)+'" data-stock-places="'+places.join(',')+'" style="margin-bottom:12px">'
     +head+lotsHtml+actions+'</div>';
 }
@@ -2873,24 +2932,43 @@ function movementHistoryHtml(){
 }
 function inicioStockSectionsHtml(){
   var html='';
+  /* v1.6.0: "Usar primeiro" e "Vence logo" viraram um painel só —
+     união dos dois, ordenado pelo que vence antes, sem perder
+     informação (total em casa, local e tamanho do lote que vence). */
   var first=useFirstList().filter(function(p){return !!p.earliest;}).slice(0,8);
-  if(first.length){
-    html+='<section class="panel"><h3>⏳ Usar primeiro</h3><p class="sub">O que vence antes, para usar antes de perder.</p>'
-      +first.map(function(p){
-        var du=daysUntil(p.earliest);
-        var txt=du<0?'Vencido há '+Math.abs(du)+' dia(s)':du===0?'Vence hoje':du===1?'Vence amanhã':'Vence em '+du+' dias';
-        return '<div class="list-row"><span class="lic">'+itemIconHtml(p.name)+'</span><span class="lname">'+esc(p.name)+'<small>'+esc(txt)+' · '+fmtDateBR(p.earliest)+'</small></span><span><b>'+fmtQty(p.total,p.unit)+'</b></span></div>';
-      }).join('')+'</section>';
-  }
   var maxAlert=Math.max.apply(null,expiryAlertDays().concat([0]));
   var soon=expiringSoon(maxAlert);
-  if(soon.length){
-    html+='<section class="panel"><h3>⏰ Vence logo</h3><p class="sub">Validades chegando — o app também avisa às 9h, '+expiryAlertDays().join(', ')+' dia(s) antes de vencer.</p>'
-      +soon.map(function(a){
-        var du=a.daysLeft;
+  var byKey={};
+  var merged=[];
+  function entryFor(name,earliest){
+    var k=normText(name);
+    if(!byKey[k]){
+      var t=stockTotal(name);
+      byKey[k]={name:name,earliest:earliest,total:t.qty,unit:t.unit,place:'',lotQty:null,lotUnit:''};
+      merged.push(byKey[k]);
+    }
+    if(earliest&&(!byKey[k].earliest||earliest<byKey[k].earliest))byKey[k].earliest=earliest;
+    return byKey[k];
+  }
+  first.forEach(function(p){entryFor(p.name,p.earliest);});
+  soon.forEach(function(a){
+    var e=entryFor(a.productName,a.expires);
+    if(a.expires===e.earliest&&!e.place){e.place=a.place;e.lotQty=a.qty;e.lotUnit=a.unit;}
+  });
+  merged.sort(function(a,b){
+    if(a.earliest!==b.earliest)return a.earliest<b.earliest?-1:1;
+    return a.name<b.name?-1:1;
+  });
+  if(merged.length){
+    html+='<section class="panel"><h3>⏰ Vence logo — usar primeiro</h3><p class="sub">O que vence antes, para usar antes de perder. O app também avisa às 9h, '+expiryAlertDays().join(', ')+' dia(s) antes de vencer.</p>'
+      +merged.map(function(p){
+        var du=daysUntil(p.earliest);
         var txt=du<0?'Vencido há '+Math.abs(du)+' dia(s)':du===0?'Vence hoje':du===1?'Vence amanhã':'Vence em '+du+' dias';
         var cls=du<0?'expired':'expiring';
-        return '<div class="list-row"><span class="lic">'+itemIconHtml(a.productName)+'</span><span class="lname">'+esc(a.productName)+'<small><span class="'+cls+'">'+esc(txt)+'</span> · '+fmtDateBR(a.expires)+' · '+esc((STOCK_PLACES[a.place]||{}).label||a.place)+'</small></span><span><b>'+fmtQty(a.qty,a.unit)+'</b></span></div>';
+        var extra='';
+        if(p.place)extra+=' · '+esc((STOCK_PLACES[p.place]||{}).label||p.place);
+        if(p.lotQty!=null)extra+=' · lote de '+fmtQty(p.lotQty,p.lotUnit);
+        return '<div class="list-row"><span class="lic">'+itemIconHtml(p.name)+'</span><span class="lname">'+esc(p.name)+'<small><span class="'+cls+'">'+esc(txt)+'</span> · '+fmtDateBR(p.earliest)+extra+'</small></span><span><b>'+fmtQty(p.total,p.unit)+'</b></span></div>';
       }).join('')+'</section>';
   }
   var low=lowStockProducts();
@@ -3341,10 +3419,11 @@ function recipeCardHtml(r,av){
     +'<span class="lname">'+esc(r.name)+' '+recipeBadgesHtml(r)
     +'<small>Tem '+av.have+' de '+av.total+' ingredientes'+esc(urg)+'</small>'+missTxt+'</span>'
     +'<span class="badge'+statusCls+'">'+esc(recipeStatusLabel(av))+'</span>'
+    +(av.missing.length
+      ?'<button type="button" class="rowbtn primary" onclick="addMissingToListUi(\''+idEnc+'\')">Falta → lista</button>'
+      :'<button type="button" class="rowbtn primary" onclick="cookRecipeUi(\''+idEnc+'\')">Fazer</button>')
     +'<button type="button" class="rowbtn" onclick="openRecipeDetail(\''+idEnc+'\')">Ver receita</button>'
-    +(av.missing.length?'<button type="button" class="rowbtn" onclick="addMissingToListUi(\''+idEnc+'\')">Falta → lista</button>':'')
-    +(av.status==='fazer'?'<button type="button" class="rowbtn" onclick="cookRecipeUi(\''+idEnc+'\')">Fazer</button>':'')
-    +'<button type="button" class="rowbtn" onclick="toggleFavoriteUi(\''+idEnc+'\')" aria-label="Favoritar '+esc(r.name)+'">'+(r.favorite?'★':'☆')+'</button>'
+    +'<button type="button" class="rowbtn" onclick="toggleFavoriteUi(\''+idEnc+'\')" aria-label="Favoritar '+esc(r.name)+'">'+(r.favorite?'★ Favorita':'☆ Favoritar')+'</button>'
     +'</div>';
 }
 function cookWithHtml(){
@@ -3409,12 +3488,14 @@ function renderRecipeDetail(r){
     html+='<h4 style="margin:16px 0 8px">Modo de preparo</h4><p style="white-space:pre-line">'+esc(r.instructions)+'</p>';
   }
   html+='<div class="stock-actions">'
-    +(av.missing.length?'<button type="button" class="btn" onclick="addMissingToListUi(\''+enc+'\')">O que falta → lista</button>':'')
-    +'<button type="button" class="btn" onclick="cookRecipeUi(\''+enc+'\')">🍲 Fazer receita ('+servings+' porções)</button>'
+    +(av.missing.length
+      ?'<button type="button" class="btn" onclick="addMissingToListUi(\''+enc+'\')">O que falta → lista</button>'
+      :'<button type="button" class="btn" onclick="cookRecipeUi(\''+enc+'\')">🍲 Fazer receita ('+servings+' porções)</button>')
     +'<button type="button" class="btn secondary" onclick="toggleFavoriteUi(\''+enc+'\')">'+(r.favorite?'★ Favorita':'☆ Favoritar')+'</button>'
     +'<button type="button" class="btn secondary" onclick="openRecipeModal(\''+enc+'\')">Editar</button>'
-    +'<button type="button" class="btn danger" onclick="deleteRecipeUi(\''+enc+'\')">Remover</button>'
-    +'</div></section>';
+    +'</div>'
+    +'<div class="remove-recipe-line"><button type="button" class="btn danger" onclick="deleteRecipeUi(\''+enc+'\')">Remover</button></div>'
+    +'</section>';
   return html;
 }
 function renderReceitas(){
@@ -3428,24 +3509,24 @@ function renderReceitas(){
     var count=t.id==='todas'?db.recipes.length:t.id==='dieta'?dietRecipes().length:favoriteRecipes().length;
     return '<button type="button" class="subtab'+(recipeTab===t.id?' active':'')+'" onclick="setRecipeTab(\''+t.id+'\')">'+t.label+' ('+count+')</button>';
   }).join('')+'</div>';
-  html+='<div class="toolbar"><button type="button" class="btn" onclick="openRecipeModal()">＋ Nova receita</button></div>';
+  html+='<div class="toolbar"><button type="button" class="btn secondary" onclick="openRecipeModal()">＋ Nova receita</button></div>';
   if(!db.recipes.length){
     return html+emptyPanel('🍲','Nenhuma receita cadastrada','Cadastre suas receitas para receber sugestões a partir do estoque, priorizando o que vence primeiro. O que faltar vai para a lista com um toque.');
   }
-  var stockNames=stockProducts();
-  html+='<section class="panel"><h3>🍅 O que cozinhar com isto?</h3><p class="sub">Escolha um item do estoque e veja as receitas que usam ele.</p><div class="formgrid"><div class="field full"><label>Item do estoque</label><select onchange="setCookWith(this.value)"><option value="">— Escolher —</option>'+stockNames.map(function(n){return '<option value="'+esc(n)+'"'+(cookWith===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div></div>'+(cookWith?cookWithHtml():'')+'</section>';
-  html+=menuHtml();
   var sugg=recipeSuggestions(recipeTab);
   if(!sugg.length){
     var emptyTxt=recipeTab==='dieta'
       ?'Nenhuma receita de dieta ainda — marque “dieta de emagrecimento” ao cadastrar ou editar uma receita.'
       :recipeTab==='favoritas'
-      ?'Nenhuma favorita ainda — toque na estrela de uma receita para marcar.'
+      ?'Nenhuma favorita ainda — toque em “☆ Favoritar” numa receita para marcar.'
       :'Nenhuma receita nesta aba.';
     html+=emptyPanel('🍲','Nada por aqui ainda',emptyTxt);
   }else{
     html+='<section class="panel"><h3>'+(recipeTab==='dieta'?'🥗 Receitas de dieta':recipeTab==='favoritas'?'⭐ Favoritas':'🍲 Sugestões para você')+'</h3><p class="sub">Ordenadas por: dá para fazer primeiro, depois as que usam o que vence antes.</p>'+sugg.map(function(s){return recipeCardHtml(s.recipe,s.availability);}).join('')+'</section>';
   }
+  var stockNames=stockProducts();
+  html+='<section class="panel"><h3>🍅 O que cozinhar com isto?</h3><p class="sub">Escolha um item do estoque e veja as receitas que usam ele.</p><div class="formgrid"><div class="field full"><label>Item do estoque</label><select onchange="setCookWith(this.value)"><option value="">— Escolher —</option>'+stockNames.map(function(n){return '<option value="'+esc(n)+'"'+(cookWith===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div></div>'+(cookWith?cookWithHtml():'')+'</section>';
+  html+=menuHtml();
   return html;
 }
 
@@ -3498,7 +3579,7 @@ function listRowHtml(it){
     +(nf
       ?'<button type="button" class="rowbtn" onclick="unmarkNotFound(\''+it.id+'\');render();">Voltar p/ lista</button>'
       :'<button type="button" class="rowbtn warn" onclick="markNotFound(\''+it.id+'\');render();">Não tinha</button>')
-    +'<button type="button" class="rowbtn" onclick="removeListItem(\''+it.id+'\');render();" aria-label="Remover '+esc(it.name)+'">✕</button>'
+    +'<button type="button" class="rowbtn remove-btn" onclick="removeListItem(\''+it.id+'\');render();" aria-label="Remover '+esc(it.name)+'">Remover</button>'
     +'</div>';
 }
 function priceChanged(id,value){
@@ -3890,6 +3971,8 @@ function updateCheckoutPreview(){
   var payTxt=Math.abs(paySum-pv.receiptTotal)<=0.01
     ?'Pagamento fecha com a nota.'
     :'Pagamento soma '+fmtBRL(paySum)+' — falta '+fmtBRL(round2(pv.receiptTotal-paySum))+' para fechar com a nota.';
+  var footTotal=$('checkoutFooterTotal');
+  if(footTotal)footTotal.textContent='Total: '+fmtBRL(pv.totalPaid);
   box.innerHTML='<div><div class="sub">Soma da lista</div>'+fmtBRL(pv.expected)+'</div>'
     +'<div><div class="sub">Total da nota</div>'+fmtBRL(pv.receiptTotal)+'</div>'
     +'<div><div class="sub">Desconto</div>'+fmtBRL(pv.discount)+'</div>'
@@ -3960,30 +4043,31 @@ function renderInicio(){
   if(!hasLists&&!hasPurchases&&!hasStock){
     return pageHead('Início','O resumo da sua casa.')
       +'<section class="card hero" style="margin-bottom:14px"><h3 style="margin:0 0 8px;font-size:17px">👋 Olá, '+esc(db.settings.ownerName||'Márcio Campos')+'</h3><p class="sub" style="font-size:13px">Seu app começa vazio — monte a primeira lista e o resumo da casa aparece aqui: o que está acabando, o que vence logo e quanto gastou no mês.</p></section>'
-      +emptyPanel('🏠','Nada por aqui ainda','Cadastre sua primeira lista para ver o resumo da casa.');
+      +emptyPanel('🏠','Nada por aqui ainda','Cadastre sua primeira lista para ver o resumo da casa.')
+      +'<div class="actions" style="justify-content:center;margin-top:0"><button class="btn" type="button" onclick="goPage(\'lista\')">Montar minha primeira lista</button></div>';
   }
   var s=monthSummary(month);
   var cmp=monthCompare(month);
   var nf=notFoundItems();
   var html=pageHead('Início','O resumo da sua casa — '+monthLabel(month)+'.');
-  html+=backupReminderHtml();
+  html+=backupReminderHtml(true);
   html+='<section class="sumgrid">'
     +'<div class="sumcard'+(s.overBudget?' over':'')+'"><div class="v">'+fmtBRL(s.spent)+'</div><div class="l">Gasto do mês em compras · Mês passado: '+fmtBRL(cmp.prev.spent)+'</div></div>'
     +'<div class="sumcard"><div class="v">'+fmtBRL(s.avgPerTrip)+'</div><div class="l">Média por ida ao mercado ('+s.trips+(s.trips===1?' compra)':' compras)')+' · Mês passado: '+fmtBRL(cmp.prev.avgPerTrip)+' por ida</div></div>'
     +'<div class="sumcard"><div class="v">'+LIST_TYPE_IDS.map(function(id){return fmtBRL(s.byType[id]||0);}).join(' · ')+'</div><div class="l">'+LIST_TYPE_IDS.map(function(id){return LIST_TYPES[id].label;}).join(' · ')+'</div></div>'
     +'</section>';
+  html+='<section class="panel"><h3>🛒 Atalhos</h3><div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="goPage(\'lista\')">Ver lista atual</button><button class="btn secondary" type="button" onclick="repeatLastMonthUi()">🔁 Repetir compra do mês passado</button></div></section>';
   if(s.budget>0){
     html+=s.overBudget
-      ?'<section class="panel" style="border-color:var(--red)"><h3 style="color:var(--red)">⚠ Passou do orçamento</h3><p>Seu orçamento mensal de compras é '+fmtBRL(s.budget)+' e você já gastou '+fmtBRL(s.spent)+' — '+fmtBRL(round2(s.spent-s.budget))+' acima. Mês passado você gastou '+fmtBRL(cmp.prev.spent)+'. Ajuste o orçamento em Ajustes.</p></section>'
-      :'<section class="panel"><h3>💰 Orçamento do mês</h3><p>Orçamento mensal: '+fmtBRL(s.budget)+' · Gasto: '+fmtBRL(s.spent)+' · Ainda dá para gastar: '+fmtBRL(s.remaining)+' · Mês passado: '+fmtBRL(cmp.prev.spent)+'.</p></section>';
+      ?'<section class="panel" style="border-color:var(--red)"><h3 style="color:var(--red)">⚠ Passou do orçamento</h3><p>Seu orçamento mensal de compras é '+fmtBRL(s.budget)+' e você já gastou '+fmtBRL(s.spent)+' — '+fmtBRL(round2(s.spent-s.budget))+' acima. Mês passado você gastou '+fmtBRL(cmp.prev.spent)+'.</p><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="textbtn" type="button" onclick="goToBudgetSettings()">Ajustar orçamento</button></div></section>'
+      :'<section class="panel"><h3>💰 Orçamento do mês</h3><p>Orçamento mensal: '+fmtBRL(s.budget)+' · Gasto: '+fmtBRL(s.spent)+' · Ainda dá para gastar: '+fmtBRL(s.remaining)+' · Mês passado: '+fmtBRL(cmp.prev.spent)+'.</p><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="textbtn" type="button" onclick="goToBudgetSettings()">Ajustar orçamento</button></div></section>';
   }else{
-    html+='<section class="panel"><h3>💰 Orçamento do mês</h3><p class="sub">Você ainda não definiu um orçamento mensal de compras. Defina em Ajustes para acompanhar o gasto do mês aqui.</p></section>';
+    html+='<section class="panel"><h3>💰 Orçamento do mês</h3><p class="sub">Você ainda não definiu um orçamento mensal de compras. Defina um orçamento para acompanhar o gasto do mês aqui.</p><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="textbtn" type="button" onclick="goToBudgetSettings()">Ajustar orçamento</button></div></section>';
   }
   html+=inicioStockSectionsHtml();
   if(nf.length){
     html+='<section class="panel"><h3>⚠ Não tinha no mercado</h3><p>'+nf.length+(nf.length===1?' item não foi encontrado':' itens não foram encontrados')+' na última ida e voltou como sugestão para a próxima lista: '+nf.map(function(it){return esc(it.name);}).join(', ')+'.</p><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="restoreNotFoundUi()">Jogar na lista de novo</button></div></section>';
   }
-  html+='<section class="panel"><h3>🛒 Atalhos</h3><div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="goPage(\'lista\')">Ver lista atual</button><button class="btn secondary" type="button" onclick="repeatLastMonthUi()">🔁 Repetir compra do mês passado</button></div></section>';
   return html;
 }
 function renderLista(){
@@ -3994,21 +4078,36 @@ function renderLista(){
     var t=LIST_TYPES[id];
     return '<button type="button" class="subtab'+(listTab===id?' active':'')+'" onclick="setListTab(\''+id+'\')">'+t.icon+' '+t.label+'</button>';
   }).join('')+'</div>';
-  html+='<div class="toolbar">'
-    +'<button type="button" class="btn" onclick="openPreList()">📋 Pré-lista</button>'
-    +'<button type="button" class="btn secondary hide-market" onclick="openNextMonthList()">🗓 Montar lista do próximo mês</button>'
+  /* v1.6.0: ações agrupadas em dois blocos nomeados, tudo visível.
+     No Modo mercado o bloco de montar some — ficam só as ações de
+     uso no mercado (e o Fechar compra fixo embaixo). */
+  html+='<div class="action-groups">';
+  if(!marketMode){
+    html+='<section class="action-group" aria-label="Montar a lista"><h4>Montar a lista</h4><div class="toolbar">'
+      +'<button type="button" class="btn" onclick="openPreList()">📋 Pré-lista</button>'
+      +'<button type="button" class="btn secondary" onclick="openNextMonthList()">🗓 Montar lista do próximo mês</button>'
+      +'<button type="button" class="btn secondary" onclick="repeatLastMonthUi()">🔁 Repetir mês passado</button>'
+      +'</div></section>';
+  }
+  html+='<section class="action-group" aria-label="No mercado"><h4>No mercado</h4><div class="toolbar">'
     +'<button type="button" class="btn secondary'+(marketMode?' active':'')+'" onclick="toggleMarketMode()">🛒 Modo mercado</button>'
     +'<button type="button" class="btn secondary" onclick="shareList(\''+listTab+'\')">Compartilhar lista</button>'
-    +'<button type="button" class="btn secondary" onclick="repeatLastMonthUi()">🔁 Repetir mês passado</button>'
     +'<button type="button" class="btn secondary'+(sortByCorridor?' active':'')+'" onclick="toggleSortCorridor()">Ordenar por corredor</button>'
-    +'</div>';
-  html+='<section class="panel addform"><h3>➕ Adicionar item — '+lt.label+'</h3>'
-    +'<div class="formgrid">'
-    +'<div class="field"><label>Item *</label><input id="newItemName" type="text" maxlength="80" placeholder="Ex.: arroz, frango, sabão em pó"></div>'
+    +'</div></section></div>';
+  /* v1.6.0: formulário recolhido atrás do botão "➕ Adicionar item";
+     aberto, primeiro o essencial (Item com 🎤 Falar ao lado,
+     Quantidade, Unidade, Preço) e o resto em "Mais detalhes". */
+  html+='<details class="panel addform collapse" id="addItemPanel"'+(addFormOpen?' open':'')+'>'
+    +'<summary onclick="addFormOpen=!addFormOpen">➕ Adicionar item — '+lt.label+'</summary>'
+    +'<div class="collapse-body"><div class="formgrid">'
+    +'<div class="field full"><label>Item *</label><div class="inline-field"><input id="newItemName" type="text" maxlength="80" placeholder="Ex.: arroz, frango, sabão em pó"><button type="button" class="btn secondary" onclick="startVoiceAdd()">🎤 Falar</button></div></div>'
     +'<div class="field"><label>Quantidade</label><input id="newItemQty" type="number" min="0" step="any" value="1"></div>'
     +'<div class="field"><label>Unidade</label><select id="newItemUnit">'+unitOptions('un')+'</select></div>'
-    +'<div class="field"><label>Categoria</label><input id="newItemCat" type="text" maxlength="40" placeholder="Ex.: grãos"></div>'
     +'<div class="field"><label>Preço previsto (R$)</label><input id="newItemPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></div>'
+    +'</div>'
+    +'<details class="more-details"'+(addFormDetailsOpen?' open':'')+'><summary onclick="addFormDetailsOpen=!addFormDetailsOpen">Mais detalhes</summary>'
+    +'<div class="more-details-body"><div class="formgrid">'
+    +'<div class="field"><label>Categoria</label><input id="newItemCat" type="text" maxlength="40" placeholder="Ex.: grãos"></div>'
     +'<div class="field"><label>Corredor</label><input id="newItemCorr" type="text" maxlength="40" placeholder="Ex.: 3"></div>'
     +'<div class="field"><label>Quantidade por pessoa</label><input id="newItemQpp" type="number" min="0" step="any" placeholder="Ex.: 0,5"></div>'
     +'<div class="field"><label>Preço teto (R$)</label><input id="newItemCeil" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></div>'
@@ -4017,15 +4116,16 @@ function renderLista(){
         +LIMPEZA_SUBGROUPS.map(function(g){return '<option value="'+g.id+'">'+g.icon+' '+g.label+'</option>';}).join('')
         +'</select></div>'
       :'')
-    +'</div>'
-    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="addItemFromForm()">Adicionar na lista do mês</button>'
-    +'<button type="button" class="btn secondary" onclick="startVoiceAdd()">🎤 Falar</button></div>'
+    +'</div></div></details>'
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="addItemFromForm()">Adicionar na lista do mês</button></div>'
     +'<h3 style="margin-top:18px">📝 Adicionar vários de uma vez</h3>'
     +'<p class="sub">Um item por linha, com quantidade opcional — ex.: “2 kg arroz” ou “leite”.</p>'
     +'<textarea id="quickAddText" class="quickadd" placeholder="2 kg arroz&#10;feijão&#10;3 un sabonete"></textarea>'
     +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn secondary" onclick="quickAddFromForm()">Adicionar vários</button></div>'
-    +'</section>';
-  if(!items.length&&listTab!=='limpeza'){
+    +'</div></details>';
+  /* v1.6.0: aba vazia igual para todas (inclusive Limpeza) — sem
+     totais nem Fechar compra sem item. */
+  if(!items.length){
     html+=emptyPanel('🛒','Nada por aqui ainda — cadastre sua primeira lista','Aqui ficam as listas de Mercado, Feira, Farmácia, Açougue, Frios e Limpeza: a lista do mês no topo e o resto deste mês embaixo. Toque em Pré-lista para montar a lista só marcando os itens.');
     return html;
   }
@@ -4034,28 +4134,24 @@ function renderLista(){
   var checkedTotal=listTotal(listTab,null,true);
   var prevTotal=listTotal(listTab,null,false);
   var checkedCount=listItems(listTab).filter(function(it){return it.state==='pego';}).length;
-  html+='<div class="totals"><div>Total previsto: '+fmtBRL(prevTotal)+'</div><div>Marcados ('+checkedCount+'): '+fmtBRL(checkedTotal)+'</div></div>';
-  html+='<button type="button" class="btn btn-big" onclick="openCheckout()">✅ Fechar compra</button>';
+  /* v1.6.0: Fechar compra fixo embaixo (sticky), sempre visível ao
+     rolar, junto dos marcados — em fluxo, então no fim da rolagem
+     ele fica depois do último item, sem cobrir nada. */
+  html+='<div class="sticky-checkout"><div class="sticky-totals"><div class="sub">Total previsto: '+fmtBRL(prevTotal)+'</div><div><b>Marcados ('+checkedCount+'): '+fmtBRL(checkedTotal)+'</b></div></div>'
+    +'<button type="button" class="btn" onclick="openCheckout()">✅ Fechar compra</button></div>';
   return html;
 }
+
 function renderEstoque(){
   var names=stockProducts();
   var html=pageHead('Estoque','O que tem em casa, por local.');
+  /* v1.6.0: ordem — QR code no topo (intocado), busca + filtros +
+     cartões, guardar à mão recolhido e histórico recolhido. */
   html+='<section class="panel"><h3>🧾 Chegou do mercado?</h3>'
     +'<p class="sub">Leia o QR code da nota fiscal do cupom para guardar as compras: os itens entram no estoque e a compra fecha junto, sem digitar item por item.</p>'
     +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="openNfceImport()">🧾 Ler QR code da nota</button></div></section>';
-  html+='<section class="panel"><h3>➕ Guardar em casa</h3>'
-    +'<div class="formgrid">'
-    +'<div class="field"><label>Produto *</label><input id="stockName" type="text" maxlength="80" placeholder="Ex.: tomate, leite, frango" oninput="fillSuggestedExpiry()"></div>'
-    +'<div class="field"><label>Quantidade</label><input id="stockQty" type="number" min="0" step="any" value="1"></div>'
-    +'<div class="field"><label>Unidade</label><select id="stockUnit">'+unitOptions('un')+'</select></div>'
-    +'<div class="field"><label>Local</label><select id="stockPlace" onchange="fillSuggestedExpiry()"><option value="geladeira">Geladeira</option><option value="congelador">Congelador</option><option value="despensa" selected>Despensa</option></select></div>'
-    +'<div class="field"><label>Validade</label><input id="stockExpiry" type="date"></div>'
-    +'<div class="field"><label>&nbsp;</label><button type="button" class="btn secondary" onclick="fillSuggestedExpiry()">Sugerir validade</button></div>'
-    +'</div><p class="sub" id="stockExpiryHint">Sem data, o app sugere quantos dias o produto dura naquele local — você só confirma ou ajusta.</p>'
-    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="addStockFromForm()">Guardar no estoque</button></div></section>';
   if(!names.length){
-    html+=emptyPanel('📦','Seu estoque está vazio','Quando fizer a primeira compra, o que for para casa aparece aqui, com validade e local — geladeira, congelador ou despensa. Chegou do mercado? Leia o QR code da nota aqui em cima e guarde a compra toda de uma vez, ou guarde um produto agora no formulário acima.');
+    html+=emptyPanel('📦','Seu estoque está vazio','Quando fizer a primeira compra, o que for para casa aparece aqui, com validade e local — geladeira, congelador ou despensa. Chegou do mercado? Leia o QR code da nota aqui em cima e guarde a compra toda de uma vez, ou guarde um produto agora no botão abaixo.');
   }else{
     html+='<section class="panel"><h3>🔎 Buscar no estoque</h3>'
       +'<div class="formgrid"><div class="field full"><label>Buscar por nome</label><input id="stockSearchInput" type="search" placeholder="Ex.: tomate" value="'+esc(stockSearch)+'" oninput="stockSearch=this.value;applyStockFilter();"></div></div>'
@@ -4071,9 +4167,24 @@ function renderEstoque(){
       +'<p class="sub" id="stockEmptyFilter" style="display:none">Nenhum item bate com essa busca/filtro.</p>'
       +'</section>';
   }
-  html+='<section class="panel"><h3>📋 Histórico de movimentações</h3><p class="sub">Entradas, usos, fins, descartes e ajustes — nada some sem registro.</p>'+movementHistoryHtml()+'</section>';
+  html+='<details class="panel collapse" id="stockFormPanel"'+(stockFormOpen?' open':'')+'>'
+    +'<summary onclick="stockFormOpen=!stockFormOpen">➕ Guardar um produto à mão</summary>'
+    +'<div class="collapse-body"><h3 style="margin:0 0 14px">➕ Guardar em casa</h3>'
+    +'<div class="formgrid">'
+    +'<div class="field"><label>Produto *</label><input id="stockName" type="text" maxlength="80" placeholder="Ex.: tomate, leite, frango" oninput="fillSuggestedExpiry()"></div>'
+    +'<div class="field"><label>Quantidade</label><input id="stockQty" type="number" min="0" step="any" value="1"></div>'
+    +'<div class="field"><label>Unidade</label><select id="stockUnit">'+unitOptions('un')+'</select></div>'
+    +'<div class="field"><label>Local</label><select id="stockPlace" onchange="fillSuggestedExpiry()"><option value="geladeira">Geladeira</option><option value="congelador">Congelador</option><option value="despensa" selected>Despensa</option></select></div>'
+    +'<div class="field"><label>Validade</label><input id="stockExpiry" type="date"></div>'
+    +'<div class="field"><label>&nbsp;</label><button type="button" class="btn secondary" onclick="fillSuggestedExpiry()">Sugerir validade</button></div>'
+    +'</div><p class="sub" id="stockExpiryHint">Sem data, o app sugere quantos dias o produto dura naquele local — você só confirma ou ajusta.</p>'
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="addStockFromForm()">Guardar no estoque</button></div></div></details>';
+  html+='<details class="panel collapse" id="stockHistoryPanel"'+(stockHistoryOpen?' open':'')+'>'
+    +'<summary onclick="stockHistoryOpen=!stockHistoryOpen">📋 Histórico de movimentações</summary>'
+    +'<div class="collapse-body"><p class="sub">Entradas, usos, fins, descartes e ajustes — nada some sem registro.</p>'+movementHistoryHtml()+'</div></details>';
   return html;
 }
+
 /* ===== ETAPA 4 — INTERFACE (Preços) ===== */
 var pricesProduct='';
 var pricesSearch='';
@@ -4088,20 +4199,25 @@ function updatePriceSearch(){
   if(box)box.innerHTML=priceSearchResultsHtml();
 }
 function priceBudgetHtml(){
+  /* v1.6.0: o orçamento mora no Início; aqui fica só a linha-resumo
+     com link para lá (média por ida continua visível). */
   var cmp=monthCompare(month);
   var s=cmp.cur,p=cmp.prev;
-  var budgetHtml='';
-  if(s.budget>0){
-    budgetHtml=s.overBudget
-      ?'<p style="color:var(--red);font-weight:700">⚠ Passou do orçamento em '+fmtBRL(round2(s.spent-s.budget))+'.</p>'
-      :'<p>Ainda dá para gastar: <b>'+fmtBRL(s.remaining)+'</b>.</p>';
-    budgetHtml='<p>Orçamento: <b>'+fmtBRL(s.budget)+'</b> · Gasto do mês: <b>'+fmtBRL(s.spent)+'</b> · Mês passado: '+fmtBRL(p.spent)+'.</p>'+budgetHtml;
-  }else{
-    budgetHtml='<p class="sub">Você ainda não definiu um orçamento mensal. Defina em Ajustes para acompanhar aqui.</p>';
-  }
   var avgTxt='Média por ida: <b>'+fmtBRL(s.avgPerTrip)+'</b> ('+s.trips+(s.trips===1?' compra':' compras')+') · Mês passado: '+fmtBRL(p.avgPerTrip)+' por ida em '+p.trips+(p.trips===1?' compra':' compras')+'.';
-  return '<section class="panel"><h3>💰 Orçamento do mês — '+esc(monthLabel(month))+'</h3>'+budgetHtml+'<p>'+avgTxt+'</p></section>';
+  var line;
+  if(s.budget>0){
+    line='💰 <b>Orçamento do mês — '+esc(monthLabel(month))+':</b> '+fmtBRL(s.budget)+' · Gasto: '+fmtBRL(s.spent)+' · '
+      +(s.overBudget
+        ?'<span style="color:var(--red);font-weight:700">⚠ Passou do orçamento em '+fmtBRL(round2(s.spent-s.budget))+'</span>'
+        :'Ainda dá para gastar: <b>'+fmtBRL(s.remaining)+'</b>')
+      +' · Mês passado: '+fmtBRL(p.spent)+'.';
+  }else{
+    line='💰 <b>Orçamento do mês — '+esc(monthLabel(month))+':</b> ainda não definido. Gasto do mês: '+fmtBRL(s.spent)+' · Mês passado: '+fmtBRL(p.spent)+'.';
+  }
+  return '<section class="panel"><p>'+line+'</p><p class="sub">'+avgTxt+'</p>'
+    +'<div class="actions" style="justify-content:flex-start;margin-top:6px"><button class="textbtn" type="button" onclick="goPage(\'inicio\')">Ver orçamento no Início</button></div></section>';
 }
+
 function cheapestMarketHtml(){
   var items=listItems(cheapestListType).filter(function(it){return it.state!=='nao-tinha';});
   var lt=LIST_TYPES[cheapestListType];
@@ -4163,13 +4279,13 @@ function priceProductsHtml(){
     var refTxt=st.refCount>0
       ?'Último: '+fmtBRL(st.lastRef.refPrice)+'/'+st.lastRef.refUnit+' · Médio: '+fmtBRL(st.avg)+'/'+st.refUnit+' · Menor: '+fmtBRL(st.min)+' · Maior: '+fmtBRL(st.max)
       :'Último preço da embalagem: '+fmtBRL(st.last?st.last.price:0)+' (sem conteúdo da embalagem)';
-    return '<div class="hist-row" role="button" tabindex="0" style="cursor:pointer" onclick="openPriceProduct(\''+enc+'\')"><span class="lic">'+itemIconHtml(name)+'</span><span class="lname">'+esc(name)+' '+badges.join(' ')+'<small>'+esc(refTxt)+'</small></span><span class="sub">'+st.count+(st.count===1?' compra':' compras')+'</span></div>';
+    return '<div class="hist-row" role="button" tabindex="0" style="cursor:pointer" onclick="openPriceProduct(\''+enc+'\')"><span class="lic">'+itemIconHtml(name)+'</span><span class="lname">'+esc(name)+' '+badges.join(' ')+'<small>'+esc(refTxt)+'</small></span><span class="sub">'+st.count+(st.count===1?' compra':' compras')+'</span><span class="ver-mais">Ver ›</span></div>';
   }).join('');
   html+='</section>';
   return html;
 }
 function priceSearchHtml(){
-  return '<section class="panel"><h3>🔎 Buscar compras antigas</h3><p class="sub">Por mercado (nome da loja) ou por produto.</p>'
+  return '<section class="panel"><h3>🔎 Buscar produto ou mercado</h3><p class="sub">Busque nas compras antigas por mercado (nome da loja) ou por produto.</p>'
     +'<div class="formgrid"><div class="field full"><label>Buscar</label><input id="priceSearchInput" type="search" placeholder="Ex.: Atacadão ou café" value="'+esc(pricesSearch)+'" oninput="updatePriceSearch()"></div></div>'
     +'<div id="priceSearchResults">'+priceSearchResultsHtml()+'</div></section>';
 }
@@ -4236,15 +4352,18 @@ function renderPrecos(){
   var html=pageHead('Preços','Histórico e comparação de preços.');
   var hasPrices=db.priceHistory.length>0;
   var hasPurchases=db.purchases.length>0;
+  /* v1.6.0: busca no topo; depois Mercado mais barato, Histórico
+     por produto, Gasto do mês e Últimas conferências; orçamento só
+     como linha-resumo no fim (ele mora no Início). */
+  html+=priceSearchHtml();
   if(!hasPrices&&!hasPurchases){
     return html+emptyPanel('💰','Ainda não há preços registrados','Os preços das suas compras aparecem aqui: histórico por produto, preço médio, mercado mais barato e aviso quando algo subir mais de 10%.');
   }
-  html+=priceBudgetHtml();
   html+=cheapestMarketHtml();
-  html+=spendingHtml();
   html+=priceProductsHtml();
-  html+=priceSearchHtml();
+  html+=spendingHtml();
   html+=recentCheckoutsHtml();
+  html+=priceBudgetHtml();
   return html;
 }
 function renderAjustes(){
@@ -4257,26 +4376,28 @@ function renderAjustes(){
   var lockStatus=lock.lockEnabled
     ?'Bloqueio ligado'+(lock.lockBiometric?' — com digital do celular.':' — só com PIN.')
     :'Bloqueio desligado — o app abre sem pedir PIN.';
-  return pageHead('Ajustes','Temas, nome, bloqueio e dados.')
-  +'<section class="panel"><h3>🎨 Tema</h3><p class="sub">Escolha a cara do app. O tema fica salvo e é aplicado ao abrir.</p><div class="theme-list">'+themeCards+'</div></section>'
-  +'<section class="panel"><h3>👤 Nome do proprietário</h3><p class="sub">É o nome que aparece no topo do app.</p><div class="formgrid"><div class="field full"><label>Seu nome</label><input id="ownerNameInput" type="text" maxlength="60" value="'+esc(db.settings.ownerName||'')+'"></div></div><div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="saveOwnerName()">Salvar nome</button></div></section>'
-  +'<section class="panel"><h3>🛒 Compras</h3><p class="sub">Orçamento mensal, quantas pessoas comem em casa e como você costuma pagar.</p><div class="formgrid">'
+  /* v1.6.0: Compras → Validade e alertas → Backup e sincronização
+     → Bloqueio do app → Tema e nome → Zona de perigo. */
+  return pageHead('Ajustes','Compras, backup, bloqueio, tema e dados.')
++'<section class="panel" id="comprasPanel"><h3>🛒 Compras</h3><p class="sub">Orçamento mensal, quantas pessoas comem em casa e como você costuma pagar.</p><div class="formgrid">'
   +'<div class="field"><label>Orçamento mensal de compras (R$)</label><input id="budgetInput" type="number" min="0" step="0.01" inputmode="decimal" value="'+(num(db.settings.monthlyBudget)>0?db.settings.monthlyBudget:'')+'" placeholder="0,00"></div>'
   +'<div class="field"><label>Pessoas em casa</label><input id="peopleInput" type="number" min="1" step="1" value="'+(num(db.settings.peopleInHouse)>0?db.settings.peopleInHouse:1)+'"></div>'
   +'<div class="field"><label>Forma de pagamento padrão</label><select id="defaultPaymentInput">'+paymentOptions(db.settings.defaultPayment||'pix')+'</select></div>'
-  +'</div><div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="saveShoppingSettings()">Salvar ajustes de compras</button></div></section>'
-  +'<section class="panel"><h3>⏰ Validade e alertas</h3><p class="sub">O app avisa quando algo está perto de vencer, às 9h, nos dias que você escolher — e mostra o aviso também na tela Início.</p><div class="formgrid">'
+  +'</div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveShoppingSettings()">Salvar ajustes de compras</button></div></section>'
++'<section class="panel"><h3>⏰ Validade e alertas</h3><p class="sub">O app avisa quando algo está perto de vencer, às 9h, nos dias que você escolher — e mostra o aviso também na tela Início.</p><div class="formgrid">'
   +'<div class="field"><label>Dias de aviso antes de vencer (separados por vírgula)</label><input id="expiryAlertDaysInput" type="text" inputmode="numeric" value="'+esc(expiryAlertDays().join(', '))+'" placeholder="3, 1, 0"></div>'
   +'<div class="field"><label>Estoque mínimo padrão</label><input id="defaultMinStockInput" type="number" min="1" step="any" value="'+esc(String(num(db.settings.defaultMinStock)>0?db.settings.defaultMinStock:1))+'"></div>'
-  +'</div><div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="saveStockSettings()">Salvar alertas de validade</button></div></section>'
-  +'<section class="panel"><h3>👋 Começo guiado</h3><p class="sub">Veja de novo as 3 telas de apresentação do app.</p><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="replayOnboarding()">Ver o começo guiado de novo</button></div></section>'
-  +'<section class="panel"><h3>🔒 Bloqueio do app</h3><p class="sub">'+esc(lockStatus)+'</p><p class="sub">O PIN tem 4 dígitos e fica guardado só como resumo — nunca em texto. A digital é a mesma já cadastrada no celular; o PIN do app é separado do PIN do celular. Sem digital, o app usa só o PIN. Cancelar a digital volta ao PIN do app.</p><div class="actions" style="justify-content:flex-start;flex-wrap:wrap">'
+  +'</div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveStockSettings()">Salvar alertas de validade</button></div></section>'
++'<section class="panel" id="backupPanel"><h3>💾 Backup e sincronização</h3><p class="sub">Guarde uma cópia dos seus dados para recuperar tudo neste ou em outro celular.</p><p class="sub" style="margin-top:8px">📅 '+esc(lastBackupText())+'</p>'+backupReminderHtml()+'<div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button></div>'+driveAccountHtml()+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" class="backup-pair"><button class="btn secondary" type="button" onclick="exportBackup()">⬇️ Exportar backup</button><label for="backupFileInput" class="btn secondary" style="cursor:pointer">⬆️ Importar backup</label></div><input type="file" id="backupFileInput" class="file-input-hidden" accept=".json,application/json" onchange="handleBackupFile(event)"><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="textbtn" type="button" onclick="shareBackupFile(\'drive\')">📤 Compartilhar backup</button><button class="textbtn" type="button" onclick="exportExcel()">📊 Exportar para Excel</button></div><p class="sub" style="margin-top:12px">Fica em Documentos &gt; minha-despensa-backup-DD-MM-AAAA-HH-MM.json. Para recuperar, toque em Importar backup e escolha esse arquivo.</p><details><summary>Saiba mais</summary><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p><p class="sub"><b>Google Drive — como funciona:</b> toque em “Sincronizar com Google Drive” e entre com a sua conta Google (uma vez). O app procura no SEU Drive uma pasta chamada “Minha Despensa”; se não existir, cria automaticamente na raiz. O backup vai para dentro dessa pasta. Cada pessoa usa a PRÓPRIA conta e a PRÓPRIA pasta no PRÓPRIO Drive — nada se mistura, e o backup de uma pessoa nunca vai para o Drive de outra. O app só tem acesso aos arquivos que ELE criou no Drive (escopo drive.file): não vê o resto do seu Drive. Para sair, toque em “Sair da conta Google” — os backups já enviados ficam no Drive e os dados do aparelho não são apagados.</p><p class="sub">O Drive precisa de internet; sem conexão o botão avisa e não finge que enviou. O app continua funcionando offline: Exportar, Importar e Excel não precisam de internet nem de login.</p><p class="sub">Sem login, dá para guardar o backup do mesmo jeito: “Compartilhar backup” abre a folha do celular — lá você escolhe Google Drive ou Gmail.</p><p class="sub">Enquanto o projeto do Google estiver em modo de teste, o login só funciona para quem estiver na lista de usuários de teste do projeto (até 100 e-mails, sem custo). Abrir para qualquer pessoa depois vai precisar da verificação do Google — fica para depois.</p><p class="sub">A importação só acrescenta sem duplicar: registros com o mesmo identificador não entram duas vezes. Em caso de conflito, prevalece o mais recente, com aviso de quantos foram atualizados.</p></details></section>'
++'<section class="panel"><h3>🔒 Bloqueio do app</h3><p class="sub">'+esc(lockStatus)+'</p><p class="sub">O PIN tem 4 dígitos e fica guardado só como resumo — nunca em texto. A digital é a mesma já cadastrada no celular; o PIN do app é separado do PIN do celular. Sem digital, o app usa só o PIN. Cancelar a digital volta ao PIN do app.</p><div class="actions" style="justify-content:flex-start;flex-wrap:wrap">'
     +(lock.lockEnabled
       ?'<button class="btn secondary" type="button" onclick="openPinModal(\'change\')">Trocar PIN</button><button class="btn secondary" type="button" onclick="toggleLockBiometric()">'+(lock.lockBiometric?'Desligar digital':'Ligar digital')+'</button><button class="btn secondary" type="button" onclick="openPinModal(\'disable\')">Desligar bloqueio</button>'
       :'<button class="btn" type="button" onclick="openPinModal(\'setup\')">Ligar bloqueio com PIN</button>')
     +'</div></section>'
-  +'<section class="panel"><h3>💾 Backup e sincronização</h3><p class="sub">Guarde uma cópia dos seus dados para recuperar tudo neste ou em outro celular.</p><p class="sub" style="margin-top:8px">📅 '+esc(lastBackupText())+'</p>'+backupReminderHtml()+'<div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button></div>'+driveAccountHtml()+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" type="button" onclick="exportBackup()">⬇️ Exportar backup</button><label for="backupFileInput" class="btn secondary" style="cursor:pointer">⬆️ Importar backup</label></div><input type="file" id="backupFileInput" class="file-input-hidden" accept=".json,application/json" onchange="handleBackupFile(event)"><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn secondary" type="button" onclick="exportExcel()">📊 Exportar para Excel</button><button class="btn secondary" type="button" onclick="shareBackupFile(\'drive\')">📤 Compartilhar backup</button></div><p class="sub" style="margin-top:12px">Fica em Documentos &gt; minha-despensa-backup-DD-MM-AAAA-HH-MM.json. Para recuperar, toque em Importar backup e escolha esse arquivo.</p><details><summary>Saiba mais</summary><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p><p class="sub"><b>Google Drive — como funciona:</b> toque em “Sincronizar com Google Drive” e entre com a sua conta Google (uma vez). O app procura no SEU Drive uma pasta chamada “Minha Despensa”; se não existir, cria automaticamente na raiz. O backup vai para dentro dessa pasta. Cada pessoa usa a PRÓPRIA conta e a PRÓPRIA pasta no PRÓPRIO Drive — nada se mistura, e o backup de uma pessoa nunca vai para o Drive de outra. O app só tem acesso aos arquivos que ELE criou no Drive (escopo drive.file): não vê o resto do seu Drive. Para sair, toque em “Sair da conta Google” — os backups já enviados ficam no Drive e os dados do aparelho não são apagados.</p><p class="sub">O Drive precisa de internet; sem conexão o botão avisa e não finge que enviou. O app continua funcionando offline: Exportar, Importar e Excel não precisam de internet nem de login.</p><p class="sub">Sem login, dá para guardar o backup do mesmo jeito: “Compartilhar backup” abre a folha do celular — lá você escolhe Google Drive ou Gmail.</p><p class="sub">Enquanto o projeto do Google estiver em modo de teste, o login só funciona para quem estiver na lista de usuários de teste do projeto (até 100 e-mails, sem custo). Abrir para qualquer pessoa depois vai precisar da verificação do Google — fica para depois.</p><p class="sub">A importação só acrescenta sem duplicar: registros com o mesmo identificador não entram duas vezes. Em caso de conflito, prevalece o mais recente, com aviso de quantos foram atualizados.</p></details></section>'
-  +'<section class="panel" style="border-color:var(--red)"><h3 style="color:var(--red)">⚠️ Zona de perigo</h3><p class="sub">Apagar todos os dados deste aparelho: listas, estoque, preços, receitas e ajustes. Não dá para desfazer.</p><div class="actions" style="justify-content:flex-start"><button class="btn danger" type="button" onclick="askClearAllData()">Apagar todos os dados</button></div></section>';
+  +'<section class="panel"><h3>🎨 Tema e nome</h3><p class="sub">Escolha a cara do app. O tema fica salvo e é aplicado ao abrir.</p><div class="theme-list">'+themeCards+'</div>'
+  +'<h4 style="margin:18px 0 8px">👤 Nome do proprietário</h4><p class="sub">É o nome que aparece no topo do app.</p><div class="formgrid"><div class="field full"><label>Seu nome</label><input id="ownerNameInput" type="text" maxlength="60" value="'+esc(db.settings.ownerName||'')+'"></div></div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveOwnerName()">Salvar nome</button></div>'
+  +'<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><p class="sub">👋 Começo guiado — veja de novo as 3 telas de apresentação do app.</p><button class="textbtn" type="button" onclick="replayOnboarding()">Ver o começo guiado de novo</button></div></section>'
++'<section class="panel" style="border-color:var(--red)"><h3 style="color:var(--red)">⚠️ Zona de perigo</h3><p class="sub">Apagar todos os dados deste aparelho: listas, estoque, preços, receitas e ajustes. Não dá para desfazer.</p><div class="actions" style="justify-content:flex-start"><button class="btn danger" type="button" onclick="askClearAllData()">Apagar todos os dados</button></div></section>';;
 }
 function saveOwnerName(){
   var inp=$('ownerNameInput');
@@ -4737,6 +4858,14 @@ function showBackupResult(title,html,text,opts){
   }
   if(shareBtn)shareBtn.style.display=opts.hideShare?'none':'';
   if(dlBtn)dlBtn.style.display=opts.hideDownload?'none':'';
+  /* v1.6.0: um único botão em destaque conforme o caso (ex.: falhou
+     salvar → Compartilhar; baixou → Baixar novamente; enviado ao
+     Drive → Fechar). Os outros ficam discretos (secundários). */
+  var closeBtn=$('backupCloseBtn');
+  var primary=opts.primary||((dlBtn&&dlBtn.style.display!=='none')?'download':'close');
+  [['copy',copyBtn],['share',shareBtn],['download',dlBtn],['close',closeBtn]].forEach(function(pair){
+    if(pair[1])pair[1].className='btn'+(pair[0]===primary?'':' secondary');
+  });
   m.classList.add('open');
   document.body.classList.add('modal-open');
 }
@@ -4754,7 +4883,7 @@ function showBackupSaveFailed(info,kind){
     +(errMsg?'<p class="sub" style="margin-top:8px">Falhou ao gravar: '+esc(errMsg)+'</p>':'')
     +(perm?'<p class="sub" style="margin-top:8px">Parece falta de permissão de arquivos. Libere em: <b>'+esc(BACKUP_PERMISSION_PATH)+'</b> e tente de novo.</p>':'<p class="sub" style="margin-top:8px">Nada foi marcado como feito — seus dados continuam no app.</p>')
     +'<p class="sub" style="margin-top:8px">Você ainda pode guardar '+what+' por Compartilhar'+(kind==='excel'?'':' ou Copiar backup')+' abaixo.</p>';
-  showBackupResult('Não consegui salvar em Documentos',html,kind==='excel'?'':(lastResultFile&&lastResultFile.json?lastResultFile.json:''),{hideDownload:true,hideCopy:kind==='excel'});
+  showBackupResult('Não consegui salvar em Documentos',html,kind==='excel'?'':(lastResultFile&&lastResultFile.json?lastResultFile.json:''),{hideDownload:true,hideCopy:kind==='excel',primary:'share'});
 }
 /* --- Salvo, mas não conferido: a gravação devolveu URI, mas a
    releitura/comparação falhou (ou nem o stat confirmou o arquivo).
@@ -4772,7 +4901,7 @@ function showBackupSavedNotVerified(info,kind){
     +'<p class="sub" style="margin-top:8px">Falhou ao conferir ('+esc(step)+')'+(errMsg?': '+esc(errMsg):'')+'.</p>'
     +(marked?'<p class="sub" style="margin-top:8px">Como o arquivo existe, marquei este backup como feito.</p>':'<p class="sub" style="margin-top:8px">Como não consegui confirmar que o arquivo existe, nada foi marcado como feito.</p>')
     +'<p class="sub" style="margin-top:8px">Você ainda pode guardar '+what+' por Compartilhar'+(kind==='excel'?'':' ou Copiar backup')+' abaixo.</p>';
-  showBackupResult('Backup salvo, mas não consegui conferir',html,kind==='excel'?'':(lastResultFile&&lastResultFile.json?lastResultFile.json:''),{hideDownload:true,hideCopy:kind==='excel'});
+  showBackupResult('Backup salvo, mas não consegui conferir',html,kind==='excel'?'':(lastResultFile&&lastResultFile.json?lastResultFile.json:''),{hideDownload:true,hideCopy:kind==='excel',primary:'share'});
 }
 function showExcelSaveFailed(info){
   var perm=!!(info&&info.permission);
@@ -4781,7 +4910,7 @@ function showExcelSaveFailed(info){
     +(errMsg?'<p class="sub" style="margin-top:8px">Falhou ao gravar: '+esc(errMsg)+'</p>':'')
     +(perm?'<p class="sub" style="margin-top:8px">Parece falta de permissão de arquivos. Libere em: <b>'+esc(BACKUP_PERMISSION_PATH)+'</b> e tente de novo.</p>':'<p class="sub" style="margin-top:8px">O arquivo não foi salvo — nada foi marcado como feito.</p>')
     +'<p class="sub" style="margin-top:8px">Você ainda pode guardar o Excel por Compartilhar ou Baixar novamente abaixo.</p>';
-  showBackupResult('Não consegui salvar em Documentos',html,'',{hideCopy:true});
+  showBackupResult('Não consegui salvar em Documentos',html,'',{hideCopy:true,primary:'share'});
 }
 
 /* --- Download por link: só vale fora do app. Dentro do app ele
@@ -4888,7 +5017,7 @@ async function exportBackup(){
   var ok=downloadBlob(file.blob,file.name);
   if(ok){
     markBackupDone();
-    showBackupResult('Backup pronto','<p class="sub">Backup baixado: <b>'+esc(file.name)+'</b></p><p class="sub" style="margin-top:8px">Confira a pasta Downloads do celular.</p>',file.json);
+    showBackupResult('Backup pronto','<p class="sub">Backup baixado: <b>'+esc(file.name)+'</b></p><p class="sub" style="margin-top:8px">Confira a pasta Downloads do celular.</p>',file.json,{primary:'download'});
     showToast('Backup baixado: '+file.name+'. Confira a pasta Downloads do celular.');
     if(page==='ajustes'){try{render();}catch(e){}}
     return {ok:true,mode:'download',name:file.name};
@@ -4980,9 +5109,8 @@ function driveLastBackupText(){
 }
 function driveAccountHtml(){
   var a=driveAccount();
-  var h='<p class="sub" style="margin-top:8px">☁️ '+(a?('Conectado como <b>'+esc(a.email)+'</b>'):'Google Drive: <b>não conectado</b>')+'</p>';
+  var h='<p class="sub" style="margin-top:8px">☁️ '+(a?('Conectado como <b>'+esc(a.email)+'</b> <button class="textbtn" type="button" onclick="driveDisconnect()">Sair da conta Google</button>'):'Google Drive: <b>não conectado</b>')+'</p>';
   h+='<p class="sub">📅 '+esc(driveLastBackupText())+'</p>';
-  if(a)h+='<div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn secondary" type="button" onclick="driveDisconnect()">Sair da conta Google</button></div>';
   return h;
 }
 /* Token no cofre seguro do celular (NativeBiometric). Se o cofre não
@@ -5143,7 +5271,7 @@ async function driveUploadBackup(token,folderId,file){
    que falta em vez de tentar logar. */
 async function syncBackup(){
   if(!driveConfigured()){
-    showBackupResult('Google Drive ainda não configurado','<p class="sub">A conexão com o Google Drive ainda não foi ligada neste app: falta o <b>Client ID da Web</b> do projeto no Google Cloud.</p><p class="sub" style="margin-top:8px">O Marcio está criando o projeto seguindo o guia. Quando ele mandar o Client ID, sai uma versão com o login funcionando — aí é só tocar neste botão de novo.</p><p class="sub" style="margin-top:8px">Enquanto isso, use <b>Exportar backup</b> (salva em Documentos) ou <b>Compartilhar backup</b> abaixo, que abre a folha do celular para enviar ao Drive ou ao Gmail sem login.</p>',null,{hideShare:true,hideDownload:true});
+    showBackupResult('Google Drive ainda não configurado','<p class="sub">A conexão com o Google Drive ainda não foi ligada neste app: falta o <b>Client ID da Web</b> do projeto no Google Cloud.</p><p class="sub" style="margin-top:8px">O Marcio está criando o projeto seguindo o guia. Quando ele mandar o Client ID, sai uma versão com o login funcionando — aí é só tocar neste botão de novo.</p><p class="sub" style="margin-top:8px">Enquanto isso, use <b>Exportar backup</b> (salva em Documentos) ou <b>Compartilhar backup</b> abaixo, que abre a folha do celular para enviar ao Drive ou ao Gmail sem login.</p>',null,{hideShare:true,hideDownload:true,primary:'close'});
     return {ok:false,error:'not-configured'};
   }
   if(!driveIsOnline()){
@@ -5202,7 +5330,7 @@ async function syncBackup(){
     +'<p class="sub" style="margin-top:8px">Pasta: <b>'+esc(DRIVE_FOLDER_NAME)+'</b>'+(folder.created?' (criada agora no seu Drive)':'')+'</p>'
     +'<p class="sub" style="margin-top:8px">Conta: <b>'+esc(acc&&acc.email?acc.email:'')+'</b></p>'
     +'<p class="sub" style="margin-top:8px">O arquivo foi confirmado pelo Google Drive. Para recuperar, importe o arquivo pelo app ou baixe-o do Drive.</p>',
-    null,{hideShare:true,hideDownload:true});
+    null,{hideShare:true,hideDownload:true,primary:'close'});
   showToast('Backup enviado ao Drive: '+file.name);
   if(page==='ajustes'){try{render();}catch(e){}}
   return {ok:true,mode:'drive',name:file.name,folderId:folder.id,created:folder.created};
@@ -5524,10 +5652,13 @@ function backupReminderInfo(lastBackupISO,nowISO){
   if(days>30)return {never:false,overdue:true,days:days,message:'Faz '+days+' dias desde o seu último backup ('+backupDisplayBR(d)+'). Faça um backup agora para não perder seus dados.'};
   return {never:false,overdue:false,days:days,message:''};
 }
-function backupReminderHtml(){
+function backupReminderHtml(withButton){
   var info=backupReminderInfo(db.settings&&db.settings.lastBackup);
-  if(info.overdue)return '<div class="notice" style="margin-top:10px">💾 '+esc(info.message)+' Toque em “Exportar backup” agora.</div>';
-  if(info.never&&hasAnyData())return '<div class="notice" style="margin-top:10px">💾 '+esc(info.message)+'</div>';
+  /* v1.6.0: no Início o aviso ganha o botão que leva direto à seção
+     de backup em Ajustes. Em Ajustes ele não se repete. */
+  var btn=withButton?'<div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn secondary" type="button" onclick="goToBackupSettings()">Fazer backup agora</button></div>':'';
+  if(info.overdue)return '<div class="notice" style="margin-top:10px">💾 '+esc(info.message)+btn+'</div>';
+  if(info.never&&hasAnyData())return '<div class="notice" style="margin-top:10px">💾 '+esc(info.message)+btn+'</div>';
   return '';
 }
 function backupReminderDue(){
@@ -5746,7 +5877,7 @@ async function exportExcel(){
   }
   var ok=downloadBlob(blob,name);
   if(ok){
-    showBackupResult('Excel pronto','<p class="sub">Arquivo: <b>'+esc(name)+'</b></p><p class="sub" style="margin-top:8px">Confira a pasta Downloads do celular.</p><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p>',null,{hideCopy:true});
+    showBackupResult('Excel pronto','<p class="sub">Arquivo: <b>'+esc(name)+'</b></p><p class="sub" style="margin-top:8px">Confira a pasta Downloads do celular.</p><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p>',null,{hideCopy:true,primary:'download'});
     showToast('Excel baixado: '+name+'. Confira a pasta Downloads do celular.');
     return {ok:true,mode:'download',name:name};
   }
@@ -6449,6 +6580,7 @@ function confirmNfceImport(review){
 /* --- Tela: introdução, leitura, erro e conferência --- */
 function nfceSetConfirmVisible(show){
   var b=$('nfceConfirmBtn');if(b)b.style.display=show?'':'none';
+  var t=$('nfceFooterTotal');if(t&&!show){t.style.display='none';t.textContent='';}
 }
 function openNfceImport(){
   nfceReview=null;
@@ -6458,6 +6590,7 @@ function openNfceImport(){
 }
 function closeNfceImport(){
   if(nfceScanning)nfceCancelScan();
+  nfceSetConfirmVisible(false);
   var m=$('nfceModal');if(m)m.classList.remove('open');
   document.body.classList.remove('modal-open');
   nfceReview=null;
@@ -6631,6 +6764,8 @@ function renderNfceReview(){
   if(!review||!b)return;
   nfceSetConfirmVisible(true);
   var totals=nfceReviewTotals(review);
+  var footTotal=$('nfceFooterTotal');
+  if(footTotal){footTotal.style.display='';footTotal.textContent='Total: '+fmtBRL(totals.toPay);}
   var note=review.note||{};
   var rows=review.items.map(function(it,idx){
     var sub=round2(num(it.qty)*num(it.price));
@@ -7012,6 +7147,7 @@ window.__md={
   loadData:loadData,saveData:saveData,hashPin:hashPin,
   lockIsEnabled:lockIsEnabled,applyTheme:applyTheme,setTheme:setTheme,
   goPage:goPage,goPageDelta:goPageDelta,render:render,hasAnyData:hasAnyData,
+  goToBackupSettings:goToBackupSettings,goToBudgetSettings:goToBudgetSettings,goToSettingsSection:goToSettingsSection,
   bioAvailable:bioAvailable,bioVerify:bioVerify,toggleLockBiometric:toggleLockBiometric,
   store:store,
   shouldShowOnboarding:shouldShowOnboarding,showOnboarding:showOnboarding,
@@ -7033,6 +7169,10 @@ window.__md={
   get preListSel(){return preListSel;},
   get listTab(){return listTab;},set listTab(v){listTab=v;},
   get marketMode(){return marketMode;},get sortByCorridor(){return sortByCorridor;},
+  get addFormOpen(){return addFormOpen;},set addFormOpen(v){addFormOpen=!!v;},
+  get addFormDetailsOpen(){return addFormDetailsOpen;},set addFormDetailsOpen(v){addFormDetailsOpen=!!v;},
+  get stockFormOpen(){return stockFormOpen;},set stockFormOpen(v){stockFormOpen=!!v;},
+  get stockHistoryOpen(){return stockHistoryOpen;},set stockHistoryOpen(v){stockHistoryOpen=!!v;},
   normText:normText,num:num,fmtBRL:fmtBRL,round2:round2,monthLabel:monthLabel,prevMonthStr:prevMonthStr,
   itemIcon:itemIcon,itemIconHtml:itemIconHtml,iconLibraryFile:iconLibraryFile,ICON_LIBRARY_RULES:ICON_LIBRARY_RULES,healthySwap:healthySwap,productByName:productByName,upsertProduct:upsertProduct,
   ceilingFor:ceilingFor,lastPriceFor:lastPriceFor,checkPriceWarnings:checkPriceWarnings,

@@ -385,7 +385,7 @@ function buyOne(md, opts) {
     html = md.renderPrecos();
     check('com dados, mostra orçamento, mercado mais barato, gasto, histórico, busca e conferências',
       html.includes('Orçamento do mês') && html.includes('Mercado mais barato') && html.includes('Gasto do mês')
-      && html.includes('Histórico por produto') && html.includes('Buscar compras antigas') && html.includes('Últimas conferências no caixa'));
+      && html.includes('Histórico por produto') && html.includes('Buscar produto ou mercado') && html.includes('Últimas conferências no caixa'));
     check('produto abre o detalhe com gráfico e histórico', (() => { md.openPriceProduct(encodeURIComponent('Café')); const d = md.renderPrecos(); return d.includes('Todas as compras (1)') && d.includes('Evolução do preço') && d.includes('Voltar para Preços'); })());
     window.close();
   }

@@ -59,7 +59,7 @@ function touch(el, type, x, y) {
     check('rodapé: dados salvos neste aparelho', doc.body.textContent.includes('Seus dados ficam salvos neste aparelho.'));
     check('rodapé: Criado por Márcio ConCampos • 2026', doc.body.textContent.includes('Criado por Márcio ConCampos • 2026'));
     check('logo do cabeçalho é a arte aprovada (img transparente, mesma do launcher)', doc.querySelector('.logo img') !== null && doc.querySelector('.logo img').getAttribute('src') === 'img/app-icon.png' && HTML.includes('carrinho de compras com sacola de papel, cenouras, maçã e pão'));
-    check('marcador de versão 1.5.0', doc.body.textContent.includes('Versão 1.5.0'));
+    check('marcador de versão 1.6.0', doc.body.textContent.includes('Versão 1.6.0'));
     check('nunca referencia a chave do Minhas Finanças', !HTML.includes('meuFinanceiro_v1'));
     check('nunca referencia o pacote antigo', !HTML.includes('com.marcioconcampos.minhadespensa"') && !HTML.includes('minhadespensa"'));
     window.close();
@@ -88,9 +88,15 @@ function touch(el, type, x, y) {
     check('aba Estoque vazia e honesta', (() => { md.goPage('estoque'); return window.document.getElementById('main').textContent.includes('Seu estoque está vazio'); })());
     check('aba Receitas vazia e honesta', (() => { md.goPage('receitas'); return window.document.getElementById('main').textContent.includes('Nenhuma receita cadastrada'); })());
     check('aba Preços vazia e honesta', (() => { md.goPage('precos'); return window.document.getElementById('main').textContent.includes('Ainda não há preços registrados'); })());
-    check('nenhum botão decorativo nas abas vazias (só texto)', (() => {
+    // v1.6.0: a tela vazia do Início ganhou o botão funcional
+    // "Montar minha primeira lista" (reorganização aprovada) — é o
+    // único botão, e ele leva para a Lista.
+    check('Início vazio: só o botão Montar minha primeira lista, que leva à Lista', (() => {
       md.goPage('inicio');
-      return window.document.querySelectorAll('#main button').length === 0;
+      const btns = window.document.querySelectorAll('#main button');
+      if (btns.length !== 1 || !btns[0].textContent.includes('Montar minha primeira lista')) return false;
+      btns[0].click();
+      return md.page === 'lista';
     })());
     window.close();
   }

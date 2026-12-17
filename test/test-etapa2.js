@@ -393,10 +393,11 @@ function add(md, name, extra) {
     check('Início mostra gasto do mês e média', txt.includes('R$ 110,00') && txt.includes('R$ 36,67'));
     check('Início avisa que passou do orçamento', txt.includes('Passou do orçamento'));
     check('Início tem atalhos para lista e repetir', txt.includes('Ver lista atual') && txt.includes('Repetir compra do mês passado'));
-    // Sem compras, Início continua honesto e sem botões.
+    // Sem compras, Início continua honesto; v1.6.0: o único botão é
+    // o funcional "Montar minha primeira lista".
     const { window: w2 } = freshDom();
     w2.__md.goPage('inicio');
-    check('sem compras, Início vazio e sem botões', w2.document.getElementById('main').textContent.includes('Nada por aqui ainda') && w2.document.querySelectorAll('#main button').length === 0);
+    check('sem compras, Início vazio só com Montar minha primeira lista', w2.document.getElementById('main').textContent.includes('Nada por aqui ainda') && w2.document.querySelectorAll('#main button').length === 1 && w2.document.querySelector('#main button').textContent.includes('Montar minha primeira lista'));
     w2.close();
     window.close();
   }
@@ -470,7 +471,7 @@ function add(md, name, extra) {
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 1.5.0 (v24)', HTML.includes('Versão 1.5.0 (v24)'));
+    check('rodapé marca Versão 1.6.0 (v25)', HTML.includes('Versão 1.6.0 (v25)'));
     const { window } = freshDom();
     check('sem dados fictícios: app começa vazio', window.__md.db.lists.length === 0 && window.__md.db.purchases.length === 0 && window.__md.db.priceHistory.length === 0);
     window.close();
