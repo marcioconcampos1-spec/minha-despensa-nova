@@ -330,13 +330,16 @@ async function main() {
   console.log('== v1.4.0: interface, versão e plugin ==');
   {
     const { window, md } = freshDom();
-    md.goPage('lista');
-    check('botão "Ler QR code da nota" na tela Lista',
+    md.goPage('estoque');
+    check('botão "Ler QR code da nota" na tela Estoque (v1.4.1: pós-compra)',
       window.document.getElementById('main').innerHTML.includes('Ler QR code da nota'));
-    check('rodapé marca Versão 1.4.0 (v22)', HTML.includes('Versão 1.4.0 (v22)'));
+    md.goPage('lista');
+    check('sem botão de QR code na tela Lista (v1.4.1)',
+      !window.document.getElementById('main').innerHTML.includes('Ler QR code da nota'));
+    check('rodapé marca Versão 1.4.1 (v23)', HTML.includes('Versão 1.4.1 (v23)'));
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    check('package.json versão 1.4.0 + plugin ML Kit 9.x',
-      pkg.version === '1.4.0' && /^\^9\./.test(pkg.dependencies['@capacitor-mlkit/barcode-scanning'] || ''));
+    check('package.json versão 1.4.1 + plugin ML Kit 9.x',
+      pkg.version === '1.4.1' && /^\^9\./.test(pkg.dependencies['@capacitor-mlkit/barcode-scanning'] || ''));
     check('npm test inclui test-v140.js', (pkg.scripts.test || '').includes('node test/test-v140.js'));
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     check('manifesto com permissão CAMERA e meta-data do ML Kit',

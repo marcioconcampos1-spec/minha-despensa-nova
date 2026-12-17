@@ -207,7 +207,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 1.4.0 (v22)</p>
+<p class="footer">Minha Despensa • Versão 1.4.1 (v23)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -228,7 +228,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
 
 <div class="modal" id="backupResultModal"><div class="dialog"><div class="dialog-head"><h3 id="backupResultTitle">Backup pronto</h3><button class="iconbtn" onclick="closeBackupResult()">✕</button></div><div id="backupResultBody"></div><textarea class="backup-text" id="backupTextArea" readonly style="display:none"></textarea><div class="actions"><button type="button" class="btn secondary" id="backupCopyBtn" onclick="copyBackupText()">📋 Copiar backup</button><button type="button" class="btn secondary" id="backupShareBtn" onclick="shareLastFile()">📤 Compartilhar</button><button type="button" class="btn" id="backupDownloadBtn" onclick="downloadLastFile()">⬇️ Baixar novamente</button><button type="button" class="btn secondary" onclick="closeBackupResult()">Fechar</button></div></div></div>
 
-<div class="modal" id="nfceModal"><div class="dialog" style="width:min(680px,100%)"><div class="dialog-head"><h3>🧾 Ler QR code da nota</h3><button class="iconbtn" onclick="closeNfceImport()">✕</button></div><div id="nfceBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeNfceImport()">Cancelar</button><button type="button" class="btn" id="nfceConfirmBtn" style="display:none" onclick="nfceConfirmUi()">Confirmar importação</button></div></div></div>
+<div class="modal" id="nfceModal"><div class="dialog" style="width:min(680px,100%)"><div class="dialog-head"><h3>🧾 Guardar as compras pela nota</h3><button class="iconbtn" onclick="closeNfceImport()">✕</button></div><div id="nfceBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeNfceImport()">Cancelar</button><button type="button" class="btn" id="nfceConfirmBtn" style="display:none" onclick="nfceConfirmUi()">Guardar no estoque e fechar a compra</button></div></div></div>
 
 <div id="nfceScannerOverlay"><p style="margin:0 0 12px;font-weight:700">Aponte a câmera para o QR code do cupom fiscal.</p><button type="button" class="btn secondary" onclick="nfceCancelScan()">Cancelar leitura</button></div>
 
@@ -241,7 +241,7 @@ body.market-mode .page-head p,body.market-mode .toolbar .hide-market{display:non
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='1.4.0';
+var APP_VERSION='1.4.1';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -3982,7 +3982,6 @@ function renderLista(){
   }).join('')+'</div>';
   html+='<div class="toolbar">'
     +'<button type="button" class="btn" onclick="openPreList()">📋 Pré-lista</button>'
-    +'<button type="button" class="btn secondary" onclick="openNfceImport()">🧾 Ler QR code da nota</button>'
     +'<button type="button" class="btn secondary'+(marketMode?' active':'')+'" onclick="toggleMarketMode()">🛒 Modo mercado</button>'
     +'<button type="button" class="btn secondary" onclick="shareList(\''+listTab+'\')">Compartilhar lista</button>'
     +'<button type="button" class="btn secondary" onclick="repeatLastMonthUi()">🔁 Repetir mês passado</button>'
@@ -4027,6 +4026,9 @@ function renderLista(){
 function renderEstoque(){
   var names=stockProducts();
   var html=pageHead('Estoque','O que tem em casa, por local.');
+  html+='<section class="panel"><h3>🧾 Chegou do mercado?</h3>'
+    +'<p class="sub">Leia o QR code da nota fiscal do cupom para guardar as compras: os itens entram no estoque e a compra fecha junto, sem digitar item por item.</p>'
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="openNfceImport()">🧾 Ler QR code da nota</button></div></section>';
   html+='<section class="panel"><h3>➕ Guardar em casa</h3>'
     +'<div class="formgrid">'
     +'<div class="field"><label>Produto *</label><input id="stockName" type="text" maxlength="80" placeholder="Ex.: tomate, leite, frango" oninput="fillSuggestedExpiry()"></div>'
@@ -4038,7 +4040,7 @@ function renderEstoque(){
     +'</div><p class="sub" id="stockExpiryHint">Sem data, o app sugere quantos dias o produto dura naquele local — você só confirma ou ajusta.</p>'
     +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="addStockFromForm()">Guardar no estoque</button></div></section>';
   if(!names.length){
-    html+=emptyPanel('📦','Seu estoque está vazio','Quando fizer a primeira compra, o que for para casa aparece aqui, com validade e local — geladeira, congelador ou despensa. Ou guarde um produto agora no formulário acima.');
+    html+=emptyPanel('📦','Seu estoque está vazio','Quando fizer a primeira compra, o que for para casa aparece aqui, com validade e local — geladeira, congelador ou despensa. Chegou do mercado? Leia o QR code da nota aqui em cima e guarde a compra toda de uma vez, ou guarde um produto agora no formulário acima.');
   }else{
     html+='<section class="panel"><h3>🔎 Buscar no estoque</h3>'
       +'<div class="formgrid"><div class="field full"><label>Buscar por nome</label><input id="stockSearchInput" type="search" placeholder="Ex.: tomate" value="'+esc(stockSearch)+'" oninput="stockSearch=this.value;applyStockFilter();"></div></div>'
@@ -5704,7 +5706,10 @@ async function exportExcel(){
 }
 
 /* ===== v1.4.0 — IMPORTAR A COMPRA PELO QR CODE DA NOTA (NFC-e) =====
-   Fluxo aprovado por Marcio: ler o QR code do cupom (ou colar o link /
+   Enquadramento corrigido por Marcio na v1.4.1: é função do
+   pós-compra — ao chegar em casa, ler a nota para ALIMENTAR O
+   ESTOQUE (botão na tela Estoque, não na Lista) e fechar a compra
+   junto. Fluxo: ler o QR code do cupom (ou colar o link /
    digitar a chave), buscar a página oficial da SEFAZ, conferir item a
    item numa tela de conferência e só então salvar — reusando o mesmo
    fechamento de compra de sempre (compra, estoque por lotes, histórico
@@ -6340,7 +6345,7 @@ function renderNfceIntro(errorMsg){
   nfceSetConfirmVisible(false);
   var b=$('nfceBody');if(!b)return;
   b.innerHTML=(errorMsg?'<p class="notice" style="margin:0 0 12px">⚠ '+esc(errorMsg)+'</p>':'')
-    +'<p class="sub">Leia o QR code impresso no cupom da compra. O app busca os itens no site oficial da SEFAZ e mostra tudo para você conferir antes de salvar: compra fechada, estoque e preços, do mesmo jeito do fechamento manual.</p>'
+    +'<p class="sub">Chegou do mercado? Leia o QR code impresso no cupom da compra para guardar tudo em casa. O app busca os itens no site oficial da SEFAZ e mostra para você conferir antes de salvar: os itens entram no estoque, a compra fecha junto e os preços ficam registrados.</p>'
     +'<p class="sub">Precisa de internet só para buscar a nota. O app só acessa o endereço da SEFAZ que está no QR code — nada mais sai do celular.</p>'
     +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="nfceScanQr()">📷 Abrir a câmera</button></div>'
     +'<h4 style="margin:18px 0 8px">Sem câmera? Cole o link ou digite a chave</h4>'
@@ -6534,7 +6539,7 @@ function renderNfceReview(){
   var dateTxt=review.date?fmtDateBR(review.date)+(note.time?' às '+esc(note.time):''):'';
   var payWarn=Math.abs(totals.payDiff)>0.01
     ?'<p class="notice">⚠ O pagamento soma '+fmtBRL(totals.paidSum)+' e o valor a pagar é '+fmtBRL(totals.toPay)+' — ajuste os valores para fechar.</p>':'';
-  b.innerHTML='<p class="sub">Confira os itens da nota. Desmarque o que não quer importar, corrija o nome (na nota vem abreviado), a quantidade e o preço. Nada é salvo até você confirmar.</p>'
+  b.innerHTML='<p class="sub">Confira o que vai entrar no estoque. Desmarque o que não quer guardar, corrija o nome (na nota vem abreviado), a quantidade e o preço. Nada é salvo até você confirmar.</p>'
     +'<p><b>'+esc(review.market||'Loja sem nome na nota')+'</b>'
     +(note.cnpj?' · CNPJ '+esc(note.cnpj):'')
     +(dateTxt?' · '+dateTxt:'')+'</p>'
@@ -6554,7 +6559,7 @@ function renderNfceReview(){
     +(totals.surcharge>0?'<div><div class="sub">Acréscimo</div>'+fmtBRL(totals.surcharge)+'</div>':'')
     +'<div><div class="sub">Valor a pagar</div>'+fmtBRL(totals.toPay)+'</div></div>'
     +payWarn
-    +'<p class="sub">Ao confirmar: a compra entra fechada (com a data da nota), os itens marcados vão para o estoque e os preços para a aba Preços. Item que casar com a lista do mês é baixado dela, igual ao fechamento manual.</p>';
+    +'<p class="sub">Ao confirmar: os itens marcados entram no estoque, a compra fecha junto (com a data da nota, entrando no orçamento do mês) e os preços vão para a aba Preços.</p>';
 }
 function nfceConfirmUi(){
   nfceSyncReviewFromDom();
@@ -6563,8 +6568,8 @@ function nfceConfirmUi(){
   var total=r.purchase.totalPaid;
   var matched=r.matchedCount||0;
   closeNfceImport();
-  page='inicio';render();
-  showToast('Compra da nota importada: '+fmtBRL(total)+(matched?' · '+matched+' item(ns) baixado(s) da lista do mês':'')+'. Estoque e preços atualizados.');
+  page='estoque';render();
+  showToast('Compras guardadas no estoque: '+fmtBRL(total)+' · compra fechada e preços atualizados'+(matched?' · '+matched+' item(ns) baixado(s) da lista do mês':'')+'.');
   return r;
 }
 
