@@ -319,7 +319,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.2.1 (v30)</p>
+<p class="footer">Minha Despensa • Versão 2.2.2 (v31)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -365,7 +365,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.2.1';
+var APP_VERSION='2.2.2';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -1154,15 +1154,39 @@ function goToSettingsSection(panelId){
 }
 function goToBackupSettings(){return goToSettingsSection('backupPanel');}
 function goToBudgetSettings(){return goToSettingsSection('comprasPanel');}
+/* v2.2.2: o gesto que COMEÇA sobre uma fileira rolável horizontal
+   (chips de refeição em Receitas, sub-abas de tipo na Lista/Preços,
+   filtros de local no Estoque) rola só a fileira e NUNCA troca de
+   aba — antes, puxar os chips pro lado e soltar mudava de página.
+   Decisão: nas fileiras conhecidas (.meal-chips/.subtabs) o bloqueio
+   vale sempre, mesmo se o conteúdo couber sem rolar — a faixa é dos
+   chips e o comportamento fica previsível. Qualquer outro contêiner
+   com rolagem horizontal de verdade (overflow-x auto/scroll e
+   conteúdo mais largo que a caixa) também fica protegido. */
+function startsOnHorizontalScroller(el,root){
+  var n=el;
+  while(n&&n!==root&&n.nodeType===1){
+    if(n.classList&&(n.classList.contains('meal-chips')||n.classList.contains('subtabs')))return true;
+    try{
+      var ox=window.getComputedStyle?window.getComputedStyle(n).overflowX:'';
+      if((ox==='auto'||ox==='scroll')&&n.scrollWidth>n.clientWidth+1)return true;
+    }catch(e){}
+    n=n.parentElement;
+  }
+  return false;
+}
 function initSwipeNav(){
   var main=$('main');
   if(!main||main._swipeInit)return;
   main._swipeInit=true;
   var sx=0,sy=0,tracking=false;
   main.addEventListener('touchstart',function(e){
+    tracking=false;
     if(document.body.classList.contains('modal-open'))return;
+    if(e.touches&&e.touches.length>1)return;
     var t=e.changedTouches&&e.changedTouches[0];if(!t)return;
     if(e.target&&e.target.closest&&e.target.closest('input,select,textarea'))return;
+    if(startsOnHorizontalScroller(e.target,main))return;
     sx=t.clientX;sy=t.clientY;tracking=true;
   },{passive:true});
   main.addEventListener('touchend',function(e){
@@ -1172,6 +1196,7 @@ function initSwipeNav(){
     if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.5)return;
     goPageDelta(dx<0?1:-1);
   },{passive:true});
+  main.addEventListener('touchcancel',function(){tracking=false;},{passive:true});
 }
 
 /* ===== ETAPA 2 — Listas e compras ===== */
@@ -10864,7 +10889,7 @@ window.__md={
   defaults:defaults,normalize:normalize,migrate:migrate,
   loadData:loadData,saveData:saveData,hashPin:hashPin,
   lockIsEnabled:lockIsEnabled,applyTheme:applyTheme,setTheme:setTheme,
-  goPage:goPage,goPageDelta:goPageDelta,render:render,scrollActiveRowsIntoView:scrollActiveRowsIntoView,hasAnyData:hasAnyData,
+  goPage:goPage,goPageDelta:goPageDelta,startsOnHorizontalScroller:startsOnHorizontalScroller,render:render,scrollActiveRowsIntoView:scrollActiveRowsIntoView,hasAnyData:hasAnyData,
   goToBackupSettings:goToBackupSettings,goToBudgetSettings:goToBudgetSettings,goToSettingsSection:goToSettingsSection,
   bioAvailable:bioAvailable,bioVerify:bioVerify,tryBiometricUnlock:tryBiometricUnlock,toggleLockBiometric:toggleLockBiometric,
   store:store,

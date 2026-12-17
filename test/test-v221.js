@@ -1,4 +1,4 @@
-/* Testes automatizados — Minha Despensa v2.2.1: duas correções a
+/* Testes automatizados — Minha Despensa v2.2.2: duas correções a
    partir de prints do Marcio.
    1) Topo da tela Receitas organizado em 3 fileiras limpas: abas,
       refeição (rótulo fixo + chips numa fileira ÚNICA rolável na
@@ -225,20 +225,20 @@ console.log('== Rodapé: organização do Minhas Finanças, cor do tema ==');
   window.close();
 }
 
-console.log('== Versão 2.2.1 / v30 consistente ==');
+console.log('== Versão 2.2.2 / v31 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-  check('package.json 2.2.1 e npm test inclui esta suíte',
-    pkg.version === '2.2.1' && pkg.scripts.test.includes('test-v221.js'));
-  check('build.gradle versionCode 30 / versionName 2.2.1',
-    /versionCode 30\b/.test(gradle) && /versionName "2\.2\.1"/.test(gradle));
-  check('rodapé e APP_VERSION 2.2.1 (v30)',
-    HTML.includes('Versão 2.2.1 (v30)') && HTML.includes("APP_VERSION='2.2.1'"));
-  check('artefato do workflow minha-despensa-nova-v2.2.1',
-    workflow.includes('name: minha-despensa-nova-v2.2.1'));
+  check('package.json 2.2.2 e npm test inclui esta suíte',
+    pkg.version === '2.2.2' && pkg.scripts.test.includes('test-v221.js'));
+  check('build.gradle versionCode 31 / versionName 2.2.2',
+    /versionCode 31\b/.test(gradle) && /versionName "2\.2\.2"/.test(gradle));
+  check('rodapé e APP_VERSION 2.2.2 (v31)',
+    HTML.includes('Versão 2.2.2 (v31)') && HTML.includes("APP_VERSION='2.2.2'"));
+  check('artefato do workflow minha-despensa-nova-v2.2.2',
+    workflow.includes('name: minha-despensa-nova-v2.2.2'));
 }
 
-console.log('\nv2.2.1: ' + pass + ' passaram, ' + fail + ' falharam.');
+console.log('\nv2.2.2: ' + pass + ' passaram, ' + fail + ' falharam.');
 if (fail) { console.log('Falhas: ' + failures.join(' | ')); process.exit(1); }
