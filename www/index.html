@@ -76,6 +76,10 @@ body.modal-open{overflow:hidden}
 .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .toast.hide{opacity:0;transform:translate(-50%,-50%) scale(.97)}
 .signature{text-align:center;color:var(--muted);font-size:13px;padding:20px 12px 28px;margin-top:26px;border-top:1px solid var(--line)}
+/* v2.2.1: assinatura com a ORGANIZAÇÃO do Minhas Finanças —
+   "Criado por" comum, nome em <strong> (negrito), "• 2026" comum;
+   13px, texto em --muted e nome em --accent2, ou seja, a cor segue
+   o tema atual (sem cor fixa). */
 .signature strong{color:var(--accent2)}
 .footer{color:var(--muted);font-size:11px;text-align:center;margin:22px 0 5px}
 .lock-screen{position:fixed;inset:0;z-index:3000;background:var(--bg);display:flex;align-items:flex-start;justify-content:center;padding:48px 18px;overflow:auto}
@@ -97,9 +101,14 @@ body.modal-open{overflow:hidden}
 .notice{border:1px solid var(--notice-border);background:var(--notice-bg);color:var(--notice-text);padding:12px 14px;border-radius:12px;font-size:12px;margin-top:14px}
 .backup-text{width:100%;min-height:140px;max-height:220px;resize:vertical;background:var(--input-bg);color:var(--text);border:1px solid var(--accent);border-radius:10px;padding:10px;font-size:12px;font-family:monospace;margin-top:10px}
 .file-input-hidden{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-/* Sub-abas Mercado/Feira/Farmácia/Açougue/Frios/Limpeza */
-.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.subtab{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 14px;font-weight:700;min-height:44px}
+/* Sub-abas (tipos de compra na Lista/Preços, locais no Estoque,
+   Todas/Dieta/Favoritas nas Receitas). v2.2.1: UMA fileira só,
+   rolável na horizontal, sem quebrar em várias linhas no celular
+   (antes empilhava 2–3 fileiras). Sem barra de rolagem visível;
+   o item ativo é rolado para a vista no render(). */
+.subtabs{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;position:relative;padding:3px 2px;margin:0 -2px 11px}
+.subtabs::-webkit-scrollbar{display:none}
+.subtab{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 14px;font-weight:700;min-height:44px;flex:0 0 auto;white-space:nowrap}
 .subtab.active{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent2)}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .toolbar .btn{padding:10px 14px;min-height:44px;font-size:14px}
@@ -278,11 +287,18 @@ details.more-details[open]>summary::after{content:"▴"}
 .recipe-import-row .lname small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
 .recipe-import-file{display:inline-flex;align-items:center;min-height:44px;cursor:pointer}
 /* v2.2.0 — categorias de refeição e receita elaborada.
-   Só variáveis dos 4 temas; chips com toque >=44px. */
-.meal-filter{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px}
-.mealchip{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;padding:9px 14px;font-weight:700;min-height:44px;font-size:13.5px}
+   Só variáveis dos 4 temas; chips com toque >=44px.
+   v2.2.1 — topo das Receitas organizado em 3 fileiras limpas:
+   abas, refeição (rótulo fixo + chips numa fileira única rolável
+   na horizontal, sem quebrar em 3 linhas) e ações lado a lado. */
+.meal-filter{display:flex;gap:8px;align-items:center;margin:0 0 10px}
+.meal-chips{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;position:relative;padding:3px 2px;margin:-3px -2px;min-width:0}
+.meal-chips::-webkit-scrollbar{display:none}
+.mealchip{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;padding:9px 14px;font-weight:700;min-height:44px;font-size:13.5px;flex:0 0 auto;white-space:nowrap}
 .mealchip.active{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent2)}
-.meal-filter-label{font-size:12px;color:var(--muted);font-weight:700;align-self:center}
+.meal-filter-label{font-size:12px;color:var(--muted);font-weight:700;align-self:center;flex:none}
+.recipe-actions{display:flex;gap:8px;margin-bottom:14px}
+.recipe-actions .btn{flex:1 1 0;min-width:0;padding:10px 8px;min-height:44px;font-size:14px;white-space:nowrap}
 .recipe-desc{color:var(--text)!important;font-size:12.5px!important;margin-top:2px}
 .recipe-tips{margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
 .recipe-tips h4{margin:0 0 6px}
@@ -302,8 +318,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <aside class="sidebar" id="sidebar"></aside>
  <main id="main"></main>
 </div>
-<footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 2.2.0 (v29)</p>
+<footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
+<p class="footer">Minha Despensa • Versão 2.2.1 (v30)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -349,7 +365,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.2.0';
+var APP_VERSION='2.2.1';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -4862,13 +4878,16 @@ function renderReceitas(){
   /* v2.2.0: filtro por refeição (chips), combinável com as abas.
      A contagem de cada chip respeita a aba atual. */
   var tabList=recipeTab==='dieta'?dietRecipes():recipeTab==='favoritas'?favoriteRecipes():db.recipes;
-  html+='<div class="meal-filter" role="group" aria-label="Filtrar por refeição"><span class="meal-filter-label">Refeição:</span>'
-    +'<button type="button" class="mealchip'+(recipeMealFilter===''?' active':'')+'" onclick="setRecipeMealFilter(\'\')">Todas ('+tabList.length+')</button>'
+  /* v2.2.1: chips numa fileira única rolável (rótulo "Refeição:"
+     fixo à esquerda, fora da rolagem) e ações numa fileira própria,
+     lado a lado — nada escondido, contagens e filtro iguais. */
+  html+='<div class="meal-filter" role="group" aria-label="Filtrar por refeição"><span class="meal-filter-label">Refeição:</span><div class="meal-chips">'
+    +'<button type="button" class="mealchip'+(recipeMealFilter===''?' active':'')+'" aria-pressed="'+(recipeMealFilter===''?'true':'false')+'" onclick="setRecipeMealFilter(\'\')">Todas ('+tabList.length+')</button>'
     +RECIPE_MEALS.map(function(m){
       var c=tabList.filter(function(r){return normalizeMeal(r.meal)===m.id;}).length;
-      return '<button type="button" class="mealchip'+(recipeMealFilter===m.id?' active':'')+'" onclick="setRecipeMealFilter(\''+m.id+'\')">'+m.icon+' '+m.label+' ('+c+')</button>';
-    }).join('')+'</div>';
-  html+='<div class="toolbar"><button type="button" class="btn secondary" onclick="openRecipeModal()">＋ Nova receita</button><button type="button" class="btn secondary" onclick="openRecipeImport()">⬆️ Importar receitas</button></div>';
+      return '<button type="button" class="mealchip'+(recipeMealFilter===m.id?' active':'')+'" aria-pressed="'+(recipeMealFilter===m.id?'true':'false')+'" onclick="setRecipeMealFilter(\''+m.id+'\')">'+m.icon+' '+m.label+' ('+c+')</button>';
+    }).join('')+'</div></div>';
+  html+='<div class="recipe-actions"><button type="button" class="btn secondary" onclick="openRecipeModal()">＋ Nova receita</button><button type="button" class="btn secondary" onclick="openRecipeImport()">⬆️ Importar receitas</button></div>';
   if(!db.recipes.length){
     return html+emptyPanel('🍲','Nenhuma receita cadastrada','Cadastre suas receitas para receber sugestões a partir do estoque, priorizando o que vence primeiro. O que faltar vai para a lista com um toque.');
   }
@@ -6278,6 +6297,21 @@ function askClearAllData(){
     maybeShowOnboarding();
   });
 }
+/* v2.2.1: nas fileiras roláveis (sub-abas e chips de refeição),
+   traz o item ativo para a vista mexendo SÓ a rolagem horizontal
+   da fileira — nunca rola a página junto. */
+function scrollActiveRowsIntoView(root){
+  try{
+    var actives=(root||document).querySelectorAll('.subtabs .subtab.active,.meal-chips .mealchip.active');
+    for(var i=0;i<actives.length;i++){
+      var el=actives[i],box=el.parentElement;
+      if(!box||!box.clientWidth)continue;
+      var left=el.offsetLeft,right=left+el.offsetWidth;
+      if(left<box.scrollLeft)box.scrollLeft=Math.max(0,left-6);
+      else if(right>box.scrollLeft+box.clientWidth)box.scrollLeft=right-box.clientWidth+6;
+    }
+  }catch(e){}
+}
 function render(){
   applyTheme(db.settings.theme||'padrao');
   var sb=$('sidebar');
@@ -6298,6 +6332,7 @@ function render(){
   else if(page==='precos')html=renderPrecos();
   else if(page==='ajustes')html=renderAjustes();
   main.innerHTML=html;
+  scrollActiveRowsIntoView(main);
   var activeNav=sb?sb.querySelector('.nav.active'):null;
   if(activeNav&&activeNav.scrollIntoView){try{activeNav.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}
   if(loadInfo.fromBackup)showToast('Os dados estavam com problema e foram recuperados da cópia de segurança.');
@@ -10829,7 +10864,7 @@ window.__md={
   defaults:defaults,normalize:normalize,migrate:migrate,
   loadData:loadData,saveData:saveData,hashPin:hashPin,
   lockIsEnabled:lockIsEnabled,applyTheme:applyTheme,setTheme:setTheme,
-  goPage:goPage,goPageDelta:goPageDelta,render:render,hasAnyData:hasAnyData,
+  goPage:goPage,goPageDelta:goPageDelta,render:render,scrollActiveRowsIntoView:scrollActiveRowsIntoView,hasAnyData:hasAnyData,
   goToBackupSettings:goToBackupSettings,goToBudgetSettings:goToBudgetSettings,goToSettingsSection:goToSettingsSection,
   bioAvailable:bioAvailable,bioVerify:bioVerify,tryBiometricUnlock:tryBiometricUnlock,toggleLockBiometric:toggleLockBiometric,
   store:store,
