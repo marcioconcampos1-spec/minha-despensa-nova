@@ -239,6 +239,20 @@ details.more-details[open]>summary::after{content:"▴"}
 .barcode-similar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .remove-recipe-line{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .backup-pair .btn{flex:1;text-align:center}
+
+/* Evolução etapa 4 — relatórios e acessibilidade prática.
+   Só variáveis dos 4 temas (contraste igual ao resto do app),
+   áreas de toque de pelo menos 44px e foco visível no teclado. */
+.report-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;padding:13px 12px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px;background:var(--panel2)}
+.report-info{flex:1 1 240px;min-width:0}
+.report-info b{display:block;color:var(--text)}
+.report-info small{display:block;color:var(--text);font-size:12.5px;margin-top:3px;line-height:1.45}
+.report-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-left:auto}
+.report-actions .btn{padding:10px 14px;min-height:44px;font-size:14px}
+.report-field{max-width:240px;margin:12px 0}
+.report-controls{margin-top:10px}
+.textbtn{min-height:44px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media(max-width:520px){.app{padding:14px 12px 24px}.brand h1{font-size:18px}.header-actions{flex-direction:column;align-items:stretch}.month{max-width:142px}.page-head{align-items:flex-start;flex-direction:column}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.sidebar{top:6px;padding:6px;gap:4px}.nav{font-size:11px;padding:8px 10px}}
 </style>
 </head>
@@ -253,7 +267,7 @@ details.more-details[open]>summary::after{content:"▴"}
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br><strong>Criado por Márcio ConCampos • 2026</strong></footer>
-<p class="footer">Minha Despensa • Versão 1.6.0 (v25)</p>
+<p class="footer">Minha Despensa • Versão 2.0.0 (v26)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -297,7 +311,7 @@ details.more-details[open]>summary::after{content:"▴"}
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='1.6.0';
+var APP_VERSION='2.0.0';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -5101,7 +5115,7 @@ function listBudgetHtml(listType){
           +' — economia estimada de '+fmtBRL(a.saving)+' nesta quantidade. Sugestão: você decide, o app não troca sozinho.</p>';
       }).join('');
   }
-  html+='<div class="formgrid" style="margin-top:12px"><div class="field"><label>Orçamento mensal de compras (R$)</label>'
+  html+='<div class="formgrid" style="margin-top:12px"><div class="field"><label for="budgetInput">Orçamento mensal de compras (R$)</label>'
     +'<input id="listBudgetInput" type="number" min="0" step="0.01" inputmode="decimal" value="'+(sum.budget>0?sum.budget:'')+'" placeholder="0,00"></div></div>'
     +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn secondary" onclick="saveListBudget()">Salvar orçamento mensal</button></div>';
   html+='</section>';
@@ -5775,13 +5789,19 @@ function renderPrecos(){
      como linha-resumo no fim (ele mora no Início). */
   html+=priceSearchHtml();
   if(!hasPrices&&!hasPurchases&&!(db.movements||[]).length){
-    return html+emptyPanel('💰','Ainda não há preços registrados','Os preços das suas compras aparecem aqui: histórico por produto, preço médio, mercado mais barato e aviso quando algo subir mais de 10%.');
+    /* Etapa 4: mesmo sem dados, os relatórios existem e dizem isso
+       com honestidade (período vazio não vira número inventado). */
+    return html+emptyPanel('💰','Ainda não há preços registrados','Os preços das suas compras aparecem aqui: histórico por produto, preço médio, mercado mais barato e aviso quando algo subir mais de 10%.')+reportsHtml();
   }
   html+=cheapestMarketHtml();
   html+=priceProductsHtml();
   html+=spendingHtml();
   html+=consumptionSummaryHtml();
   html+=recentCheckoutsHtml();
+  /* Etapa 4: Relatórios em PDF em Preços (onde já moram gasto,
+     histórico, mercado mais barato e consumo) — a ordem aprovada
+     dos painéis existentes não muda; o orçamento continua por último. */
+  html+=reportsHtml();
   html+=priceBudgetHtml();
   return html;
 }
@@ -5799,13 +5819,13 @@ function renderAjustes(){
      → Bloqueio do app → Tema e nome → Zona de perigo. */
   return pageHead('Ajustes','Compras, backup, bloqueio, tema e dados.')
 +'<section class="panel" id="comprasPanel"><h3>🛒 Compras</h3><p class="sub">Orçamento mensal, quantas pessoas comem em casa e como você costuma pagar.</p><div class="formgrid">'
-  +'<div class="field"><label>Orçamento mensal de compras (R$)</label><input id="budgetInput" type="number" min="0" step="0.01" inputmode="decimal" value="'+(num(db.settings.monthlyBudget)>0?db.settings.monthlyBudget:'')+'" placeholder="0,00"></div>'
-  +'<div class="field"><label>Pessoas em casa</label><input id="peopleInput" type="number" min="1" step="1" value="'+(num(db.settings.peopleInHouse)>0?db.settings.peopleInHouse:1)+'"></div>'
-  +'<div class="field"><label>Forma de pagamento padrão</label><select id="defaultPaymentInput">'+paymentOptions(db.settings.defaultPayment||'pix')+'</select></div>'
+  +'<div class="field"><label for="budgetInput">Orçamento mensal de compras (R$)</label><input id="budgetInput" type="number" min="0" step="0.01" inputmode="decimal" value="'+(num(db.settings.monthlyBudget)>0?db.settings.monthlyBudget:'')+'" placeholder="0,00"></div>'
+  +'<div class="field"><label for="peopleInput">Pessoas em casa</label><input id="peopleInput" type="number" min="1" step="1" value="'+(num(db.settings.peopleInHouse)>0?db.settings.peopleInHouse:1)+'"></div>'
+  +'<div class="field"><label for="defaultPaymentInput">Forma de pagamento padrão</label><select id="defaultPaymentInput">'+paymentOptions(db.settings.defaultPayment||'pix')+'</select></div>'
   +'</div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveShoppingSettings()">Salvar ajustes de compras</button></div></section>'
 +'<section class="panel"><h3>⏰ Validade e alertas</h3><p class="sub">O app avisa quando algo está perto de vencer, às 9h, nos dias que você escolher — e mostra o aviso também na tela Início.</p><div class="formgrid">'
-  +'<div class="field"><label>Dias de aviso antes de vencer (separados por vírgula)</label><input id="expiryAlertDaysInput" type="text" inputmode="numeric" value="'+esc(expiryAlertDays().join(', '))+'" placeholder="3, 1, 0"></div>'
-  +'<div class="field"><label>Estoque mínimo padrão</label><input id="defaultMinStockInput" type="number" min="1" step="any" value="'+esc(String(num(db.settings.defaultMinStock)>0?db.settings.defaultMinStock:1))+'"></div>'
+  +'<div class="field"><label for="expiryAlertDaysInput">Dias de aviso antes de vencer (separados por vírgula)</label><input id="expiryAlertDaysInput" type="text" inputmode="numeric" value="'+esc(expiryAlertDays().join(', '))+'" placeholder="3, 1, 0"></div>'
+  +'<div class="field"><label for="defaultMinStockInput">Estoque mínimo padrão</label><input id="defaultMinStockInput" type="number" min="1" step="any" value="'+esc(String(num(db.settings.defaultMinStock)>0?db.settings.defaultMinStock:1))+'"></div>'
   +'</div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveStockSettings()">Salvar alertas de validade</button></div></section>'
 +'<section class="panel" id="backupPanel"><h3>💾 Backup e sincronização</h3><p class="sub">Guarde uma cópia dos seus dados para recuperar tudo neste ou em outro celular.</p><p class="sub" style="margin-top:8px">📅 '+esc(lastBackupText())+'</p>'+backupReminderHtml()+'<div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button></div><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn secondary" type="button" onclick="listDriveBackups()">☁️ Restaurar do Google Drive</button></div>'+driveAccountHtml()+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" class="backup-pair"><button class="btn secondary" type="button" onclick="exportBackup()">⬇️ Exportar backup</button><label for="backupFileInput" class="btn secondary" style="cursor:pointer">⬆️ Importar backup</label></div><input type="file" id="backupFileInput" class="file-input-hidden" accept=".json,application/json" onchange="handleBackupFile(event)"><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="textbtn" type="button" onclick="shareBackupFile(\'drive\')">📤 Compartilhar backup</button><button class="textbtn" type="button" onclick="openBackupPasswordModal(\'export\')">🔐 Exportar com senha</button><button class="textbtn" type="button" onclick="exportExcel()">📊 Exportar para Excel</button></div>'+preRestoreBackupHtml()+'<p class="sub" style="margin-top:12px">Fica em Documentos &gt; minha-despensa-backup-DD-MM-AAAA-HH-MM.json. Para recuperar, toque em Importar backup e escolha esse arquivo.</p><details><summary>Saiba mais</summary><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p><p class="sub"><b>Google Drive — como funciona:</b> toque em “Sincronizar com Google Drive” e entre com a sua conta Google (uma vez). O app procura no SEU Drive uma pasta chamada “Minha Despensa”; se não existir, cria automaticamente na raiz. O backup vai para dentro dessa pasta. Cada pessoa usa a PRÓPRIA conta e a PRÓPRIA pasta no PRÓPRIO Drive — nada se mistura, e o backup de uma pessoa nunca vai para o Drive de outra. O app só tem acesso aos arquivos que ELE criou no Drive (escopo drive.file): não vê o resto do seu Drive. Para sair, toque em “Sair da conta Google” — os backups já enviados ficam no Drive e os dados do aparelho não são apagados.</p><p class="sub">O Drive precisa de internet; sem conexão o botão avisa e não finge que enviou. O app continua funcionando offline: Exportar, Importar e Excel não precisam de internet nem de login.</p><p class="sub">Sem login, dá para guardar o backup do mesmo jeito: “Compartilhar backup” abre a folha do celular — lá você escolhe Google Drive ou Gmail.</p><p class="sub">Enquanto o projeto do Google estiver em modo de teste, o login só funciona para quem estiver na lista de usuários de teste do projeto (até 100 e-mails, sem custo). Abrir para qualquer pessoa depois vai precisar da verificação do Google — fica para depois.</p><p class="sub">A importação só acrescenta sem duplicar: registros com o mesmo identificador não entram duas vezes. Em caso de conflito, prevalece o mais recente, com aviso de quantos foram atualizados.</p><p class="sub"><b>Restaurar do Google Drive:</b> o botão lista os backups que o próprio app guardou na pasta “Minha Despensa” do seu Drive, com data e tamanho. Toque num deles para ver o resumo (quantos itens de lista, estoque, receitas e compras) e só então confirmar. Sem internet, sem login ou sem nenhum backup lá, o app avisa e nada é alterado.</p><p class="sub"><b>Antes de restaurar:</b> o app guarda sozinho uma cópia de como os dados estavam antes (neste aparelho e, quando dá, também em Documentos). Se a restauração não ficar do seu jeito, volte por “Restaurar a cópia de antes” aqui nesta seção. Arquivo incompleto ou corrompido é recusado antes de mexer em qualquer dado.</p><p class="sub"><b>Backup com senha (opcional):</b> “Exportar com senha” guarda o arquivo embaralhado com a sua senha — só abre com ela, nem o app consegue abrir sem. Guarde a senha num lugar seguro: <b>sem a senha, esse backup não abre</b>. O backup comum e a sincronização com o Drive continuam sem senha, como antes.</p></details></section>'
 +'<section class="panel"><h3>🔒 Bloqueio do app</h3><p class="sub">'+esc(lockStatus)+'</p><p class="sub">O PIN tem 4 dígitos e fica guardado só como resumo — nunca em texto. A digital é a mesma já cadastrada no celular; o PIN do app é separado do PIN do celular. Sem digital, o app usa só o PIN. Cancelar a digital volta ao PIN do app. Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro (até 15 minutos); a digital, quando ligada, continua funcionando durante a espera, e acertar o PIN zera a contagem.</p><div class="actions" style="justify-content:flex-start;flex-wrap:wrap">'
@@ -5814,7 +5834,7 @@ function renderAjustes(){
       :'<button class="btn" type="button" onclick="openPinModal(\'setup\')">Ligar bloqueio com PIN</button>')
     +'</div></section>'
   +'<section class="panel"><h3>🎨 Tema e nome</h3><p class="sub">Escolha a cara do app. O tema fica salvo e é aplicado ao abrir.</p><div class="theme-list">'+themeCards+'</div>'
-  +'<h4 style="margin:18px 0 8px">👤 Nome do proprietário</h4><p class="sub">É o nome que aparece no topo do app.</p><div class="formgrid"><div class="field full"><label>Seu nome</label><input id="ownerNameInput" type="text" maxlength="60" value="'+esc(db.settings.ownerName||'')+'"></div></div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveOwnerName()">Salvar nome</button></div>'
+  +'<h4 style="margin:18px 0 8px">👤 Nome do proprietário</h4><p class="sub">É o nome que aparece no topo do app.</p><div class="formgrid"><div class="field full"><label for="ownerNameInput">Seu nome</label><input id="ownerNameInput" type="text" maxlength="60" value="'+esc(db.settings.ownerName||'')+'"></div></div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveOwnerName()">Salvar nome</button></div>'
   +'<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><p class="sub">👋 Começo guiado — veja de novo as 3 telas de apresentação do app.</p><button class="textbtn" type="button" onclick="replayOnboarding()">Ver o começo guiado de novo</button></div></section>'
 +'<section class="panel" style="border-color:var(--red)"><h3 style="color:var(--red)">⚠️ Zona de perigo</h3><p class="sub">Apagar todos os dados deste aparelho: listas, estoque, preços, receitas e ajustes. Não dá para desfazer.</p><div class="actions" style="justify-content:flex-start"><button class="btn danger" type="button" onclick="askClearAllData()">Apagar todos os dados</button></div></section>';;
 }
@@ -6660,24 +6680,24 @@ async function shareFileGeneric(blob,name,title,text){
 async function shareLastFile(){
   if(!lastResultFile||!lastResultFile.blob){showToast('Não há arquivo para compartilhar. Exporte o backup primeiro.');return {ok:false,error:'no-file'};}
   showToast('Abrindo o compartilhamento do celular…');
-  var r=await shareFileGeneric(lastResultFile.blob,lastResultFile.name,'Minha Despensa','Backup da Minha Despensa — '+lastResultFile.name);
+  var r=await shareFileGeneric(lastResultFile.blob,lastResultFile.name,lastResultFile.shareTitle||'Minha Despensa',lastResultFile.shareText||('Backup da Minha Despensa — '+lastResultFile.name));
   if(r.ok&&r.shared){
     if(lastResultFile.type==='application/json'){markBackupDone();render();}
     showToast('Compartilhamento concluído. Confira se o arquivo foi salvo ou enviado.');
     return {ok:true,shared:true};
   }
   if(r.cancelled){showToast('Compartilhamento cancelado. Nenhuma cópia foi enviada.');return {ok:false,cancelled:true};}
-  showToast('Não foi possível compartilhar. Use “Baixar novamente” ou “Copiar backup”.');
+  showToast(lastResultFile.type==='application/pdf'?'Não foi possível compartilhar o relatório. Gere o PDF de novo em Preços > Relatórios.':'Não foi possível compartilhar. Use “Baixar novamente” ou “Copiar backup”.');
   return {ok:false,error:r.error||'share-failed'};
 }
 function downloadLastFile(){
   if(!lastResultFile||!lastResultFile.blob){showToast('Não há arquivo para baixar. Exporte o backup primeiro.');return {ok:false,error:'no-file'};}
   if(isCapacitorApp()){
-    showToast('O download não funciona dentro do aplicativo — use Compartilhar ou Copiar backup.');
+    showToast(lastResultFile.type==='application/pdf'?'O download não funciona dentro do aplicativo — use Compartilhar ou gere o PDF de novo em Preços > Relatórios.':'O download não funciona dentro do aplicativo — use Compartilhar ou Copiar backup.');
     return {ok:false,inApp:true,error:'download-in-app'};
   }
   var ok=downloadBlob(lastResultFile.blob,lastResultFile.name);
-  showToast(ok?'Baixando '+lastResultFile.name+' novamente… Confira a pasta Downloads do celular.':'Não consegui baixar. Use “Copiar backup” ou “Compartilhar”.');
+  showToast(ok?'Baixando '+lastResultFile.name+' novamente… Confira a pasta Downloads do celular.':(lastResultFile.type==='application/pdf'?'Não consegui baixar o relatório. Use “Compartilhar”.':'Não consegui baixar. Use “Copiar backup” ou “Compartilhar”.'));
   return {ok:ok};
 }
 
@@ -7842,6 +7862,818 @@ async function exportExcel(){
   }
   showToast('Não consegui baixar o Excel. Tente de novo.');
   return {ok:false,error:'download-failed'};
+}
+
+
+/* ===== Evolução etapa 4 — relatórios em PDF e interface =====
+   Relatórios gerados NO APARELHO, offline, só com os dados que já
+   existem (compras, estoque, preços, movimentações e os cálculos das
+   etapas 1–3) — nenhum cadastro paralelo para alimentar relatório.
+   O PDF é montado aqui mesmo, sem biblioteca nova e sem serviço
+   externo: fontes padrão do PDF (Helvetica), texto selecionável.
+   Três coisas sempre nomeadas separadamente, como na etapa 3:
+   gasto efetivo (compras fechadas), economia/valor estimado (com
+   cobertura e base) e desperdício registrado. Período sem dados gera
+   relatório honesto dizendo isso — nunca número inventado.
+   Salvar/compartilhar segue o caminho padrão do app (Filesystem em
+   Documentos + Share), igual ao backup e ao Excel, e só diz que
+   salvou/compartilhou depois de confirmar. */
+
+/* --- Motor de PDF leve (A4, texto selecionável) --- */
+var PDF_PAGE_W=595.28,PDF_PAGE_H=841.89,PDF_MARGIN=42;
+var PDF_CHAR_W={' ':278,'!':278,'"':355,'#':556,'$':556,'%':889,'&':667,"'":222,'(':333,')':333,'*':389,'+':584,',':278,'-':333,'.':278,'/':278,'0':556,'1':556,'2':556,'3':556,'4':556,'5':556,'6':556,'7':556,'8':556,'9':556,':':278,';':278,'<':584,'=':584,'>':584,'?':556,'@':1015,'A':667,'B':667,'C':722,'D':722,'E':667,'F':611,'G':778,'H':722,'I':278,'J':500,'K':667,'L':556,'M':833,'N':722,'O':778,'P':667,'Q':778,'R':722,'S':667,'T':611,'U':722,'V':667,'W':944,'X':667,'Y':667,'Z':611,'[':278,'\\':278,']':278,'^':469,'_':556,'`':222,'a':556,'b':556,'c':500,'d':556,'e':556,'f':278,'g':556,'h':556,'i':222,'j':222,'k':500,'l':222,'m':833,'n':556,'o':556,'p':556,'q':556,'r':333,'s':500,'t':278,'u':556,'v':500,'w':722,'x':500,'y':500,'z':500,'{':334,'|':260,'}':334,'~':541};
+/* WinAnsi: acentos do português entram direto; sinais tipográficos
+   viram o código WinAnsi deles; emoji/símbolo sem fonte padrão sai
+   (o relatório não depende de desenho para ser entendido). */
+var PDF_WINANSI={'—':'-','–':'-','“':'"','”':'"','‘':"'",'’':"'",'•':149,'…':'...','€':128,'×':215,'÷':247,'≥':'>=','≤':'<=','→':'->','✓':'OK','⚠':'(!)'};
+function pdfSanitize(s){
+  var out='';
+  String(s==null?'':s).split('').forEach(function(ch){
+    var code=ch.charCodeAt(0);
+    if(code<32){out+=' ';return;}
+    if(code<127){out+=ch;return;}
+    if(PDF_WINANSI[ch]!=null){
+      var v=PDF_WINANSI[ch];
+      out+=(typeof v==='number'?String.fromCharCode(v):v);
+      return;
+    }
+    if(code>=160&&code<=255){out+=ch;return;}
+    var base=ch.normalize('NFD').replace(/[̀-ͯ]/g,'');
+    if(base&&base.length===1&&base.charCodeAt(0)<127)out+=base;
+  });
+  return out.replace(/\s+/g,' ').trim();
+}
+function pdfTextWidth(s,size,bold){
+  var t=pdfSanitize(s),w=0;
+  for(var i=0;i<t.length;i++){
+    var ch=t.charAt(i),cw=PDF_CHAR_W[ch];
+    if(cw==null){
+      var base=ch.normalize('NFD').replace(/[̀-ͯ]/g,'');
+      cw=PDF_CHAR_W[base]!=null?PDF_CHAR_W[base]:556;
+    }
+    w+=cw;
+  }
+  return w/1000*size*(bold?1.02:1);
+}
+function pdfWrap(s,maxWidth,size,bold){
+  var words=pdfSanitize(s).split(' ').filter(function(w){return w.length;});
+  if(!words.length)return [''];
+  var lines=[],line='';
+  words.forEach(function(word){
+    var trial=line?line+' '+word:word;
+    if(pdfTextWidth(trial,size,bold)<=maxWidth||!line){line=trial;return;}
+    lines.push(line);line=word;
+    while(pdfTextWidth(line,size,bold)>maxWidth&&line.length>1){
+      var cut=line.length-1;
+      while(cut>1&&pdfTextWidth(line.slice(0,cut),size,bold)>maxWidth)cut--;
+      lines.push(line.slice(0,cut));line=line.slice(cut);
+    }
+  });
+  if(line)lines.push(line);
+  return lines;
+}
+function pdfEsc(s){
+  return pdfSanitize(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+}
+function pdfNum(n){return String(Math.round(n*100)/100);}
+/* doc: {title, subtitle, meta:[], footerNote,
+   sections:[{heading, paragraphs:[], bullets:[],
+              table:{cols:[{label,width,align}],rows:[[]],total:[]}}]} */
+function buildPdfBytes(doc){
+  doc=doc||{};
+  var contentW=PDF_PAGE_W-PDF_MARGIN*2;
+  var pages=[],ops=[],y=0;
+  function newPage(){
+    ops=[];pages.push(ops);y=PDF_PAGE_H-PDF_MARGIN;
+  }
+  function ensure(space){
+    if(y-space<PDF_MARGIN+22)newPage();
+  }
+  function text(x,yy,s,size,bold,color){
+    ops.push('BT /'+(bold?'F2':'F1')+' '+size+' Tf '+color+' rg 1 0 0 1 '+pdfNum(x)+' '+pdfNum(yy)+' Tm ('+pdfEsc(s)+') Tj ET');
+  }
+  function paragraph(s,size,bold,color,spaceAfter){
+    size=size||10.5;
+    var lines=pdfWrap(s,contentW,size,bold);
+    lines.forEach(function(line){
+      ensure(size+4);
+      y-=size+3.5;
+      text(PDF_MARGIN,y,line,size,bold,color||'0.13 0.12 0.11');
+    });
+    y-=(spaceAfter==null?5:spaceAfter);
+  }
+  function table(tbl){
+    var cols=tbl.cols||[];
+    var widths=cols.map(function(c){return Math.max(30,(c.width||1/cols.length)*contentW);});
+    var sum=widths.reduce(function(a,b){return a+b;},0);
+    widths=widths.map(function(w){return w/sum*contentW;});
+    function drawRow(cells,isHeader,isTotal){
+      var size=isHeader?9:9.5;
+      var wrapped=cells.map(function(cell,i){
+        return pdfWrap(cell==null?'':String(cell),widths[i]-10,size,isHeader||isTotal);
+      });
+      var maxLines=Math.max.apply(null,wrapped.map(function(l){return l.length;}).concat([1]));
+      var rowH=maxLines*(size+3)+7;
+      if(y-rowH<PDF_MARGIN+22){
+        newPage();
+        if(!isHeader)drawRow(cols.map(function(c){return c.label;}),true,false);
+      }
+      var top=y;
+      if(isHeader)ops.push('0.98 0.55 0.16 rg '+pdfNum(PDF_MARGIN)+' '+pdfNum(top-rowH)+' '+pdfNum(contentW)+' '+pdfNum(rowH)+' re f');
+      else if(isTotal)ops.push('0.96 0.93 0.88 rg '+pdfNum(PDF_MARGIN)+' '+pdfNum(top-rowH)+' '+pdfNum(contentW)+' '+pdfNum(rowH)+' re f');
+      ops.push('0.85 0.82 0.78 RG 0.6 w '+pdfNum(PDF_MARGIN)+' '+pdfNum(top-rowH)+' '+pdfNum(contentW)+' '+pdfNum(rowH)+' re S');
+      var x=PDF_MARGIN;
+      wrapped.forEach(function(lines,i){
+        lines.forEach(function(line,li){
+          var align=cols[i].align||'left';
+          var tx=x+5;
+          if(align==='right')tx=x+widths[i]-5-pdfTextWidth(line,size,isHeader||isTotal);
+          else if(align==='center')tx=x+(widths[i]-pdfTextWidth(line,size,isHeader||isTotal))/2;
+          text(tx,top-5-size-li*(size+3),line,size,isHeader||isTotal,
+            isHeader?'0.12 0.07 0.02':'0.13 0.12 0.11');
+        });
+        x+=widths[i];
+      });
+      y=top-rowH;
+    }
+    drawRow(cols.map(function(c){return c.label;}),true,false);
+    (tbl.rows||[]).forEach(function(row){drawRow(row,false,false);});
+    if(tbl.total)drawRow(tbl.total,false,true);
+    y-=8;
+  }
+  newPage();
+  /* Cabeçalho com a identidade do app (laranja), sem desenho pesado. */
+  ops.push('0.98 0.48 0.10 rg '+pdfNum(PDF_MARGIN)+' '+pdfNum(y-4)+' '+pdfNum(contentW)+' 4 re f');
+  y-=16;
+  paragraph('Minha Despensa',11,true,'0.85 0.38 0.05',2);
+  paragraph(doc.title||'Relatório',19,true,'0.13 0.12 0.11',3);
+  if(doc.subtitle)paragraph(doc.subtitle,11.5,false,'0.35 0.33 0.30',4);
+  (doc.meta||[]).forEach(function(line){paragraph(line,10,false,'0.35 0.33 0.30',1);});
+  y-=6;
+  (doc.sections||[]).forEach(function(sec){
+    ensure(34);
+    y-=4;
+    paragraph(sec.heading||'',13,true,'0.13 0.12 0.11',4);
+    (sec.paragraphs||[]).forEach(function(p){paragraph(p,10.5,false,null,5);});
+    if(sec.table&&sec.table.cols&&sec.table.cols.length)table(sec.table);
+    (sec.bullets||[]).forEach(function(b){
+      var lines=pdfWrap(b,contentW-14,10.5,false);
+      lines.forEach(function(line,i){
+        ensure(15);y-=14;
+        if(i===0)text(PDF_MARGIN,y,'•',10.5,true,'0.85 0.38 0.05');
+        text(PDF_MARGIN+14,y,line,10.5,false,'0.13 0.12 0.11');
+      });
+      y-=2;
+    });
+    y-=4;
+  });
+  if(doc.footerNote)paragraph(doc.footerNote,9.5,false,'0.35 0.33 0.30',0);
+  /* Rodapé com página X de Y (segunda passagem, já sabendo o total). */
+  var totalPages=pages.length;
+  pages.forEach(function(pageOps,i){
+    var foot='Minha Despensa • '+(doc.footerText||'Relatório gerado no aparelho')+' • Página '+(i+1)+' de '+totalPages;
+    var fy=PDF_MARGIN-14;
+    pageOps.push('0.85 0.82 0.78 RG 0.6 w '+pdfNum(PDF_MARGIN)+' '+pdfNum(fy+12)+' m '+pdfNum(PDF_PAGE_W-PDF_MARGIN)+' '+pdfNum(fy+12)+' l S');
+    pageOps.push('BT /F1 8.5 Tf 0.42 0.40 0.37 rg 1 0 0 1 '+pdfNum(PDF_MARGIN)+' '+pdfNum(fy)+' Tm ('+pdfEsc(foot)+') Tj ET');
+  });
+  /* Montagem dos objetos com xref de deslocamentos exatos (latin-1). */
+  var objects=[];
+  function addObject(body){objects.push(body);return objects.length;}
+  var catalogId=1,pagesId=2,fontId=3,fontBoldId=4;
+  var pageIds=[],contentIds=[];
+  pages.forEach(function(pageOps){
+    var stream=pageOps.join('\n');
+    var cid=5+contentIds.length*2+1,pid=5+contentIds.length*2;
+    pageIds.push(pid);contentIds.push(cid);
+    objects[pid-1]='<< /Type /Page /Parent '+pagesId+' 0 R /MediaBox [0 0 '+pdfNum(PDF_PAGE_W)+' '+pdfNum(PDF_PAGE_H)+'] /Resources << /Font << /F1 '+fontId+' 0 R /F2 '+fontBoldId+' 0 R >> >> /Contents '+cid+' 0 R >>';
+    objects[cid-1]='<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream';
+  });
+  var infoId=objects.length+1;
+  objects[infoId-1]='<< /Title ('+pdfEsc(doc.title||'Relatório — Minha Despensa')+') /Author (Minha Despensa) /Creator (Minha Despensa) >>';
+  objects[catalogId-1]='<< /Type /Catalog /Pages '+pagesId+' 0 R >>';
+  objects[pagesId-1]='<< /Type /Pages /Kids ['+pageIds.map(function(id){return id+' 0 R';}).join(' ')+'] /Count '+pageIds.length+' >>';
+  objects[fontId-1]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objects[fontBoldId-1]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  var out='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';
+  var offsets=[0];
+  objects.forEach(function(body,i){
+    offsets[i+1]=out.length;
+    out+=(i+1)+' 0 obj\n'+body+'\nendobj\n';
+  });
+  var xrefPos=out.length;
+  out+='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n';
+  for(var i=1;i<=objects.length;i++){
+    out+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
+  }
+  out+='trailer\n<< /Size '+(objects.length+1)+' /Root '+catalogId+' 0 R /Info '+infoId+' 0 R >>\nstartxref\n'+xrefPos+'\n%%EOF\n';
+  var bytes=new Uint8Array(out.length);
+  for(var j=0;j<out.length;j++)bytes[j]=out.charCodeAt(j)&0xff;
+  return bytes;
+}
+
+/* --- Dados dos relatórios (só registros existentes) --- */
+function reportPurchasePaid(pu){
+  return round2(num(pu.totalPaid!=null?pu.totalPaid:round2(num(pu.receiptTotal)-num(pu.discount))));
+}
+function reportPurchaseItemsTotal(pu){
+  return round2((pu.items||[]).reduce(function(a,it){return a+round2(num(it.qty)*num(it.price));},0));
+}
+function validReportMonth(s,fallback){
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(String(s||''))?String(s):(fallback||month);
+}
+function reportMonthsBetween(from,to){
+  var a=validReportMonth(from),b=validReportMonth(to,a);
+  if(a>b){var t=a;a=b;b=t;}
+  var out=[],cur=a,guard=0;
+  while(cur<=b&&guard<120){out.push(cur);cur=nextMonthStr(cur);guard++;}
+  return out;
+}
+function reportGeneratedText(now){
+  var d=now instanceof Date?now:new Date();
+  return 'Gerado em '+pad2(d.getDate())+'/'+pad2(d.getMonth()+1)+'/'+d.getFullYear()
+    +' às '+pad2(d.getHours())+':'+pad2(d.getMinutes())+' no aparelho (offline).';
+}
+function reportFileName(slug,now){
+  return 'minha-despensa-relatorio-'+slug+'-'+backupStamp(now instanceof Date?now:new Date())+'.pdf';
+}
+function reportTypeLabel(id){
+  return LIST_TYPES[id]?LIST_TYPES[id].label:'Sem tipo informado';
+}
+function reportBaseDoc(title,subtitle,opts){
+  return {title:title,subtitle:subtitle,
+    meta:[reportGeneratedText(opts&&opts.now),
+      'Fonte: os registros já existentes no app (compras, estoque, preços e baixas). Nada foi cadastrado só para este relatório.'],
+    footerText:'Relatório gerado no aparelho',
+    footerNote:'Gasto efetivo é o que foi pago nas compras fechadas. Economia e valores com “estimado” são contas feitas com os preços registrados, sempre com a cobertura indicada — não são dinheiro de volta. Desperdício é só o que foi registrado como jogado fora.',
+    sections:[]};
+}
+function buildMonthlyReport(opts){
+  opts=opts||{};
+  var m=validReportMonth(opts.month);
+  var sum=monthSummary(m);
+  var purchases=db.purchases.filter(function(pu){return pu.month===m;})
+    .sort(function(a,b){return String(a.date||'')<String(b.date||'')?-1:1;});
+  var cats=spendingByCategory(m);
+  var itemsTotal=round2(purchases.reduce(function(a,pu){return a+reportPurchaseItemsTotal(pu);},0));
+  var discountTotal=round2(purchases.reduce(function(a,pu){return a+num(pu.discount);},0));
+  var byTypeRows=LIST_TYPE_IDS.filter(function(id){return (sum.byType[id]||0)!==0;})
+    .map(function(id){return [reportTypeLabel(id),fmtBRL(sum.byType[id])];});
+  var typedTotal=round2(byTypeRows.reduce(function(a,r){return a+num(String(r[1]).replace(/[^0-9,-]/g,'').replace(',','.'));},0));
+  var untyped=round2(sum.spent-typedTotal);
+  if(untyped!==0)byTypeRows.push(['Sem tipo informado',fmtBRL(untyped)]);
+  var payments={};
+  purchases.forEach(function(pu){
+    (pu.payments||[]).forEach(function(p){
+      var label=(PAYMENT_METHODS.filter(function(x){return x.id===p.method;})[0]||{}).label||p.method||'Outra';
+      payments[label]=round2((payments[label]||0)+num(p.amount));
+    });
+  });
+  var doc=reportBaseDoc('Relatório mensal de compras e gastos','Período: '+monthLabel(m)+'.',opts);
+  if(!purchases.length){
+    doc.sections.push({heading:'Sem compras neste mês',paragraphs:[
+      'Nenhuma compra fechada foi registrada em '+monthLabel(m)+'. Por isso não há gasto para mostrar — o relatório não inventa valores.',
+      'Quando você fechar uma compra (na Lista ou lendo a nota no Estoque), ela aparece aqui automaticamente.']});
+  }else{
+    var resumo=['Gasto efetivo do mês (soma do que foi pago nas compras fechadas): '+fmtBRL(sum.spent)+' em '+sum.trips+(sum.trips===1?' compra':' compras')+' (média de '+fmtBRL(sum.avgPerTrip)+' por ida).'];
+    if(sum.budget>0)resumo.push('Orçamento mensal definido: '+fmtBRL(sum.budget)+' — '+(sum.overBudget?'passou do orçamento em '+fmtBRL(round2(sum.spent-sum.budget))+'.':'ainda restam '+fmtBRL(sum.remaining)+'.'));
+    else resumo.push('Orçamento mensal ainda não definido (Ajustes > Compras) — por isso não há comparação com orçamento aqui.');
+    var diff=round2(itemsTotal-discountTotal-sum.spent);
+    resumo.push('Conferência: os itens somam '+fmtBRL(itemsTotal)+(discountTotal>0?', com '+fmtBRL(discountTotal)+' de desconto registrado':'')+'. '+(diff===0?'Isso fecha com o gasto efetivo.':'A diferença de '+fmtBRL(Math.abs(diff))+' para o gasto efetivo vem de arredondamento, acréscimo ou ajuste do total da nota registrado na compra.'));
+    doc.sections.push({heading:'Resumo do mês',paragraphs:resumo});
+    doc.sections.push({heading:'Gasto efetivo por tipo de compra',table:{
+      cols:[{label:'Tipo',width:0.7},{label:'Gasto efetivo',width:0.3,align:'right'}],
+      rows:byTypeRows,total:['Total do mês',fmtBRL(sum.spent)]}});
+    doc.sections.push({heading:'Itens por categoria',paragraphs:[
+      'A categoria vem do item da compra ou do cadastro do produto; sem categoria, cai em “Outros”. Estes valores são a soma dos itens, antes de desconto ou ajuste da nota.'],table:{
+      cols:[{label:'Categoria',width:0.7},{label:'Soma dos itens',width:0.3,align:'right'}],
+      rows:cats.map(function(c){return [c.category,fmtBRL(c.total)];}),
+      total:['Soma dos itens do mês',fmtBRL(itemsTotal)]}});
+    doc.sections.push({heading:'Compras do mês ('+purchases.length+')',table:{
+      cols:[{label:'Data',width:0.16},{label:'Tipo',width:0.2},{label:'Mercado',width:0.3},{label:'Itens',width:0.12,align:'center'},{label:'Total pago',width:0.22,align:'right'}],
+      rows:purchases.map(function(pu){return [fmtDateBR(pu.date),reportTypeLabel(pu.listType),pu.market||'Sem mercado informado',String((pu.items||[]).length),fmtBRL(reportPurchasePaid(pu))];}),
+      total:['','','','',fmtBRL(sum.spent)]}});
+    var payLabels=Object.keys(payments);
+    if(payLabels.length){
+      doc.sections.push({heading:'Como foi pago',table:{
+        cols:[{label:'Forma de pagamento',width:0.7},{label:'Valor',width:0.3,align:'right'}],
+        rows:payLabels.map(function(k){return [k,fmtBRL(payments[k])];}),
+        total:['Total pago',fmtBRL(round2(payLabels.reduce(function(a,k){return a+payments[k];},0)))]}});
+    }
+  }
+  return {kind:'mensal',title:doc.title,period:monthLabel(m),month:m,
+    fileName:reportFileName('mensal-'+m,opts.now),doc:doc,
+    summary:{spent:sum.spent,trips:sum.trips,itemsTotal:itemsTotal,discountTotal:discountTotal,
+      byType:sum.byType,categories:cats,purchases:purchases.length}};
+}
+function buildStockReport(opts){
+  opts=opts||{};
+  var ref=opts.refISO||todayISO();
+  var alertDays=expiryAlertDays();
+  var maxAlert=Math.max.apply(null,alertDays.concat([0]));
+  var lots=db.stockLots.filter(function(l){return num(l.qty)>0;}).slice()
+    .sort(function(a,b){
+      var ea=a.expires||'9999-12-31',eb=b.expires||'9999-12-31';
+      if(ea!==eb)return ea<eb?-1:1;
+      return normText(a.productName)<normText(b.productName)?-1:1;
+    });
+  var products=stockProducts();
+  var expired=lots.filter(function(l){return l.expires&&daysUntil(l.expires,ref)<0;});
+  var soon=expiringSoon(Math.max(30,maxAlert),ref).filter(function(x){return x.daysLeft>=0;});
+  var noExpiry=lots.filter(function(l){return !l.expires;});
+  var low=lowStockProducts();
+  function situation(l){
+    if(!l.expires)return 'Sem validade registrada';
+    var d=daysUntil(l.expires,ref);
+    if(d<0)return 'Vencido há '+Math.abs(d)+(Math.abs(d)===1?' dia':' dias');
+    if(d===0)return 'Vence hoje';
+    return 'Vence em '+d+(d===1?' dia':' dias');
+  }
+  var doc=reportBaseDoc('Relatório de estoque atual','Situação em '+fmtDateBR(ref)+'.',opts);
+  if(!lots.length){
+    doc.sections.push({heading:'Estoque vazio',paragraphs:[
+      'Não há nenhum produto guardado no estoque agora. Guarde produtos ao fechar uma compra, lendo a nota no Estoque ou pelo botão “Guardar um produto à mão” — eles aparecem aqui automaticamente.']});
+  }else{
+    doc.sections.push({heading:'Resumo',paragraphs:[
+      products.length+(products.length===1?' produto':' produtos')+' em casa, em '+lots.length+(lots.length===1?' lote':' lotes')+'.',
+      expired.length?expired.length+(expired.length===1?' lote vencido':' lotes vencidos')+' — confira antes de usar.':'Nenhum lote vencido.',
+      soon.length?soon.length+(soon.length===1?' lote vence':' lotes vencem')+' nos próximos '+Math.max(30,maxAlert)+' dias (seus alertas de validade estão em '+alertDays.join(', ')+' dia(s) antes — dá para mudar em Ajustes > Validade e alertas).':'Nada vence nos próximos '+Math.max(30,maxAlert)+' dias.',
+      noExpiry.length?noExpiry.length+(noExpiry.length===1?' lote está':' lotes estão')+' sem validade registrada — o app não inventa validade; informe ao guardar, se souber.':'Todos os lotes têm validade registrada.']});
+    if(expired.length||soon.length){
+      var urgent=expired.concat(soon.map(function(x){
+        return db.stockLots.filter(function(l){return l.id===x.lotId;})[0]||x;
+      }));
+      doc.sections.push({heading:'Vencidos e próximos do vencimento — usar primeiro',table:{
+        cols:[{label:'Produto',width:0.3},{label:'Quantidade',width:0.16},{label:'Local',width:0.14},{label:'Validade',width:0.15},{label:'Situação',width:0.25}],
+        rows:urgent.map(function(l){return [l.productName,fmtQty(l.qty,l.unit),(STOCK_PLACES[l.place]||{}).label||l.place||'',l.expires?fmtDateBR(l.expires):'—',situation(l)];})}});
+    }
+    doc.sections.push({heading:'Estoque completo, por validade',table:{
+      cols:[{label:'Produto',width:0.3},{label:'Quantidade',width:0.16},{label:'Local',width:0.14},{label:'Validade',width:0.15},{label:'Situação',width:0.25}],
+      rows:lots.map(function(l){return [l.productName,fmtQty(l.qty,l.unit),(STOCK_PLACES[l.place]||{}).label||l.place||'',l.expires?fmtDateBR(l.expires):'—',situation(l)];})}});
+    if(low.length){
+      doc.sections.push({heading:'Está acabando',paragraphs:[
+        'Pelo estoque mínimo de cada produto (ou o padrão de Ajustes > Validade e alertas).'],
+        bullets:low.map(function(x){return x.name+': '+fmtQty(x.qty,x.unit)+' em casa'+(x.zero?' (acabou)':'')+'.';})});
+    }
+  }
+  return {kind:'estoque',title:doc.title,period:fmtDateBR(ref),
+    fileName:reportFileName('estoque',opts.now),doc:doc,
+    summary:{products:products.length,lots:lots.length,expired:expired.length,
+      expiringSoon:soon.length,noExpiry:noExpiry.length,low:low.length}};
+}
+function buildPriceReport(opts){
+  opts=opts||{};
+  var ref=opts.refISO||todayISO();
+  var product=String(opts.product||'').trim();
+  var market=String(opts.market||'').trim();
+  var doc,summary={};
+  function oldText(h){return isOldPrice(h,ref)?' (preço antigo)':'';}
+  if(product){
+    var hist=productPriceHistory(product);
+    var st=priceStats(product);
+    doc=reportBaseDoc('Histórico e evolução de preços — '+product,
+      hist.length?hist.length+(hist.length===1?' compra registrada.':' compras registradas.'):'Nenhuma compra registrada.',opts);
+    if(!hist.length){
+      doc.sections.push({heading:'Sem histórico',paragraphs:[
+        'Ainda não há preço registrado para “'+product+'”. Os preços entram sozinhos ao fechar compras ou ler a nota — não é preciso cadastrar nada para o relatório.']});
+    }else{
+      var paras=[];
+      if(st.refCount>0){
+        paras.push('Preço por referência ('+st.refUnit+'): último '+fmtBRL(st.lastRef.refPrice)+'/'+st.refUnit+' em '+fmtDateBR(st.lastRef.date)+(st.lastRef.market?' ('+st.lastRef.market+')':'')+oldText(st.lastRef)+'; médio '+fmtBRL(st.avg)+'/'+st.refUnit+'; menor '+fmtBRL(st.min)+'; maior '+fmtBRL(st.max)+' — em '+st.refCount+' de '+st.count+' compras com conteúdo da embalagem.');
+        var refs=hist.filter(function(h){return h.refPrice!=null&&num(h.refPrice)>0&&(h.refUnit||'un')===st.refUnit;});
+        if(refs.length>=2&&num(refs[0].refPrice)>0){
+          var pct=round2((num(refs[refs.length-1].refPrice)/num(refs[0].refPrice)-1)*100);
+          paras.push('Evolução no período registrado: de '+fmtBRL(refs[0].refPrice)+'/'+st.refUnit+' ('+fmtDateBR(refs[0].date)+') para '+fmtBRL(refs[refs.length-1].refPrice)+'/'+st.refUnit+' ('+fmtDateBR(refs[refs.length-1].date)+') — '+(pct===0?'sem mudança':(pct>0?'subiu '+String(pct).replace('.',',')+'%':'caiu '+String(Math.abs(pct)).replace('.',',')+'%'))+'.');
+        }
+      }else{
+        paras.push('Nenhuma compra informou o conteúdo da embalagem, então não dá para comparar por quilo/litro/unidade. Abaixo ficam os preços da embalagem, como foram registrados. Informe o conteúdo ao fechar a próxima compra para a comparação aparecer.');
+      }
+      if(st.count>st.refCount)paras.push((st.count-st.refCount)+' compra(s) sem conteúdo da embalagem ficaram fora das médias por referência (continuam na tabela).');
+      doc.sections.push({heading:'Resumo',paragraphs:paras});
+      doc.sections.push({heading:'Todas as compras registradas',table:{
+        cols:[{label:'Data',width:0.15},{label:'Mercado',width:0.27},{label:'Quantidade',width:0.16},{label:'Preço da embalagem',width:0.2,align:'right'},{label:'Por referência',width:0.22,align:'right'}],
+        rows:hist.map(function(h){return [fmtDateBR(h.date),h.market||'Sem mercado informado',fmtQty(h.qty,h.unit),fmtBRL(h.price),
+          h.refPrice!=null?fmtBRL(h.refPrice)+'/'+h.refUnit+oldText(h):'Sem referência'];})}});
+    }
+    summary={product:product,records:hist.length,refCount:st.refCount,avg:st.avg,min:st.min,max:st.max};
+    return {kind:'precos',title:doc.title,period:product,
+      fileName:reportFileName('precos-'+normText(product).replace(/\s+/g,'-'),opts.now),doc:doc,summary:summary};
+  }
+  if(market){
+    var recs=db.priceHistory.filter(function(h){return normText(h.market||'')===normText(market);})
+      .sort(function(a,b){return String(a.date||'')<String(b.date||'')?-1:1;});
+    var names={};
+    recs.forEach(function(h){names[normText(h.productName)]=h.productName;});
+    var rows=Object.keys(names).map(function(k){
+      var name=names[k];
+      var mine=recs.filter(function(h){return normText(h.productName)===k;});
+      var last=mine[mine.length-1];
+      var lastRef=lastRefPriceRecord(name,market);
+      return [name,mine.length+(mine.length===1?' compra':' compras'),fmtDateBR(last.date),
+        lastRef?fmtBRL(lastRef.refPrice)+'/'+lastRef.refUnit+oldText(lastRef):fmtBRL(last.price)+' (embalagem)'];
+    }).sort(function(a,b){return normText(a[0])<normText(b[0])?-1:1;});
+    doc=reportBaseDoc('Preços registrados — '+market,
+      recs.length?recs.length+' registro(s) de preço, de '+fmtDateBR(recs[0].date)+' a '+fmtDateBR(recs[recs.length-1].date)+'.':'Nenhum registro.',opts);
+    if(!recs.length){
+      doc.sections.push({heading:'Sem preços neste mercado',paragraphs:[
+        'Nenhum preço foi registrado em “'+market+'” ainda. Informe o mercado ao fechar a compra (ou ele vem da nota) e os preços aparecem aqui.']});
+    }else{
+      doc.sections.push({heading:'Último preço de cada produto neste mercado',paragraphs:[
+        'Preço registrado há mais de '+PRICE_OLD_DAYS+' dias vem marcado como “preço antigo” — é referência antiga, não preço atual.'],table:{
+        cols:[{label:'Produto',width:0.38},{label:'Registros',width:0.16},{label:'Última compra',width:0.18},{label:'Último preço',width:0.28,align:'right'}],
+        rows:rows}});
+    }
+    summary={market:market,records:recs.length,products:rows.length};
+    return {kind:'precos',title:doc.title,period:market,
+      fileName:reportFileName('precos-'+normText(market).replace(/\s+/g,'-'),opts.now),doc:doc,summary:summary};
+  }
+  var allNames={};
+  db.priceHistory.forEach(function(h){allNames[normText(h.productName)]=h.productName;});
+  var list=Object.keys(allNames).map(function(k){return allNames[k];})
+    .sort(function(a,b){return normText(a)<normText(b)?-1:1;});
+  doc=reportBaseDoc('Histórico e evolução de preços','Todos os produtos com preço registrado.',opts);
+  if(!list.length){
+    doc.sections.push({heading:'Sem preços registrados',paragraphs:[
+      'Ainda não há nenhum preço registrado. Eles entram sozinhos ao fechar compras ou ler a nota — não é preciso cadastrar nada para o relatório.']});
+  }else{
+    doc.sections.push({heading:'Resumo por produto',paragraphs:[
+      'Média, menor e maior são pelo preço por referência (quilo, litro ou unidade), só das compras com conteúdo da embalagem. Produto sem referência mostra o preço da embalagem. Preço há mais de '+PRICE_OLD_DAYS+' dias vem marcado como “preço antigo”.'],table:{
+      cols:[{label:'Produto',width:0.3},{label:'Compras',width:0.12,align:'center'},{label:'Último preço',width:0.24,align:'right'},{label:'Médio',width:0.17,align:'right'},{label:'Última compra',width:0.17}],
+      rows:list.map(function(name){
+        var st2=priceStats(name);
+        var lastTxt=st2.lastRef?fmtBRL(st2.lastRef.refPrice)+'/'+st2.refUnit+oldText(st2.lastRef)
+          :(st2.last?fmtBRL(st2.last.price)+' (embalagem)':'—');
+        return [name,String(st2.count),lastTxt,
+          st2.avg!=null?fmtBRL(st2.avg)+'/'+st2.refUnit:'Sem referência',
+          st2.last?fmtDateBR(st2.last.date):'—'];
+      })}});
+  }
+  summary={products:list.length,records:db.priceHistory.length};
+  return {kind:'precos',title:doc.title,period:'Todos os produtos',
+    fileName:reportFileName('precos',opts.now),doc:doc,summary:summary};
+}
+function buildConsumptionReport(opts){
+  opts=opts||{};
+  var m=validReportMonth(opts.month);
+  var sum=consumptionSummary(m,opts.refISO);
+  var doc=reportBaseDoc('Consumo e desperdício registrados','Período: '+monthLabel(m)+'.',opts);
+  var paras=['Gasto efetivo do mês (compras fechadas): '+fmtBRL(sum.spent)+'. Consumo e desperdício abaixo vêm das baixas que você registrou no Estoque (“Usei”, “Acabou”, “Joguei fora”, receita) — o que não foi registrado não entra, e o relatório não estima o que falta.'];
+  if(!sum.consumedCount&&!sum.wasteCount){
+    paras.push('Nenhuma baixa de uso nem descarte foi registrado em '+monthLabel(m)+'. Por isso não há consumo nem desperdício para mostrar neste mês.');
+    doc.sections.push({heading:'Sem registros neste mês',paragraphs:paras});
+  }else{
+    paras.push('Consumo registrado: '+sum.consumedCount+(sum.consumedCount===1?' baixa':' baixas')+' de uso, acabou ou receita.');
+    if(sum.wasteCount){
+      paras.push('Desperdício registrado: '+sum.wasteCount+(sum.wasteCount===1?' perda':' perdas')+' — '+(sum.wasteValue==null
+        ?'sem preço conhecido para estimar o valor (registre preços nas compras para a estimativa aparecer).'
+        :'valor estimado de '+fmtBRL(sum.wasteValue)+' pelo último preço registrado'+(sum.wasteNoPrice?' (parcial: '+sum.wastePriced+' de '+sum.wasteCount+' perdas com preço; as outras ficaram fora do valor)':'')+(sum.wasteOldPrice?'; '+sum.wasteOldPrice+' com preço antigo':'')+'.'));
+    }else paras.push('Nenhum desperdício registrado neste mês.');
+    doc.sections.push({heading:'Resumo do mês',paragraphs:paras});
+    if(sum.byReason.length){
+      doc.sections.push({heading:'Motivos do desperdício',table:{
+        cols:[{label:'Motivo',width:0.46},{label:'Perdas',width:0.16,align:'center'},{label:'Valor estimado',width:0.38,align:'right'}],
+        rows:sum.byReason.map(function(r){return [r.label,String(r.count),
+          r.value?fmtBRL(r.value)+(r.noPrice?' (+'+r.noPrice+' sem preço)':''):'Sem preço conhecido'];})}});
+    }
+    if(sum.byType.length){
+      doc.sections.push({heading:'Por tipo de compra',table:{
+        cols:[{label:'Tipo',width:0.34},{label:'Consumo (baixas)',width:0.22,align:'center'},{label:'Desperdício (perdas)',width:0.22,align:'center'},{label:'Valor estimado',width:0.22,align:'right'}],
+        rows:sum.byType.map(function(t){return [t.listType==='sem-tipo'?'Sem tipo informado':reportTypeLabel(t.listType),
+          String(t.consumedCount),String(t.wasteCount),
+          t.wasteCount?(t.wasteValue?fmtBRL(t.wasteValue):'Sem preço'):'—'];})}});
+    }
+    if(sum.byProduct.length){
+      doc.sections.push({heading:'Por produto',table:{
+        cols:[{label:'Produto',width:0.34},{label:'Consumiu',width:0.24},{label:'Jogou fora',width:0.24},{label:'Valor estimado',width:0.18,align:'right'}],
+        rows:sum.byProduct.map(function(pr){return [pr.name,
+          pr.consumedCount?fmtQty(pr.consumedQty,pr.consumedUnit)+' ('+pr.consumedCount+'x)':'—',
+          pr.wasteCount?fmtQty(pr.wasteQty,pr.wasteUnit)+' ('+pr.wasteCount+'x)':'—',
+          pr.wasteCount?(pr.wastePriced?fmtBRL(pr.wasteValue):'Sem preço'):'—'];})}});
+    }
+  }
+  if(sum.recurring.length){
+    doc.sections.push({heading:'Compras recorrentes',bullets:sum.recurring.map(function(r){
+      return r.name+' — comprado em '+r.months+' meses'+(r.thisMonth?' ('+r.thisMonth+'x neste mês)':'')+'.';})});
+  }
+  if(sum.stopped.length){
+    doc.sections.push({heading:'Parado no estoque',paragraphs:[
+      'Tem estoque, mas nenhuma movimentação registrada há mais de 60 dias. É só um sinal pelos registros — confira a validade antes de usar.'],
+      bullets:sum.stopped.map(function(st){
+        return st.name+': '+fmtQty(st.qty,st.unit)+' em casa, sem movimentação há '+st.daysStopped+' dias'+(st.lastMovement?' (última em '+fmtDateBR(st.lastMovement)+')':'')+'.';})});
+  }
+  return {kind:'consumo',title:doc.title,period:monthLabel(m),month:m,
+    fileName:reportFileName('consumo-'+m,opts.now),doc:doc,
+    summary:{month:m,spent:sum.spent,consumedCount:sum.consumedCount,wasteCount:sum.wasteCount,
+      wasteValue:sum.wasteValue,wastePriced:sum.wastePriced,wasteNoPrice:sum.wasteNoPrice}};
+}
+function buildMarketReport(opts){
+  opts=opts||{};
+  var lt=LIST_TYPE_IDS.indexOf(opts.listType)>=0?opts.listType:cheapestListType;
+  var m=validReportMonth(opts.month);
+  var ranking=marketRankingForList(lt,opts.refISO);
+  var sav=marketSavingsForList(lt,opts.refISO);
+  var acc=accumulatedSavings(m,opts.refISO);
+  var items=listItems(lt).filter(function(it){return it.state!=='nao-tinha';});
+  var doc=reportBaseDoc('Comparação de mercados e economia estimada',
+    'Lista de '+reportTypeLabel(lt)+' atual • economia acumulada de '+monthLabel(m)+'.',opts);
+  var paras=['Tudo aqui é estimativa feita com os últimos preços que você registrou em cada mercado (por quilo, litro ou unidade) — não é gasto efetivo nem promessa de preço na loja. A cobertura diz quantos itens da lista têm preço em cada mercado; item sem preço fica fora da conta e aparece nomeado. Preço registrado há mais de '+PRICE_OLD_DAYS+' dias vem marcado como “preço antigo”.'];
+  if(!items.length)paras.push('A lista de '+reportTypeLabel(lt)+' está vazia — monte a lista para comparar os mercados. A economia acumulada do mês, abaixo, usa as compras já fechadas.');
+  else if(!knownMarkets().length)paras.push('Nenhum mercado foi registrado ainda — informe o mercado ao fechar a próxima compra (ou ele vem da nota) para a comparação aparecer.');
+  else if(!ranking.length)paras.push('Nenhum mercado tem preço registrado para os itens desta lista ainda.');
+  doc.sections.push({heading:'Como ler este relatório',paragraphs:paras});
+  if(ranking.length){
+    var hasFull=ranking.some(function(r){return r.full;});
+    doc.sections.push({heading:'Mercados para a lista atual',table:{
+      cols:[{label:'Mercado',width:0.28},{label:'Cobertura',width:0.16,align:'center'},{label:'Total estimado',width:0.2,align:'right'},{label:'Preços usados',width:0.36}],
+      rows:ranking.map(function(r,i){
+        var tag=r.full&&i===0?' (mais barato)':(!hasFull&&i===0?' (maior cobertura, parcial)':(r.full?'':' (parcial)'));
+        var dates=r.oldestDate?fmtDateBR(r.oldestDate)+(r.newestDate&&r.newestDate!==r.oldestDate?' a '+fmtDateBR(r.newestDate):''):'—';
+        return [r.market+tag,r.coverage+' itens',fmtBRL(r.total)+(r.full?'':' (só itens com preço)'),
+          dates+(r.oldCount?' • '+r.oldCount+' preço(s) antigo(s)':'')+(r.missing.length?' • sem preço: '+r.missing.join(', '):'')];
+      })}});
+    ranking.forEach(function(r){
+      doc.sections.push({heading:'Preços usados em '+r.market,table:{
+        cols:[{label:'Item',width:0.4},{label:'Preço registrado',width:0.3,align:'right'},{label:'Custo estimado',width:0.3,align:'right'}],
+        rows:r.details.map(function(d){return [d.name+' ('+fmtQty(d.qty,d.unit)+')',
+          fmtBRL(d.refPrice)+'/'+d.refUnit+' em '+fmtDateBR(d.date)+(d.old?' (preço antigo)':''),
+          fmtBRL(d.cost)];}),
+        total:['Total estimado ('+r.coverage+' itens)','',fmtBRL(r.total)]},
+        paragraphs:r.missing.length?['Sem preço neste mercado, fora da conta: '+r.missing.join(', ')+'.']:[]});
+    });
+  }
+  var savParas=[];
+  if(sav.saving==null){
+    savParas.push('Ainda não dá para estimar a economia potencial desta lista: nenhum item tem preço registrado em pelo menos 2 mercados para comparar'
+      +(sav.noPrice.length?' (sem preço: '+sav.noPrice.join(', ')+')':'')
+      +(sav.singlePrice.length?' (preço num mercado só: '+sav.singlePrice.join(', ')+')':'')+'.');
+  }else{
+    savParas.push('Economia potencial estimada: '+fmtBRL(sav.saving)+' '+(sav.mode==='mercado-unico'
+      ?'comprando tudo em '+sav.market
+      :'comprando cada item onde está mais barato (pode ser mais de um mercado — nenhum mercado tem preço da lista toda)')
+      +', em vez de pagar o '+sav.reference+'.');
+    savParas.push('Base da estimativa: '+sav.comparable+' de '+sav.totalItems+' itens comparáveis (preço em pelo menos 2 mercados) — referência '+fmtBRL(sav.referenceTotal)+' × melhor preço '+fmtBRL(sav.bestTotal)+'.'
+      +(sav.noPrice.length?' Sem preço, fora da conta: '+sav.noPrice.join(', ')+'.':'')
+      +(sav.singlePrice.length?' Preço num mercado só, fora da conta: '+sav.singlePrice.join(', ')+'.':'')
+      +(sav.oldPriceItems?' Atenção: '+sav.oldPriceItems+' item(ns) do melhor preço usa(m) preço antigo.':''));
+  }
+  doc.sections.push({heading:'Economia potencial desta lista (estimativa)',paragraphs:savParas});
+  var accParas=[];
+  if(acc.saving==null){
+    accParas.push('Sem base para estimar em '+monthLabel(m)+': '+(acc.totalRecords
+      ?'nenhum dos '+acc.totalRecords+' itens comprados com preço por referência tinha preço registrado em outro mercado para comparar.'
+      :'nenhuma compra com preço por referência e mercado informado neste mês.')
+      +' Quando houver preço do mesmo item em outro mercado, a estimativa aparece — sem inventar número.');
+  }else if(acc.saving>=0){
+    accParas.push('Economia acumulada estimada em '+monthLabel(m)+': '+fmtBRL(acc.saving)+' em relação à média dos outros mercados. É estimativa pelo que você registrou, não dinheiro de volta.');
+    accParas.push('Base: '+acc.comparable+' de '+acc.totalRecords+' itens comprados tinham preço em outro mercado para comparar.'
+      +(acc.oldPriceComparisons?' '+acc.oldPriceComparisons+' comparação(ões) usou(aram) preço antigo do outro mercado.':''));
+  }else{
+    accParas.push('Em '+monthLabel(m)+' você pagou, na estimativa, '+fmtBRL(Math.abs(acc.saving))+' a mais que a média dos outros mercados nos itens comparáveis.');
+    accParas.push('Base: '+acc.comparable+' de '+acc.totalRecords+' itens comprados tinham preço em outro mercado para comparar.'
+      +(acc.oldPriceComparisons?' '+acc.oldPriceComparisons+' comparação(ões) usou(aram) preço antigo do outro mercado.':''));
+  }
+  doc.sections.push({heading:'Economia acumulada do mês (estimativa)',paragraphs:accParas});
+  return {kind:'mercados',title:doc.title,period:reportTypeLabel(lt)+' • '+monthLabel(m),
+    fileName:reportFileName('mercados-'+lt+'-'+m,opts.now),doc:doc,
+    summary:{listType:lt,month:m,ranking:ranking,saving:sav.saving,comparable:sav.comparable,
+      totalItems:sav.totalItems,accumulated:acc}};
+}
+function buildAnnualReport(opts){
+  opts=opts||{};
+  var from=validReportMonth(opts.from,validReportMonth(opts.month).slice(0,4)+'-01');
+  var to=validReportMonth(opts.to,validReportMonth(opts.month));
+  var months=reportMonthsBetween(from,to);
+  var rows=months.map(function(m){
+    var s=monthSummary(m);
+    return {month:m,spent:s.spent,trips:s.trips,avgPerTrip:s.avgPerTrip,byType:s.byType};
+  });
+  var totalSpent=round2(rows.reduce(function(a,r){return a+r.spent;},0));
+  var totalTrips=rows.reduce(function(a,r){return a+r.trips;},0);
+  var byType={};
+  LIST_TYPE_IDS.forEach(function(id){
+    byType[id]=round2(rows.reduce(function(a,r){return a+(r.byType[id]||0);},0));
+  });
+  var typedTotal=round2(LIST_TYPE_IDS.reduce(function(a,id){return a+byType[id];},0));
+  var untyped=round2(totalSpent-typedTotal);
+  var cats={};
+  months.forEach(function(m){
+    spendingByCategory(m).forEach(function(c){cats[c.category]=round2((cats[c.category]||0)+c.total);});
+  });
+  var catRows=Object.keys(cats).map(function(k){return {category:k,total:cats[k]};})
+    .sort(function(a,b){return b.total-a.total;});
+  var itemsTotal=round2(catRows.reduce(function(a,c){return a+c.total;},0));
+  var top={};
+  db.purchases.forEach(function(pu){
+    if(months.indexOf(pu.month)<0)return;
+    (pu.items||[]).forEach(function(it){
+      var key=normText(it.name);
+      if(!key)return;
+      if(!top[key])top[key]={name:it.name,total:0,times:0};
+      top[key].total=round2(top[key].total+round2(num(it.qty)*num(it.price)));
+      top[key].times++;
+    });
+  });
+  var topRows=Object.keys(top).map(function(k){return top[k];})
+    .sort(function(a,b){return b.total-a.total;}).slice(0,15);
+  var periodLabel=monthLabel(months[0])+' a '+monthLabel(months[months.length-1]);
+  var doc=reportBaseDoc('Relatório anual de compras e gastos','Período: '+periodLabel+' ('+months.length+(months.length===1?' mês':' meses')+').',opts);
+  if(!totalTrips){
+    doc.sections.push({heading:'Sem compras no período',paragraphs:[
+      'Nenhuma compra fechada foi registrada de '+periodLabel+'. Por isso os totais são zero — o relatório não inventa valores. Escolha outro período ou feche uma compra para os números aparecerem.']});
+  }else{
+    doc.sections.push({heading:'Resumo do período',paragraphs:[
+      'Gasto efetivo no período (soma do que foi pago nas compras fechadas): '+fmtBRL(totalSpent)+' em '+totalTrips+(totalTrips===1?' compra':' compras')
+      +(totalTrips?' (média de '+fmtBRL(round2(totalSpent/totalTrips))+' por ida)':'')+'.',
+      'Conferência: somando mês a mês abaixo, o total é o mesmo '+fmtBRL(totalSpent)+' — nenhuma compra entra duas vezes nem fica de fora. Os itens somam '+fmtBRL(itemsTotal)+' antes de desconto ou ajuste da nota.']});
+  }
+  doc.sections.push({heading:'Mês a mês',table:{
+    cols:[{label:'Mês',width:0.4},{label:'Compras',width:0.18,align:'center'},{label:'Gasto efetivo',width:0.24,align:'right'},{label:'Média por ida',width:0.18,align:'right'}],
+    rows:rows.map(function(r){return [monthLabel(r.month),String(r.trips),fmtBRL(r.spent),r.trips?fmtBRL(r.avgPerTrip):'—'];}),
+    total:['Total do período',String(totalTrips),fmtBRL(totalSpent),totalTrips?fmtBRL(round2(totalSpent/totalTrips)):'—']}});
+  if(totalTrips){
+    var typeRows=LIST_TYPE_IDS.filter(function(id){return byType[id]!==0;})
+      .map(function(id){return [reportTypeLabel(id),fmtBRL(byType[id])];});
+    if(untyped!==0)typeRows.push(['Sem tipo informado',fmtBRL(untyped)]);
+    doc.sections.push({heading:'Gasto efetivo por tipo de compra',table:{
+      cols:[{label:'Tipo',width:0.7},{label:'Gasto efetivo',width:0.3,align:'right'}],
+      rows:typeRows,total:['Total do período',fmtBRL(totalSpent)]}});
+    doc.sections.push({heading:'Itens por categoria',paragraphs:[
+      'Soma dos itens, antes de desconto ou ajuste da nota. Sem categoria registrada, o item cai em “Outros”.'],table:{
+      cols:[{label:'Categoria',width:0.7},{label:'Soma dos itens',width:0.3,align:'right'}],
+      rows:catRows.map(function(c){return [c.category,fmtBRL(c.total)];}),
+      total:['Soma dos itens do período',fmtBRL(itemsTotal)]}});
+    if(topRows.length){
+      doc.sections.push({heading:'Produtos que mais pesaram no período',table:{
+        cols:[{label:'Produto',width:0.52},{label:'Vezes comprado',width:0.2,align:'center'},{label:'Soma dos itens',width:0.28,align:'right'}],
+        rows:topRows.map(function(t){return [t.name,String(t.times),fmtBRL(t.total)];})}});
+    }
+  }
+  return {kind:'anual',title:doc.title,period:periodLabel,from:months[0],to:months[months.length-1],
+    fileName:reportFileName('anual-'+months[0]+'-a-'+months[months.length-1],opts.now),doc:doc,
+    summary:{from:months[0],to:months[months.length-1],months:rows,totalSpent:totalSpent,
+      totalTrips:totalTrips,byType:byType,categories:catRows,itemsTotal:itemsTotal}};
+}
+var REPORT_KINDS={
+  mensal:{label:'Mensal de compras e gastos',build:buildMonthlyReport},
+  estoque:{label:'Estoque atual e vencimentos',build:buildStockReport},
+  precos:{label:'Histórico e evolução de preços',build:buildPriceReport},
+  consumo:{label:'Consumo e desperdício',build:buildConsumptionReport},
+  mercados:{label:'Comparação de mercados e economia',build:buildMarketReport},
+  anual:{label:'Anual por período',build:buildAnnualReport}
+};
+function buildReport(kind,opts){
+  var def=REPORT_KINDS[kind];
+  if(!def)return null;
+  return def.build(opts||{});
+}
+
+/* --- Tela de Relatórios (em Preços, sem poluir as outras telas) --- */
+var reportState={month:'',monthTouched:false,product:'',market:'',from:'',to:'',periodTouched:false};
+function reportMonthValue(){
+  return reportState.monthTouched&&reportState.month?reportState.month:month;
+}
+function reportPeriodValues(){
+  if(reportState.periodTouched&&reportState.from&&reportState.to){
+    return {from:reportState.from,to:reportState.to};
+  }
+  var y=reportMonthValue().slice(0,4);
+  return {from:y+'-01',to:reportMonthValue()};
+}
+function reportFieldChanged(field,value){
+  if(field==='month'){reportState.month=value;reportState.monthTouched=true;}
+  else if(field==='product')reportState.product=value;
+  else if(field==='market')reportState.market=value;
+  else if(field==='from'){reportState.from=value;reportState.periodTouched=true;if(!reportState.to)reportState.to=reportMonthValue();}
+  else if(field==='to'){reportState.to=value;reportState.periodTouched=true;if(!reportState.from)reportState.from=reportMonthValue().slice(0,4)+'-01';}
+}
+function currentReportOpts(){
+  var period=reportPeriodValues();
+  return {month:reportMonthValue(),product:reportState.product,market:reportState.market,
+    from:period.from,to:period.to,listType:cheapestListType};
+}
+function reportButtonsHtml(kind,label){
+  return '<div class="report-actions">'
+    +'<button class="btn secondary" type="button" aria-label="Gerar PDF: '+esc(label)+'" onclick="exportReport(\''+kind+'\',\'save\')">📄 Gerar PDF</button>'
+    +'<button class="textbtn" type="button" aria-label="Compartilhar PDF: '+esc(label)+'" onclick="exportReport(\''+kind+'\',\'share\')">📤 Compartilhar</button>'
+    +'</div>';
+}
+function reportsHtml(){
+  var m=reportMonthValue();
+  var period=reportPeriodValues();
+  var productNames={};
+  db.priceHistory.forEach(function(h){productNames[normText(h.productName)]=h.productName;});
+  var products=Object.keys(productNames).map(function(k){return productNames[k];})
+    .sort(function(a,b){return normText(a)<normText(b)?-1:1;});
+  var markets=knownMarkets();
+  function row(kind,title,desc,controls){
+    return '<div class="report-row"><div class="report-info"><b>'+esc(title)+'</b>'
+      +'<small>'+esc(desc)+'</small>'+(controls||'')+'</div>'
+      +reportButtonsHtml(kind,title)+'</div>';
+  }
+  var monthField='<div class="field report-field"><label for="reportMonthInput">Mês do relatório</label>'
+    +'<input id="reportMonthInput" type="month" value="'+esc(m)+'" onchange="reportFieldChanged(\'month\',this.value)"></div>';
+  var html='<section class="panel" id="reportsPanel"><h3>📄 Relatórios em PDF</h3>'
+    +'<p class="sub">Gerados no aparelho, sem internet, só com os dados que já estão no app — nada para cadastrar de novo. “Gerar PDF” salva em Documentos; “Compartilhar” abre a folha do celular. Gasto efetivo, economia estimada (com cobertura) e desperdício registrado vêm sempre separados e nomeados. Período sem dados gera relatório dizendo isso, sem número inventado.</p>'
+    +monthField
+    +row('mensal','Mensal de compras e gastos','Compras do mês escolhido, gasto efetivo por tipo e itens por categoria, com conferência dos totais.')
+    +row('estoque','Estoque atual e vencimentos','O que tem em casa agora, vencidos e próximos do vencimento primeiro, e o que está acabando.')
+    +row('precos','Histórico e evolução de preços','Todos os produtos, ou um produto/mercado específico, com preço antigo sinalizado.',
+      '<div class="formgrid report-controls">'
+      +'<div class="field"><label for="reportProductInput">Produto (opcional)</label><select id="reportProductInput" onchange="reportFieldChanged(\'product\',this.value)">'
+      +'<option value="">Todos os produtos</option>'
+      +products.map(function(name){return '<option value="'+esc(name)+'"'+(reportState.product===name?' selected':'')+'>'+esc(name)+'</option>';}).join('')
+      +'</select></div>'
+      +'<div class="field"><label for="reportMarketInput">Mercado (opcional)</label><select id="reportMarketInput" onchange="reportFieldChanged(\'market\',this.value)">'
+      +'<option value="">Todos os mercados</option>'
+      +markets.map(function(name){return '<option value="'+esc(name)+'"'+(reportState.market===name?' selected':'')+'>'+esc(name)+'</option>';}).join('')
+      +'</select></div></div>'
+      +'<p class="sub">Se escolher um produto, o relatório é dele; senão, se escolher um mercado, é dele; sem escolher nada, vem o resumo de todos os produtos.</p>')
+    +row('consumo','Consumo e desperdício','Baixas registradas no mês escolhido, motivos do desperdício e valor estimado só quando há preço.')
+    +row('mercados','Comparação de mercados e economia','Ranking da lista de '+reportTypeLabel(cheapestListType)+' com cobertura, economia potencial e acumulada do mês — tudo estimativa com base indicada.')
+    +row('anual','Anual por período','Mês a mês no período escolhido, com totais que fecham com as compras registradas.',
+      '<div class="formgrid report-controls">'
+      +'<div class="field"><label for="reportFromInput">De</label><input id="reportFromInput" type="month" value="'+esc(period.from)+'" onchange="reportFieldChanged(\'from\',this.value)"></div>'
+      +'<div class="field"><label for="reportToInput">Até</label><input id="reportToInput" type="month" value="'+esc(period.to)+'" onchange="reportFieldChanged(\'to\',this.value)"></div></div>')
+    +'</section>';
+  return html;
+}
+/* Gerar + salvar/compartilhar pelo caminho padrão (Documentos + Share),
+   confirmando antes de dizer que deu certo — igual ao backup/Excel. */
+async function exportReport(kind,mode,opts){
+  var report,bytes,blob,name;
+  try{
+    report=buildReport(kind,opts||currentReportOpts());
+    if(!report)return {ok:false,error:'unknown-report'};
+    bytes=buildPdfBytes(report.doc);
+    blob=new Blob([bytes],{type:'application/pdf'});
+    name=report.fileName;
+  }catch(e){
+    showToast('Não consegui gerar o relatório. Tente de novo.');
+    return {ok:false,error:'build-failed'};
+  }
+  lastResultFile={blob:blob,name:name,json:'',type:'application/pdf',
+    shareTitle:report.title+' — Minha Despensa',
+    shareText:report.title+' ('+report.period+') — gerado no Minha Despensa.'};
+  if(mode==='share'){
+    showToast('Abrindo o compartilhamento do celular…');
+    var shared=await shareFileGeneric(blob,name,lastResultFile.shareTitle,lastResultFile.shareText);
+    if(shared.ok&&shared.shared){
+      showToast('Compartilhamento concluído. Confira se o PDF foi salvo ou enviado.');
+      return {ok:true,shared:true,mode:'share',name:name,report:report};
+    }
+    if(shared.cancelled){
+      showToast('Compartilhamento cancelado. Nenhum PDF foi enviado.');
+      return {ok:false,cancelled:true,mode:'share',name:name,report:report};
+    }
+    showToast('Não foi possível compartilhar. Toque em “Gerar PDF” para salvar em Documentos.');
+    return {ok:false,error:shared.error||'share-failed',mode:'share',name:name,report:report};
+  }
+  if(isCapacitorApp()){
+    var saved=await saveFileToDocuments(name,bytesToBase64(bytes),'application/pdf');
+    if(!saved.ok){
+      showBackupResult('Não consegui salvar em Documentos',
+        '<p>Não consegui salvar o relatório em Documentos.</p>'
+        +(saved.error?'<p class="sub" style="margin-top:8px">Falhou ao gravar: '+esc(saved.error)+'</p>':'')
+        +(saved.permission?'<p class="sub" style="margin-top:8px">Parece falta de permissão de arquivos. Libere em: <b>'+esc(BACKUP_PERMISSION_PATH)+'</b> e tente de novo.</p>'
+          :'<p class="sub" style="margin-top:8px">O PDF não foi salvo — nada foi marcado como feito.</p>')
+        +'<p class="sub" style="margin-top:8px">Você ainda pode guardar o relatório por Compartilhar abaixo.</p>',
+        '',{hideCopy:true,hideDownload:true,primary:'share'});
+      return {ok:false,error:saved.error||'save-failed',step:'gravar',permission:!!saved.permission,name:name,report:report};
+    }
+    var confirmed=false,statErr=null;
+    try{
+      var st=null;
+      if(window.__capStatDocuments)st=await window.__capStatDocuments({name:name});
+      else{var FSr=capFilesystem();if(FSr&&FSr.stat){var sr=await FSr.stat({path:name,directory:'DOCUMENTS'});st={ok:true,size:sr&&sr.size!=null?sr.size:null};}else{st={ok:false,error:'no-filesystem'};}}
+      confirmed=!!(st&&st.ok&&((st.size==null)||st.size>0));
+      if(!confirmed)statErr=(st&&st.error)||'not-found';
+    }catch(e){statErr=String(e&&e.message||e);}
+    if(!confirmed){
+      showBackupResult('Relatório salvo, mas não consegui conferir',
+        '<p>O relatório foi salvo em Documentos, mas não consegui conferir o arquivo de volta.</p>'
+        +'<p class="sub" style="margin-top:8px">Confira no app Arquivos se o arquivo está lá: <b>'+esc(name)+'</b>.</p>'
+        +(statErr?'<p class="sub" style="margin-top:8px">Falhou ao conferir: '+esc(statErr)+'.</p>':'')
+        +'<p class="sub" style="margin-top:8px">Você ainda pode guardar o relatório por Compartilhar abaixo.</p>',
+        '',{hideCopy:true,hideDownload:true,primary:'share'});
+      return {ok:false,error:statErr||'verify-failed',step:'conferir-existe',saved:true,verified:false,mode:'documents',name:name,report:report};
+    }
+    showBackupResult('Relatório pronto',
+      '<p>'+esc(report.title)+' — '+esc(report.period)+'.</p>'
+      +'<p class="sub" style="margin-top:8px">Salvo em Documentos: <b>'+esc(name)+'</b>. Abra o app Arquivos para ver, ou compartilhe abaixo.</p>',
+      '',{hideCopy:true,hideDownload:true,primary:'share'});
+    showToast('Relatório salvo em Documentos: '+name+'.');
+    return {ok:true,mode:'documents',name:name,report:report};
+  }
+  var ok=downloadBlob(blob,name);
+  if(ok){
+    showBackupResult('Relatório pronto',
+      '<p>'+esc(report.title)+' — '+esc(report.period)+'.</p>'
+      +'<p class="sub" style="margin-top:8px">Arquivo: <b>'+esc(name)+'</b>. Confira a pasta Downloads do celular, ou compartilhe abaixo.</p>',
+      '',{hideCopy:true,primary:'download'});
+    showToast('Relatório baixado: '+name+'. Confira a pasta Downloads do celular.');
+    return {ok:true,mode:'download',name:name,report:report};
+  }
+  showToast('Não consegui baixar o relatório. Toque em “Compartilhar”.');
+  return {ok:false,error:'download-failed',name:name,report:report};
 }
 
 /* ===== v1.4.0 — IMPORTAR A COMPRA PELO QR CODE DA NOTA (NFC-e) =====
@@ -9807,6 +10639,16 @@ window.__md={
   productTypeFor:productTypeFor,consumptionSummary:consumptionSummary,
   consumptionSummaryHtml:consumptionSummaryHtml,
   recipeCost:recipeCost,recipeCostText:recipeCostText,menuCost:menuCost,
+  /* Evolução etapa 4 — relatórios em PDF e interface */
+  REPORT_KINDS:REPORT_KINDS,buildReport:buildReport,
+  buildMonthlyReport:buildMonthlyReport,buildStockReport:buildStockReport,
+  buildPriceReport:buildPriceReport,buildConsumptionReport:buildConsumptionReport,
+  buildMarketReport:buildMarketReport,buildAnnualReport:buildAnnualReport,
+  buildPdfBytes:buildPdfBytes,pdfSanitize:pdfSanitize,pdfWrap:pdfWrap,
+  reportsHtml:reportsHtml,exportReport:exportReport,
+  reportFieldChanged:reportFieldChanged,currentReportOpts:currentReportOpts,
+  reportMonthsBetween:reportMonthsBetween,validReportMonth:validReportMonth,
+  get reportState(){return reportState;},
   initApp:initApp
 };
 
