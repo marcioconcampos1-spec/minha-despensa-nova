@@ -25,12 +25,12 @@ const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle')
 const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
 
 console.log('== v1.3.1: versão consistente ==');
-check('rodapé marca Versão 1.4.1 (v23)', html.includes('Versão 1.4.1 (v23)'));
-check('APP_VERSION 1.4.1', /var APP_VERSION='1\.4\.1'/.test(html));
-check('package.json versão 1.4.1', pkg.version === '1.4.1');
-check('build.gradle versionCode 23', /versionCode 23\b/.test(gradle));
-check('build.gradle versionName 1.4.1', /versionName "1\.4\.1"/.test(gradle));
-check('artefato do workflow minha-despensa-nova-v1.4.1', workflow.includes('name: minha-despensa-nova-v1.4.1'));
+check('rodapé marca Versão 1.5.0 (v24)', html.includes('Versão 1.5.0 (v24)'));
+check('APP_VERSION 1.5.0', /var APP_VERSION='1\.5\.0'/.test(html));
+check('package.json versão 1.5.0', pkg.version === '1.5.0');
+check('build.gradle versionCode 24', /versionCode 24\b/.test(gradle));
+check('build.gradle versionName 1.5.0', /versionName "1\.5\.0"/.test(gradle));
+check('artefato do workflow minha-despensa-nova-v1.5.0', workflow.includes('name: minha-despensa-nova-v1.5.0'));
 check('npm test inclui test-v131.js', (pkg.scripts.test || '').includes('node test/test-v131.js'));
 
 console.log('== v1.3.1: só o logo mudou (escopo) ==');
