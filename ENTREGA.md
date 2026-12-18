@@ -1,3 +1,57 @@
+# Minha Despensa (novo) — Entrega v2.3.5 (Fase 4 de 9 da reorganização: Estoque — resumo primeiro)
+
+Data: 18/12/2026. Quarta fase da reorganização de layout aprovada (9 fases em sequência, resultado final ao fim): **o Estoque virou resumo primeiro, detalhe ao expandir no próprio cartão** — antes cada cartão mostrava tudo ao mesmo tempo (quantidade, lotes, validade, local, previsão, mínimo, 4 ações, ajustes) e o painel da nota ocupava sempre a primeira tela; agora a lista é de cartões curtos e o detalhe completo abre no cartão que a pessoa quer mexer. Só apresentação/ordem: nenhuma função removida, nenhum cálculo alterado, nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") exatamente como estavam. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.4 sem perder dados. Testes automatizados (mock/fixture, **não** no aparelho real): **2.343 checks, 100% verde** (`npm test` exit 0, 34 suítes, incluindo a nova `test/test-v235.js` com 56 checks).
+
+## APK intermediário instalável (Fase 4)
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v37.apk`
+- **Tamanho:** 12.619.007 bytes (~12,0 MB) · **MD5:** `88ac4915f52dcde4df43214d561c7ec8` (conferido igual no Drive)
+- **Versão:** 2.3.5 · **versionCode:** 37 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v36; assinatura v2 conferida com androguard — não há `apksigner`/`aapt` neste ambiente), instala por cima da v2.3.4 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/174kwtw97d4DZ9OTPh-DudlCNGzZeeUFi/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50379255750 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v2.3.5`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`, commit `cfeb0a1`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 37, versionName 2.3.5, label "Minha Despensa"), mesma chave da v36, 6 plugins em `capacitor.plugins.json`, permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `d7d00ac87b477de7823bb9c62b753fa4`, com o resumo do Estoque dentro), Client ID do projeto Google próprio presente 1× e igual ao da v36 (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (fora o `index.html` e o manifesto de versão, todos os arquivos do APK são idênticos aos da v36), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## Como ficou o Estoque (de cima para baixo)
+
+1. **Título** "Estoque — O que tem em casa, por local."
+2. **Busca** logo após o título ("🔎 Buscar no estoque — nome ou código", por nome ou código de barras, como já era).
+3. **Filtros por local** logo abaixo da busca (Todos/Geladeira/Congelador/Despensa, fileira rolável protegida do deslize — deslizar neles nunca troca de aba) com o **acesso direto permanente "➕ Guardar à mão" ao lado dos filtros**, visível sem rolar: tocar abre o formulário "Guardar um produto à mão" (que continua depois da lista, com o código de barras onde já estava) e rola até ele.
+4. **Painel "🧾 Chegou do mercado?" em três estados:**
+   - **Compacto** (já há estoque e nenhuma compra aguardando): uma linha com o título, "Pela nota, sem digitar item por item." e o botão **"🧾 Ler QR code da nota"** — função visível, ninguém acha que o QR sumiu, sem ocupar a primeira tela.
+   - **Expandido e destacado** (compra aguardando conferência): painel maior com o texto completo e quantos itens aguardam ("Você tem N itens marcados aguardando conferência na lista"). O sinal é o que o app já sabe: **item marcado como pego na lista ainda não foi fechado/guardado** (fechar a compra ou ler a nota baixa os marcados); conferência da nota aberta também conta.
+   - **Expandido, com guardar à mão junto** (estoque vazio): texto completo, botão do QR e "➕ Guardar um produto à mão" ao lado (e, se já houver item marcado aguardando, o painel diz isso também). Sem estoque não há o que buscar/filtrar, então busca e filtros só aparecem quando há produto — decisão desta fase.
+5. **Cartões resumidos**, um por produto: desenho do próprio item, nome, **quantidade total** (soma dos lotes), **local principal** (o do lote que vence antes — o próximo a usar — com "+1 local" quando há outros), **validade mais próxima** com destaque quando vence logo/venceu ("Vence em 2 dia(s) (20/12)"), selo **"Abaixo do mínimo"** quando é o caso, botão **"Usei 1"** acessível no resumo (kg/litro continua abrindo o campo de quantidade, nunca baixa 1 kg num toque) e **"Detalhes ▾"** evidente (alvos de 44px; tocar no nome/detalhe também expande).
+6. **Detalhe ao expandir no próprio cartão** (sem tela nova, como decidido): total/marca/conteúdo, **quantidade mínima** editável, **lotes e validades** editáveis como hoje, **previsão de consumo**, as **4 baixas** (Usei 1, Outra quantidade, Acabou, Joguei fora), **desfazer última baixa**, **conteúdo da embalagem** e **ajustar previsão** — nada some, mesma lógica/validação. **Vários cartões podem ficar expandidos** (abrir um não fecha os outros — decisão desta fase, previsível); "Fechar ▴" volta ao resumo. Busca e filtros continuam encontrando o produto resumido e o filtro sobrevive ao re-render (expandir/baixar não perde a busca).
+7. **Explicações recolhidas** depois da lista ("ℹ️ Quantidade mínima, "Acabou" e "Joguei fora"" — os textos da Fase 1 continuam na tela, sem ocupar o topo).
+8. **"➕ Guardar um produto à mão"** (formulário recolhido depois da lista, como já era, com código de barras) e **histórico de movimentações** recolhido no final, como já era.
+
+## Verificação visual
+
+- Capturas em `capturas-v235/` (`estoque-padrao.png`, `estoque-feira.png`, `estoque-padrao-pagina-inteira.png`, `estoque-expandido.png`): Chromium headless 412×915, com **44 produtos semeados** pelo próprio app, nos temas Padrão e Feira. Conferido nas imagens: busca e filtros no topo com o "➕ Guardar à mão" ao lado, painel da nota compacto com o botão do QR visível, cartões resumidos com desenho/nome/total/local/validade/Usei 1/Detalhes, e um cartão expandido (Leite, 2 lotes com validades editáveis).
+- **Produtos visíveis sem rolar (412×915):** **4 produtos inteiros** (Leite, Ovos, Manteiga, Queijo minas; o 1º a 441px do topo, cartão resumido de ~112px), com o 5º começando — antes cada cartão mostrava tudo e a lista crescia sem limite, com o painel da nota sempre expandido na primeira tela.
+- **Limite honesto:** é renderização em navegador de computador, **não** o aparelho real — tamanho de tela, WebView e toque com o dedo só se confirmam instalando e testando (checklist abaixo).
+
+## Checks novos (56, em `test/test-v235.js`)
+
+Três estados do painel da nota (compacto com estoque sem compra aguardando e botão do QR visível sem o texto longo; expandido/destacado com item marcado aguardando, dizendo quantos, voltando ao compacto ao desmarcar; expandido com guardar à mão junto e estoque vazio, abrindo o formulário); ordem da tela (título → busca → filtros → painel da nota → cartões → explicações → guardar → histórico recolhido) e acesso direto ao guardar à mão junto aos filtros abrindo o formulário depois da lista com código de barras; busca/filtros encontrando produto resumido (nome, local, Todos, sem resultado, filtro sobrevivendo ao expandir); resumo com desenho/nome/total somando lotes/local principal do lote que vence antes com "+1 local"/validade mais próxima com destaque/selo "Abaixo do mínimo"/Usei 1 e Detalhes de 44px/detalhe recolhido/sem validade por extenso; expandir no próprio cartão mostrando lotes e validades editáveis, quantidade mínima, previsão e ajustar previsão, as 4 baixas, desfazer e conteúdo da embalagem, vários abertos sem fechar os outros, fechar voltando ao resumo e toque no nome expandindo; baixas idênticas (Usei 1 do resumo baixando do lote que vence antes — FIFO —, resumo atualizando, kg abrindo o campo com sugestão de 0,1 kg); "Acabou" (consumo) × "Joguei fora" (perda com conferência de quantidade/motivo) contados separados e no histórico, desfazer devolvendo a quantidade com trilha (ajuste que reverte o uso); gesto nos filtros sem trocar de aba e deslize no corpo trocando; dado antigo (lotes/mínimo de antes da fase) abrindo igual no resumo e no detalhe, cálculo inalterado; versão 2.3.5/v37 consistente. As asserções antigas de versão foram atualizadas para 2.3.5/v37 e a de ordem do Estoque (v1.6.0) para a ordem nova desta fase, sem afrouxar comportamento.
+
+## Limites honestos (v2.3.5)
+
+- **Nada foi testado no aparelho real nesta entrega** — os 2.343 checks são automatizados (jsdom, gesto simulado) e as capturas são de navegador. A validação que falta é instalar por cima da v2.3.4 no celular e conferir o Estoque com o dedo (principalmente se Usei 1/Detalhes ficam confortáveis lado a lado, se o "➕ Guardar à mão" ao lado dos filtros está fácil de achar e se o painel da nota expande quando há compra marcada aguardando).
+- É um APK **intermediário** da Fase 4 de 9; as fases seguintes serão delegadas depois e nada delas foi antecipado aqui.
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da v2.3.4** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.3.5 (v37)".
+2. **Estoque:** busca e filtros no topo; cada produto num cartão curto (desenho, nome, total, local, validade, Usei 1, Detalhes); vários produtos à vista sem rolar.
+3. **Detalhes:** tocar em "Detalhes" de um produto e conferir lotes, validades, previsão, quantidade mínima, as 4 baixas, desfazer e conteúdo da embalagem; "Fechar" volta ao resumo.
+4. **Usei 1:** baixar pelo resumo e conferir o total; em item de kg, conferir que abre o campo de quantidade.
+5. **Nota e guardar:** painel "🧾 Chegou do mercado?" compacto com o botão do QR; marcar itens na lista e voltar ao Estoque para ver o painel expandido; "➕ Guardar à mão" ao lado dos filtros abre o formulário depois da lista.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.3.4 (Fase 3 de 9 da reorganização: linhas da Lista)
 
 Data: 18/12/2026. Terceira fase da reorganização de layout aprovada (9 fases em sequência, resultado final ao fim): **a linha do item virou leitura primeiro, edição ao tocar** — antes a linha era lista e formulário ao mesmo tempo (quantidade, unidade, preço, classificação, "Não tinha" e Remover sempre abertos, linha alta e campos pequenos); agora a linha normal é curta e o formulário só abre no item que a pessoa quer mexer. Só apresentação da linha: nenhuma função removida, nenhum cálculo alterado, nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") exatamente como estavam. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.3 sem perder dados. Testes automatizados (mock/fixture, **não** no aparelho real): **2.287 checks, 100% verde** (`npm test` exit 0, 33 suítes, incluindo a nova `test/test-v234.js` com 52 checks).
