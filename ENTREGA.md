@@ -1,3 +1,60 @@
+# Minha Despensa (novo) — Entrega v2.3.2 (Fase 1 de 9 da reorganização: nomes e textos)
+
+Data: 18/12/2026. Primeira fase da reorganização de layout aprovada (9 fases em sequência, resultado final ao fim): **só texto de tela** — nenhum cálculo, fluxo, dado ou navegação mudou, nenhuma função foi removida. Os nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") ficaram exatamente assim, agora com a diferença explicada na tela. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.1 sem perder dados; dado antigo e backup antigo abrem iguais (identificadores internos intactos — ver abaixo). Testes automatizados (mock/fixture, **não** no aparelho real): **2.190 checks, 100% verde** (`npm test` exit 0, 31 suítes, incluindo a nova `test/test-v232.js` com 41 checks).
+
+## APK intermediário instalável (Fase 1)
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v34.apk`
+- **Tamanho:** 12.613.763 bytes (~12,0 MB) · **MD5:** `3e6941d356a7f2578fa5f8752a8d140d` (conferido igual no Drive)
+- **Versão:** 2.3.2 · **versionCode:** 34 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v33; assinatura v2 conferida com androguard — não há `apksigner`/`aapt` neste ambiente), instala por cima da v2.3.1 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/166K-Ymlf4Yzb7i7t75f3wfvypbnTxLx3/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50371809389 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v2.3.2`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`, commit `6d557e5`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 34, versionName 2.3.2, label "Minha Despensa"), mesma chave da v33, 6 plugins em `capacitor.plugins.json`, permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `2d5e5a2e1798fa3db484fb6a8c00ca20`, com os textos novos dentro), Client ID do projeto Google próprio presente 1× e igual ao da v33 (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (arquivos de ícone/`res` iguais aos da v33), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## O que mudou (só texto)
+
+### 1. Nomes repetidos padronizados (mesma função, mesmo nome)
+- Lista: "Repetir mês passado" → **"Repetir compra do mês passado"** (igual ao Início).
+- Receitas: "Falta → lista" (cartão), "O que falta → lista" (detalhe) e "Gerar lista do que falta" (cardápio) → **"Jogar o que falta na lista"** nos três lugares.
+- Cartão de receita: "Fazer" → **"Fazer receita"**.
+- Montar lista do próximo mês: o botão sem seleção dizia só "Adicionar escolhidos à lista" → **"Adicionar escolhidos à lista do próximo mês"** (igual ao texto com contagem).
+
+### 2. Abreviações por extenso
+- "Voltar p/ lista" → **"Voltar para a lista"**; "Ver ›" (histórico de preços) → **"Ver detalhes"**.
+- Receita: "Tempo de preparo (min)" → **"(minutos)"**, selo "40 min" → **"40 minutos"**, "kcal por porção" → **"calorias por porção"** (cartão, detalhe, conferência de importação e formulário).
+- Seletor de unidade: **"un" aparece como "unidade"** — só a exibição; o valor gravado continua sendo o identificador `un` (ver "Identificadores" abaixo). kg/g/L/ml ficaram como estão: são os símbolos do rótulo da embalagem.
+
+### 3. Explicações curtas no lugar certo
+- **"Lista do mês" × "O resto deste mês"** (nomes intactos): subtítulo em cada seção — "A compra principal do mês — é para cá que os itens novos entram." / "Reposições e o que faltar depois, ainda neste mês."
+- **"Total previsto" × "Estimativa da lista"**: no painel de orçamento da Lista — o total previsto soma só os preços digitados; a estimativa usa o preço digitado e, onde não tem, o último preço registrado (item sem nenhum preço fica fora). No mesmo painel, a classificação de cada item: essencial = não pode faltar; necessário = importante; opcional = dá para cortar se passar do orçamento.
+- **Economia potencial × acumulada** (Preços e relatório em PDF): potencial virou **"Economia potencial desta lista — antes de comprar"** ("quanto você ainda pode economizar…") e acumulada **"Economia acumulada — [mês] (já comprado)"** (compara o que já foi pago nas compras fechadas com a média dos outros mercados; se pagou a mais, o app diz).
+- **Quantidade mínima** (era só "Mínimo" no cartão): rótulo por extenso no cartão, explicação uma vez no topo da lista do Estoque (é o ponto de reposição: abaixo dela o produto aparece em "Está acabando" no Início), "Quantidade mínima padrão no estoque" explicado em Ajustes e aviso "Quantidade mínima de X atualizada." O selo "Abaixo do mínimo" continua.
+- **"Média por ida ao mercado" → "Média por compra"** (Início, Preços e relatórios), com a conta dita: "gasto do mês dividido por N compras fechadas". Mesmo cálculo.
+- Outros rótulos da análise: **"Acabou" (consumo) × "Joguei fora" (perda)** explicado no topo do Estoque; **"Nome do proprietário" → "Seu nome"** (topo do app e saudação do Início); **"Preço médio por referência" → "Preço médio por kg/L/un"** conforme o produto, e "Sem preço por quilo, litro ou unidade"; exemplo dos dias de aviso explicado em Ajustes ("3, 1, 0 avisa 3 dias antes, 1 dia antes e no dia do vencimento").
+
+### Identificadores internos conferidos (nada quebrou)
+Texto trocado é só apresentação. Continuam iguais: chave de dados `minhaDespensa_v1`; unidade gravada `un` (o seletor mostra "unidade", o `value` e o dado seguem `un`, e `normalizeUnit('unidade')` já devolvia `un`); `part` `mes`/`resto`; `state` `nao-tinha`; ids de prioridade/dificuldade/refeição; campo `ceiling` (preço teto), `defaultMinStock`, `ownerName`. Check automatizado novo abre um dado antigo (item `un` no resto marcado "não tinha", mínimo padrão, orçamento, nome) e confere tudo preservado e a tela mostrando os nomes dele. Cálculos conferidos com os mesmos números de antes (total previsto × estimativa, economia potencial, média por compra) na suíte nova, além das 2.149 verificações existentes.
+
+### Checks novos (41, em `test/test-v232.js`)
+Nomes dele intactos com as explicações e no texto compartilhado; nomes padronizados iguais entre abas (repetir, jogar o que falta, próximo mês); abreviações por extenso com `value="un"` preservado e item gravado com `unit: 'un'`; diferença total previsto × estimativa com as contas nos mesmos valores; economia potencial/acumulada rotuladas e explicadas na tela e no relatório, conta igual; quantidade mínima explicada e valor inalterado; média por compra com a conta dita e valor igual; dado antigo abrindo igual; versão 2.3.2/v34 consistente. As asserções antigas de versão e as que citavam os textos trocados foram atualizadas para os textos novos, sem afrouxar comportamento.
+
+## Limites honestos (v2.3.2)
+
+- **Nada foi testado no aparelho real nesta entrega** — os 2.190 checks são automatizados (jsdom/fixture). A validação que falta é instalar por cima da v2.3.1 no celular e conferir os textos novos nas telas (principalmente se "Jogar o que falta na lista" e "Quantidade mínima" cabem bem nos cartões).
+- É um APK **intermediário** da Fase 1 de 9; as fases seguintes serão delegadas depois e nada delas foi antecipado aqui.
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da v2.3.1** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.3.2 (v34)".
+2. **Lista:** subtítulos embaixo de "Lista do mês" e "O resto deste mês"; botão "Repetir compra do mês passado"; painel de orçamento explicando Total previsto × Estimativa.
+3. **Início/Preços:** cartão "Média por compra"; em Preços, "Economia potencial — antes de comprar" e "Economia acumulada (já comprado)".
+4. **Estoque/Ajustes:** explicação da quantidade mínima e de Acabou × Joguei fora; em Ajustes, "Seu nome" e "Quantidade mínima padrão no estoque".
+5. **Receitas:** botão "Jogar o que falta na lista" no cartão e no detalhe; tempo em minutos e calorias por extenso.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.3.1 (filtro de dificuldade + caixinha de receitas com rolagem interna)
 
 Data: 17/12/2026. Os dois pedidos do Marcio na tela Receitas: (1) "tem as categorias fáceis né... médio ou difícil... a gente não tem nenhum marcador pra gente selecionar isso" e (2) as receitas "dentro de uma caixinha... uma [janelinha] que a gente rola ali e vê tipo quatro, cinco receitas... do que ficar aquela tela gigante". Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.0 sem perder dados; nenhum dado, cálculo ou função removido — só filtro novo e apresentação da lista. Testes automatizados (mock/fixture, **não** no aparelho real): **2.149 checks, 100% verde** (`npm test` exit 0, 30 suítes, incluindo a nova `test/test-v231.js` com 45 checks).
