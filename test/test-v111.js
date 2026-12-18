@@ -311,8 +311,8 @@ function freshDom(storageSeed) {
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 2.3.6 (v38)', HTML.includes('Versão 2.3.6 (v38)'));
-    check('APP_VERSION 2.3.6', /var APP_VERSION='2\.3\.6'/.test(HTML));
+    check('rodapé marca Versão 2.3.7 (v39)', HTML.includes('Versão 2.3.7 (v39)'));
+    check('APP_VERSION 2.3.7', /var APP_VERSION='2\.3\.7'/.test(HTML));
   }
 
   console.log('');

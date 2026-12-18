@@ -398,8 +398,9 @@ async function main() {
     check('texto do custo sinaliza parcial e sem preço',
       md.recipeCostText(r).includes('custo parcial') && md.recipeCostText(r).includes('Cheiro-verde'));
     const card = md.recipeCardHtml(r, md.recipeAvailability(r));
-    check('cartão mostra custo estimado com cobertura', card.includes('Custo estimado: R$ 9,00')
-      && card.includes('2 de 3 ingredientes com preço'));
+    check('cartão mostra custo estimado curto com parcial sinalizado (Fase 6; cobertura completa no detalhe)',
+      card.includes('Custo estimado: R$ 9,00') && card.includes('R$ 4,50 por porção')
+      && card.includes('· parcial') && !card.includes('2 de 3 ingredientes com preço'));
     md.recipeDetailId = r.id; md.recipeDetailServings = 2;
     const detail = md.renderReceitas();
     check('detalhe mostra custo por porção e por ingrediente',
@@ -491,7 +492,7 @@ async function main() {
   console.log('== Versão e cadeia de testes ==');
   {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    check('versão final da evolução (2.3.6)', pkg.version === '2.3.6');
+    check('versão final da evolução (2.3.7)', pkg.version === '2.3.7');
     check('npm test inclui esta suíte', pkg.scripts.test.includes('test-evolucao-etapa3.js'));
   }
 

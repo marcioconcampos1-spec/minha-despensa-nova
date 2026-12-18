@@ -429,20 +429,41 @@ details.more-details[open]>summary::after{content:"▴"}
    logo abaixo. Só max-height: com poucas receitas a caixinha encolhe
    e não deixa espaço vazio. Só variáveis dos 4 temas. */
 .diff-filter{margin-top:-2px}
-.recipe-scrollbox{max-height:min(760px,80vh);max-height:min(760px,80dvh);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;border:1px solid var(--line);border-radius:16px;background:var(--input-bg);padding:8px 8px 0;scrollbar-width:thin;scrollbar-color:var(--accent-border) transparent}
+/* v2.3.7 (Fase 6): caixinha um pouco mais alta (80dvh -> 84dvh),
+   junto do cartão menor, para caberem 5 receitas inteiras; o
+   cardápio continua mais alto porque "O que cozinhar com isto?"
+   recolhido economiza bem mais que esses 4dvh. */
+.recipe-scrollbox{max-height:min(800px,84vh);max-height:min(800px,84dvh);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;border:1px solid var(--line);border-radius:16px;background:var(--input-bg);padding:8px 8px 0;scrollbar-width:thin;scrollbar-color:var(--accent-border) transparent}
 .recipe-scrollbox::-webkit-scrollbar{width:6px}
 .recipe-scrollbox::-webkit-scrollbar-thumb{background:var(--accent-border);border-radius:999px}
-/* Cartão um pouco mais compacto dentro da caixinha (sem tirar
-   informação nenhuma): é o que faz caberem umas 4 receitas à vista
-   em vez de 2, já que o cartão completo é alto no celular. */
-.recipe-scrollbox .list-row{padding:9px 10px;gap:7px;margin-bottom:6px;align-items:flex-start}
-.recipe-scrollbox .lic{width:24px;font-size:19px;padding-top:2px}
-.recipe-scrollbox .lname{flex:1 1 calc(100% - 175px);line-height:1.32;font-size:15px}
-.recipe-scrollbox .list-row>.badge{flex:none;margin-top:2px}
-.recipe-scrollbox .lname small{line-height:1.35;margin-top:1px;font-size:11.5px}
+/* v2.3.7 (Fase 6 — Receitas): cartão moderadamente menor para
+   caberem mais receitas inteiras na caixinha (antes ~3, com a
+   descrição longa e todos os selos empilhados numa coluna estreita).
+   O cartão guarda o essencial em linhas curtas de largura cheia:
+   desenho + nome + estado, refeição/dificuldade + tem x de y,
+   o que falta, custo estimado e os botões de ação (alvos de 44px).
+   Descrição longa e selos secundários (dieta, favorita, leve sem
+   fritura, congelar, calorias, tempo) ficam só no detalhe da
+   receita — nada some do app. Só variáveis dos 4 temas. */
+.recipe-scrollbox .recipe-card{display:block;padding:6px 10px;margin-bottom:5px}
+.recipe-card-head{display:flex;align-items:center;gap:7px}
+.recipe-card-head .lic{width:24px;font-size:19px;flex:none;text-align:center}
+.recipe-card-name{flex:1 1 auto;min-width:0;font-weight:700;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.recipe-card-head>.badge{flex:none}
+.recipe-card-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:2px;font-size:11.5px;color:var(--muted);line-height:1.35}
+.recipe-card-line{font-size:11.5px;color:var(--muted);line-height:1.35;margin-top:2px;overflow-wrap:anywhere}
+.recipe-card-actions{display:flex;gap:6px;margin-top:5px}
+.recipe-card-actions .rowbtn{flex:1 1 0;min-width:0;min-height:44px;padding:7px 8px;font-size:12.5px}
+.recipe-card-actions .rowbtn.primary{flex:1.55 1 0}
 .recipe-scrollbox .badge{padding:1px 7px;font-size:10.5px}
-.recipe-scrollbox .rowbtn{min-height:40px;padding:7px 10px}
 .recipe-scrollbox .list-row:last-child{margin-bottom:8px}
+/* v2.3.7 (Fase 6): "O que cozinhar com isto?" recolhido (abre ao
+   tocar) para o cardápio da semana ficar logo depois das sugestões;
+   atalho do cardápio na Lista e destaque ao chegar nele. */
+#cookWithPanel{margin-bottom:14px}
+#cookWithPanel>summary{min-height:44px;padding:12px 18px}
+.menu-shortcut{width:100%;min-height:44px;margin-bottom:10px;font-size:14px}
+.panel.menu-highlight{outline:3px solid var(--accent);outline-offset:2px}
 .recipe-scroll-hint{font-size:12.5px}
 .recipe-tips{margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
 .recipe-tips h4{margin:0 0 6px}
@@ -463,7 +484,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.3.6 (v38)</p>
+<p class="footer">Minha Despensa • Versão 2.3.7 (v39)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -509,7 +530,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.3.6';
+var APP_VERSION='2.3.7';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -4826,6 +4847,7 @@ var recipeDetailId='';
 var recipeDetailServings=0;
 var recipeEditId='';
 var cookWith='';
+var cookWithOpen=false; /* v2.3.7 (Fase 6): "O que cozinhar com isto?" começa recolhido */
 
 function normalizeRecipeIngredient(ing){
   if(!ing||typeof ing!=='object')return null;
@@ -5234,7 +5256,25 @@ function cookRecipeUi(enc){
   render();
   showToast('🍲 '+r.name+' feita! Baixei os ingredientes do estoque.');
 }
-function setCookWith(v){cookWith=v;render();}
+function setCookWith(v){cookWith=v;cookWithOpen=true;render();}
+/* v2.3.7 (Fase 6): atalho da Lista para o cardápio da semana —
+   abre direto no cardápio em Receitas (troca de aba, rola até ele
+   e destaca), sem duplicar cadastro/formulário na Lista. */
+function goToWeeklyMenu(){
+  recipeDetailId='';
+  page='receitas';render();
+  var el=$('cardapioSemana');
+  if(el){
+    if(el.scrollIntoView){try{el.scrollIntoView({block:'start',behavior:'smooth'});}catch(e){try{el.scrollIntoView();}catch(e2){}}}
+    if(el.classList){
+      el.classList.add('menu-highlight');
+      setTimeout(function(){el.classList.remove('menu-highlight');},1800);
+    }
+  }else{
+    try{window.scrollTo(0,0);}catch(e3){}
+  }
+  return true;
+}
 function setMenuDayUi(day,recipeId){setMenuDay(day,recipeId);render();}
 function addMenuMissingUi(){
   var res=addMenuMissingToList();
@@ -5306,6 +5346,30 @@ function recipeBadgesHtml(r){
   if(r.prepTime>0)badges.push('<span class="badge">⏱ '+r.prepTime+' minutos</span>');
   return badges.join(' ');
 }
+/* v2.3.7 (Fase 6): no cartão só os selos de refeição e dificuldade;
+   os secundários (dieta, favorita, leve sem fritura, congelar,
+   calorias, tempo) continuam no detalhe e na conferência da
+   importação, via recipeBadgesHtml. */
+function recipeCardBadgesHtml(r){
+  var badges=[];
+  var mi=mealInfo(normalizeMeal(r.meal));
+  if(mi)badges.push('<span class="badge">'+mi.icon+' '+esc(mi.label)+'</span>');
+  var dl=difficultyLabel(normalizeDifficulty(r.difficulty));
+  if(dl)badges.push('<span class="badge">'+esc(dl)+'</span>');
+  return badges.join(' ');
+}
+/* v2.3.7 (Fase 6): custo estimado curto do cartão — mesmos números
+   de recipeCost (total, por porção, parcial e preço antigo
+   sinalizados); a cobertura completa (x de y com preço e quem está
+   sem preço) continua no detalhe, via recipeCostText. */
+function recipeCardCostText(r){
+  var c=recipeCost(r);
+  if(!c.priced)return 'Custo estimado: sem preço conhecido dos ingredientes.';
+  var txt='Custo estimado: '+fmtBRL(c.total)+' ('+fmtBRL(c.perServing)+' por porção)';
+  if(c.partial)txt+=' · parcial';
+  if(c.oldPriceCount)txt+=' · '+c.oldPriceCount+' preço(s) antigo(s)';
+  return txt+'.';
+}
 function recipeCardHtml(r,av){
   var enc=encodeURIComponent(r.name);
   var idEnc=encodeURIComponent(r.id);
@@ -5313,21 +5377,29 @@ function recipeCardHtml(r,av){
   var urg='';
   if(av.earliestExpiry!=null){
     var du=av.earliestExpiry;
-    urg=du<0?' · usa item vencido há '+Math.abs(du)+' dia(s)':du===0?' · usa item que vence hoje':du===1?' · usa item que vence amanhã':' · usa item que vence em '+du+' dias';
+    /* v2.3.7 (Fase 6): aviso de validade curto no cartão (o detalhe
+       e a ordenação continuam os mesmos). */
+    urg=du<0?' · item vencido há '+Math.abs(du)+' dia(s)':du===0?' · item vence hoje':du===1?' · item vence amanhã':' · item vence em '+du+' dias';
   }
-  var missTxt=av.missing.length?'<small>Falta: '+av.missing.map(function(m){return esc(m.name)+' ('+fmtQty(m.need,m.unit)+')';}).join(', ')+'</small>':'';
-  var costTxt='<small>'+esc(recipeCostText(r))+'</small>';
-  var descTxt=r.description?'<small class="recipe-desc">'+esc(r.description)+'</small>':'';
-  return '<div class="list-row"><span class="lic">🍲</span>'
-    +'<span class="lname">'+esc(r.name)+' '+recipeBadgesHtml(r)+descTxt
-    +'<small>Tem '+av.have+' de '+av.total+' ingredientes'+esc(urg)+'</small>'+missTxt+costTxt+'</span>'
-    +'<span class="badge'+statusCls+'">'+esc(recipeStatusLabel(av))+'</span>'
+  var missTxt=av.missing.length?'<div class="recipe-card-line">Falta: '+av.missing.map(function(m){return esc(m.name)+' ('+fmtQty(m.need,m.unit)+')';}).join(', ')+'</div>':'';
+  var cardBadges=recipeCardBadgesHtml(r);
+  /* v2.3.7 (Fase 6): cartão em linhas curtas de largura cheia, sem
+     descrição longa nem selos secundários (ficam no detalhe). */
+  return '<div class="list-row recipe-card">'
+    +'<div class="recipe-card-head"><span class="lic">🍲</span>'
+    +'<span class="recipe-card-name">'+esc(r.name)+'</span>'
+    +'<span class="badge'+statusCls+'">'+esc(recipeStatusLabel(av))+'</span></div>'
+    +'<div class="recipe-card-meta">'+(cardBadges?cardBadges+' ':'')
+    +'<span>Tem '+av.have+' de '+av.total+' ingredientes'+esc(urg)+'</span></div>'
+    +missTxt
+    +'<div class="recipe-card-line">'+esc(recipeCardCostText(r))+'</div>'
+    +'<div class="recipe-card-actions">'
     +(av.missing.length
       ?'<button type="button" class="rowbtn primary" onclick="addMissingToListUi(\''+idEnc+'\')">Jogar o que falta na lista</button>'
       :'<button type="button" class="rowbtn primary" onclick="cookRecipeUi(\''+idEnc+'\')">Fazer receita</button>')
     +'<button type="button" class="rowbtn" onclick="openRecipeDetail(\''+idEnc+'\')">Ver receita</button>'
     +'<button type="button" class="rowbtn" onclick="toggleFavoriteUi(\''+idEnc+'\')" aria-label="Favoritar '+esc(r.name)+'">'+(r.favorite?'★ Favorita':'☆ Favoritar')+'</button>'
-    +'</div>';
+    +'</div></div>';
 }
 /* v2.3.1: caixinha com rolagem interna da lista de receitas.
    Vale para as sugestões da aba/filtros e para os resultados de
@@ -5366,7 +5438,7 @@ function menuHtml(){
       ?'<p class="sub">Custo estimado do cardápio da semana: <b>'+fmtBRL(mc.total)+'</b> ('+mc.pricedIngredients+' de '+mc.totalIngredients+' ingredientes com preço'+(mc.partial?' · custo parcial, sem preço de: '+mc.noPrice.map(esc).join(', '):'')+'). É estimativa pelos preços registrados, não gasto efetivo.</p>'
       :'<p class="sub">Custo estimado do cardápio: sem preço conhecido dos ingredientes ainda — registre preços nas compras para estimar.</p>')
     :'';
-  return '<section class="panel"><h3>🗓️ Cardápio da semana</h3><p class="sub">Um prato por dia. O app gera a lista só com o que falta para a semana, sem duplicar item que já está nela.</p>'
+  return '<section class="panel" id="cardapioSemana"><h3>🗓️ Cardápio da semana</h3><p class="sub">Um prato por dia. O app gera a lista só com o que falta para a semana, sem duplicar item que já está nela.</p>'
     +rows+menuCostTxt
     +'<p class="sub">'+(missing.length?('Falta para a semana: '+missing.map(function(m){return esc(m.name)+' ('+fmtQty(m.qty,m.unit)+')';}).join(', ')+'.'):'Tudo que o cardápio pede já está no estoque.')+'</p>'
     +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="addMenuMissingUi()">Jogar o que falta na lista</button></div></section>';
@@ -5496,7 +5568,12 @@ function renderReceitas(){
       +'</section>';
   }
   var stockNames=stockProducts();
-  html+='<section class="panel"><h3>🍅 O que cozinhar com isto?</h3><p class="sub">Escolha um item do estoque e veja as receitas que usam ele.</p><div class="formgrid"><div class="field full"><label>Item do estoque</label><select onchange="setCookWith(this.value)"><option value="">— Escolher —</option>'+stockNames.map(function(n){return '<option value="'+esc(n)+'"'+(cookWith===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div></div>'+(cookWith?cookWithHtml():'')+'</section>';
+  /* v2.3.7 (Fase 6): sugestões primeiro; "O que cozinhar com isto?"
+     recolhido logo depois (abre ao tocar, função intacta) e o
+     cardápio da semana em seguida, mais alto na tela. */
+  html+='<details class="panel collapse" id="cookWithPanel"'+(cookWithOpen?' open':'')+'>'
+    +'<summary onclick="cookWithOpen=!cookWithOpen">🍅 O que cozinhar com isto?</summary>'
+    +'<div class="collapse-body"><p class="sub">Escolha um item do estoque e veja as receitas que usam ele.</p><div class="formgrid"><div class="field full"><label>Item do estoque</label><select onchange="setCookWith(this.value)"><option value="">— Escolher —</option>'+stockNames.map(function(n){return '<option value="'+esc(n)+'"'+(cookWith===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div></div>'+(cookWith?cookWithHtml():'')+'</div></details>';
   html+=menuHtml();
   return html;
 }
@@ -6519,6 +6596,10 @@ function renderLista(){
     +'<button type="button" class="btn secondary" onclick="shareList(\''+listTab+'\')">Compartilhar lista</button>'
     +'<button type="button" class="btn secondary'+(sortByCorridor?' active':'')+'" onclick="toggleSortCorridor()">Ordenar por corredor</button>'
     +'</div></section></div>';
+  /* v2.3.7 (Fase 6): atalho fácil de achar para o cardápio da
+     semana — abre o cardápio em Receitas, sem duplicar o
+     cadastro/formulário aqui na Lista. */
+  html+='<button type="button" class="btn secondary menu-shortcut" onclick="goToWeeklyMenu()">🗓️ Ver cardápio da semana</button>';
   var budgetSum=items.length?listBudgetSummary(listTab):null;
   /* Alerta essencial durante a compra nunca some: se a estimativa
      passa do orçamento, o aviso fica visível aqui no topo mesmo
@@ -11813,6 +11894,9 @@ window.__md={
   get recipeDetailServings(){return recipeDetailServings;},set recipeDetailServings(v){recipeDetailServings=v;},
   get recipeEditId(){return recipeEditId;},set recipeEditId(v){recipeEditId=v;},
   get cookWith(){return cookWith;},set cookWith(v){cookWith=v;},
+  get cookWithOpen(){return cookWithOpen;},set cookWithOpen(v){cookWithOpen=!!v;},
+  goToWeeklyMenu:goToWeeklyMenu,recipeCardBadgesHtml:recipeCardBadgesHtml,
+  recipeCardCostText:recipeCardCostText,
   normalizeRecipe:normalizeRecipe,findRecipe:findRecipe,
   parseRecipeIngredients:parseRecipeIngredients,ingredientsText:ingredientsText,
   addRecipe:addRecipe,updateRecipe:updateRecipe,removeRecipe:removeRecipe,

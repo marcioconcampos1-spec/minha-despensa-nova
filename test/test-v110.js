@@ -171,7 +171,7 @@ function curMonth() {
     md.db.settings.monthlyBudget = 100;
     md.goPage('inicio');
     const txt = window.document.getElementById('main').textContent;
-    check('Início mostra os 6 tipos com nome e valor juntos, Limpeza incluída (v2.3.6)',
+    check('Início mostra os 6 tipos com nome e valor juntos, Limpeza incluída (v2.3.7)',
       ['🛒 Mercado', '🥬 Feira', '💊 Farmácia', '🥩 Açougue', '🧀 Frios', '🧴 LimpezaR$ 14,00']
         .every((t) => txt.includes(t)));
     check('relatório por tipo inclui Limpeza', md.spendingHtml().includes('🧴') && md.spendingHtml().includes('Limpeza'));
@@ -477,8 +477,8 @@ function curMonth() {
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 2.3.6 (v38)', HTML.includes('Versão 2.3.6 (v38)'));
-    check('APP_VERSION 2.3.6', /var APP_VERSION='2\.3\.6'/.test(HTML));
+    check('rodapé marca Versão 2.3.7 (v39)', HTML.includes('Versão 2.3.7 (v39)'));
+    check('APP_VERSION 2.3.7', /var APP_VERSION='2\.3\.7'/.test(HTML));
   }
 
   console.log('');
