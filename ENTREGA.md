@@ -1,3 +1,52 @@
+# Minha Despensa (novo) — Entrega v2.3.7 (Fase 6 de 9 da reorganização: Receitas — acabamento)
+
+Data: 18/12/2026. Sexta fase da reorganização de layout aprovada (9 fases em sequência, resultado final ao fim): **o cartão de receita ficou moderadamente menor, "O que cozinhar com isto?" começa recolhido, o cardápio da semana subiu e ganhou atalho na Lista**. Só apresentação/ordem: nenhuma função removida, nenhum cálculo alterado (porções, ingredientes, custo e calorias idênticos), nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") exatamente como estavam, formato JSON de receitas intacto. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.6 sem perder dados. Testes automatizados (mock/fixture, **não** no aparelho real): **2.445 checks, 100% verde** (`npm test` exit 0, 36 suítes, incluindo a nova `test/test-v237.js` com 53 checks).
+
+## APK intermediário instalável (Fase 6)
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v39.apk`
+- **Tamanho:** 12.622.067 bytes (~12,0 MB) · **MD5:** `b722c1a6b25ece67e4d7264894e7283c` (conferido igual no Drive)
+- **Versão:** 2.3.7 · **versionCode:** 39 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v38; assinatura conferida com androguard — não há `apksigner`/`aapt` neste ambiente), instala por cima da v2.3.6 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/18-mSx7SAweP5SPKxEo69miuSZWjivdbw/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50384577332 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v2.3.7`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`, commit `70e2a5f`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 39, versionName 2.3.7, label "Minha Despensa"), mesma chave da v38, 6 plugins em `capacitor.plugins.json`, permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `1d2ae0a664d7c3bbeb0d60bab2019877`, com o cartão compacto, o recolhido e o atalho dentro), Client ID do projeto Google próprio presente 1× e igual ao da v38 (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (fora o `index.html` e o manifesto de versão, todos os arquivos do APK são idênticos aos da v38), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## Como ficou Receitas (de cima para baixo)
+
+1. **Título, abas Todas/Dieta/Favoritas, chips de refeição e de dificuldade e Nova receita + Importar receitas** — idênticos.
+2. **🍲 Sugestões** (gerais primeiro, como já era) na **caixinha com rolagem interna**, agora com **cartões moderadamente menores** em linhas curtas de largura cheia: desenho + nome + **estado** (Dá para fazer / Quase lá / Falta muito), **refeição + dificuldade**, **Tem x de y ingredientes** (com aviso curto de validade, ex.: "item vence amanhã"), **Falta: …** com quantidades, **custo estimado curto** (total, por porção, "parcial"/preço antigo sinalizados — mesmos números de sempre) e os **botões de ação** (Fazer receita ou Jogar o que falta na lista em destaque, Ver receita, Favoritar; alvos de 44px). **Descrição longa e selos secundários** (dieta, favorita, leve sem fritura, congelar, calorias, tempo) **saíram do cartão e ficam só no detalhe**, junto da cobertura completa do custo (x de y com preço e quem está sem preço), dicas e modo de preparo — nada some do app. A caixinha cresceu um pouco (80dvh → 84dvh) junto do cartão menor: **cabem 5 receitas inteiras** (medido em 412×915 com 12 receitas semeadas; antes eram 2 inteiras nessa mesma semeadura realista, cartões de 265–382px; agora cartões de 128–166px e a 6ª aparece cortada indicando rolagem). **6 inteiras exigiriam espremer** as 4 linhas essenciais + botões de 44px — chegou-se a 5 mantendo leitura e alvos, como combinado.
+3. **🍅 O que cozinhar com isto? recolhido** logo depois das sugestões: começa fechado (uma linha com o título), **abre ao tocar** e a função é a de sempre (escolher item do estoque e ver as receitas que usam ele, também na caixinha). A escolha e o estado aberto sobrevivem ao re-render.
+4. **🗓️ Cardápio da semana logo em seguida, mais alto na tela** (o recolhido economiza bem mais que os 4dvh a mais da caixinha), sem duplicar cadastro: um prato por dia, custo da semana, o que falta e o botão de faltantes, como já era.
+5. **Atalho na Lista:** botão **"🗓️ Ver cardápio da semana"** em largura cheia, logo depois da área de comandos (Montar a lista / No mercado) e antes de "Adicionar item" — fácil de encontrar, inclusive com a lista vazia. Tocar **troca para Receitas, rola até o cardápio e destaca** o painel; nenhum formulário duplicado na Lista.
+6. **Botões de faltantes padronizados:** "Jogar o que falta na lista" com o mesmo nome/ação em **cartão, detalhe e cardápio** (conferido um a um). Filtros combinando, favoritas, dieta, detalhe, porções, fazer receita com baixa, importar/exportar JSON com conferência e excluir com confirmação: idênticos.
+
+## Verificação visual
+
+- Capturas em `capturas-v237/` (`receitas-padrao.png`, `receitas-feira.png`, `receitas-padrao-pagina-inteira.png`, `lista-padrao.png`): Chromium headless 412×915, com **12 receitas semeadas** pelo próprio app (descrição, selos, estoque e preços), nos temas Padrão e Feira. Conferido nas imagens: cartões compactos com estado/refeição/dificuldade/tem x de y/custo/botões e sem descrição/selos secundários, "O que cozinhar com isto?" recolhido com o cardápio logo abaixo, e o atalho do cardápio na Lista.
+- **Receitas inteiras na caixinha (412×915):** **5 inteiras** (+ 14px da 6ª) — antes **2 inteiras** (+ 54px da 3ª) na mesma semeadura; cartão de 265–382px → 128–166px.
+- **Limite honesto:** é renderização em navegador de computador, **não** o aparelho real — tamanho de tela, WebView e toque com o dedo só se confirmam instalando e testando (checklist abaixo).
+
+## Checks novos (53, em `test/test-v237.js`)
+
+Cartão compacto (desenho/nome/estado, refeição/dificuldade, tem x de y e o que falta com quantidades, custo curto com os mesmos números e parcial sinalizado, sem descrição longa, sem selos secundários, botões de ação, estrutura em linhas, CSS de 44px e caixinha 84dvh); detalhe com tudo (descrição, dicas, preparo, todos os selos, custo completo com cobertura); estados (dá para fazer com aviso curto de validade, falta muito, custo sem preço sem inventar valor); ordem da tela (filtros/ações → Sugestões → O que cozinhar recolhido → Cardápio) e recolhido (fechado no início, função intacta dentro, abre ao tocar, escolher item mostra as receitas e continua aberto, re-render preserva, recolhe sem apagar a escolha); atalho na Lista (visível depois dos comandos e antes de Adicionar item, sem formulário duplicado, toque troca para Receitas e destaca o cardápio, cardápio de sempre, atalho também com lista vazia); botões de faltantes padronizados nos três lugares com a mesma ação e jogando só o que falta sem duplicar; filtros aba+refeição+dificuldade combinando, dieta e favoritas idênticas; importar JSON com conferência antes de gravar e cartão compacto da importada; cálculos idênticos (custo/por porção/cobertura, porções recalculando, calorias), fazer receita baixando o estoque igual e recusando sem baixar quando falta; excluir com confirmação; gesto na caixinha sem trocar de aba e deslize no corpo trocando; versão 2.3.7/v39 consistente, nomes do Marcio intactos e 6 abas. As asserções antigas de versão foram atualizadas para 2.3.7/v39 e as do cartão/caixinha (descrição e tempo/calorias no cartão, cobertura no cartão, altura da caixinha) para o desenho novo desta fase, sem afrouxar comportamento.
+
+## Limites honestos (v2.3.7)
+
+- **Nada foi testado no aparelho real nesta entrega** — os 2.445 checks são automatizados (jsdom, gesto simulado) e as capturas são de navegador. A validação que falta é instalar por cima da v2.3.6 no celular e conferir Receitas com o dedo (principalmente se os cartões compactos ficam legíveis, se cabem 5 na caixinha na tela dele, se o recolhido abre fácil e se o atalho da Lista cai no cardápio).
+- É um APK **intermediário** da Fase 6 de 9; as fases seguintes serão delegadas depois e nada delas foi antecipado aqui.
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da v2.3.6** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.3.7 (v39)".
+2. **Receitas:** cartões menores na caixinha (umas 5 à vista), com estado, refeição, dificuldade, tem x de y, o que falta, custo e botões; descrição e selos só ao abrir a receita.
+3. **O que cozinhar com isto?:** recolhido depois das sugestões; tocar abre, escolher um item e ver as receitas dele.
+4. **Cardápio da semana:** logo depois do recolhido; e o botão **"Ver cardápio da semana" na Lista** caindo direto nele.
+5. **Filtros e ações:** abas/refeição/dificuldade, favoritar, fazer receita e jogar o que falta na lista como antes.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.3.6 (Fase 5 de 9 da reorganização: Preços — divisões internas)
 
 Data: 18/12/2026. Quinta fase da reorganização de layout aprovada (9 fases em sequência, resultado final ao fim): **a aba Preços ganhou divisões internas — Buscar / Comparar / Histórico / Relatórios — com acessos no topo, sem sétima aba**. Os acessos rolam até a seção (padrão do app, como os atalhos de Ajustes; nada é escondido, então filtros, mês selecionado e busca nunca se perdem). Só ordem/apresentação: nenhuma função removida, nenhum cálculo alterado, nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") exatamente como estavam. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.5 sem perder dados. Testes automatizados (mock/fixture, **não** no aparelho real): **2.392 checks, 100% verde** (`npm test` exit 0, 35 suítes, incluindo a nova `test/test-v236.js` com 49 checks).
