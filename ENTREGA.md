@@ -1,3 +1,65 @@
+# Minha Despensa (novo) — Entrega v2.4.0 (Fase 9 de 9 da reorganização: janelas e pré-lista — FECHAMENTO da sequência)
+
+Data: 18/12/2026. Última fase da reorganização de layout aprovada (9 fases em sequência, resultado final): **busca no topo da janela da pré-lista, grupos na ordem das sub-abas da Lista com atalhos para os 6 tipos, etapas claras na conferência da nota e revisão das outras janelas longas**. Esta é a **versão final que o Marcio vai instalar**, acumulando as 9 fases. Só apresentação/navegação: nenhuma função removida, nenhum cálculo alterado, nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") exatamente como estavam. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.9 (e de qualquer intermediária) sem perder dados. Testes automatizados (mock/fixture, **não** no aparelho real): **2.604 checks, 100% verde** (`npm test` exit 0, 39 suítes, incluindo a nova `test/test-v240.js` com 50 checks; suíte completa rodada duas vezes, verde nas duas).
+
+## APK final instalável (Fase 9 — resultado final)
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v42.apk`
+- **Tamanho:** 12.631.323 bytes (~12,0 MB) · **MD5:** `b37bc6bc33c8f3fab2cb0be309f0b04a` (conferido igual no Drive)
+- **Versão:** 2.4.0 · **versionCode:** 42 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v41; conferida com androguard — não há `apksigner`/`aapt` neste ambiente), instala por cima da v2.3.9 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1CZssVrMRiUu1twXfFOkJZK45VVeGBjn0/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50391281304 (workflow `build-apk.yml`, verde na reexecução — a primeira tentativa falhou com 429 transitório do Maven Central, sem relação com o código; artefato `minha-despensa-nova-v2.4.0`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`, commit `ef58f00`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 42, versionName 2.4.0, label "Minha Despensa"), mesma chave da v41, 6 plugins em `capacitor.plugins.json` (nenhum plugin novo), permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `7976fa012d5a900dd9c134bd2b34d5b5`, com a busca da pré-lista e as etapas da nota dentro), Client ID do projeto Google próprio presente 1× (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (fora o `index.html` e o manifesto de versão, todos os arquivos do APK são idênticos aos da v41), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## Como ficou (janelas e pré-lista)
+
+1. **Busca no topo da janela da pré-lista:** campo **"🔎 Buscar produto"** logo abaixo do título, buscando **por nome, sem acento nem maiúscula importar** (padrão do app — "acucar" acha Açúcar, "LEITE" acha os leites). A busca **só localiza**: nunca apaga, desmarca, marca ou adiciona sozinha; o aviso na janela diz quantos itens achou e que nada foi marcado/desmarcado/apagado. **Limpar** (botão ao lado do campo) volta à janela inteira **com a seleção intacta** — quem estava marcado fora do resultado continua marcado. Sem resultado, aviso honesto ("Nenhum produto encontrado… nada foi apagado nem desmarcado").
+2. **Grupos preservados e na ordem das sub-abas da Lista:** Mercado, Feira, Farmácia, Açougue, Frios e Limpeza (antes a pré-lista começava pela Feira). No resultado da busca o **cabeçalho do grupo continua visível** (contexto de que tipo é cada item) e a Limpeza mantém **Limpeza da casa / Higiene pessoal**; grupo/subgrupo sem resultado some da exibição, sem tocar no catálogo.
+3. **Atalhos para os 6 tipos de compra** numa fileira rolável protegida do deslize (deslizar nela não troca de aba), cada um com a **contagem de itens** (durante a busca, a contagem do resultado; tipo sem resultado fica desabilitado). Tocar rola até o grupo na janela.
+4. **Tudo o que já existia, preservado:** 169 itens, **Marcar todos** por grupo (com a busca filtrando, marca **só os itens do grupo que estão no resultado** — item fora da busca não muda de seleção), quantidade/unidade/subdivisão editáveis valendo para a adição e guardados no catálogo, item **"já na lista"** sinalizado e desabilitado também durante a busca, **✏️ Editar pré-lista** com lixeira e confirmação (a busca continua valendo no modo edição), adicionar escolhidos à lista do mês sem duplicar e formulário de item novo (ao adicionar, a busca limpa para o item novo aparecer marcado). **Desmarcar continua sendo só "desta vez não"** — o item fica no catálogo para a próxima compra; apagar para sempre só no Editar pré-lista, com confirmação.
+5. **Conferência da nota fiscal (NFC-e) com etapas claras:** no topo da janela, sempre visíveis, **1 Ler a nota → 2 Conferir os itens → 3 Guardar no estoque e fechar a compra** (etapa atual destacada, concluída com ✔), na introdução, na busca à SEFAZ e na conferência. A conferência ganhou títulos de seção (**Itens da nota**, **Loja e valores da nota**, **Como pagou**). Fluxo preservado por inteiro: nomes abreviados editáveis com o original visível, casamento com pré-lista/lista, validade sugerida, nome do mercado lembrado por CNPJ, erros honestos, só endereço oficial .gov.br, chave contra duplicidade — **parser e regra de gravação sem nenhuma mudança**.
+6. **Revisão das outras janelas longas** (fechar compra, montar lista do próximo mês, importar receitas; o orçamento essencial/necessário/opcional é painel na Lista, não janela): todas já tinham **rodapé fixo de ação** (sticky, com respiro de rolagem para não cobrir o último item), **título claro** e **voltar do Android fechando a janela** (Fase 8) — conferido uma a uma, sem mudança necessária. Único ajuste: a **confirmação aberta sobre outra janela** (ex.: apagar da pré-lista) agora, ao fechar, mantém o fundo travado enquanto a janela de baixo continua aberta (antes o fundo voltava a rolar por trás).
+
+## A reorganização inteira (9 fases, resultado final nesta v2.4.0)
+
+Sequência aprovada pelo Marcio em 18/12/2026 ("executar as 9 fases em sequência e receber o resultado final"), mantendo os nomes dele ("Lista do mês", "O resto deste mês", "Não tinha"), com cardápio abrindo direto, edição expandindo na linha, "Não tinha" visível no Modo mercado, Estoque expandindo no cartão e explicação recolhida lembrada. Cada fase foi entregue como APK intermediário instalável e testada; **só esta v2.4.0 precisa ser instalada** — ela acumula tudo:
+
+1. **Fase 1 — nomes e textos** (v2.3.2): https://drive.google.com/file/d/166K-Ymlf4Yzb7i7t75f3wfvypbnTxLx3/view?usp=drivesdk
+2. **Fase 2 — topo da Lista** (v2.3.3): https://drive.google.com/file/d/1FFSygSqoMv50xw5mAC1Xwfdvw2DGW6tu/view?usp=drivesdk
+3. **Fase 3 — linhas da Lista** (v2.3.4): https://drive.google.com/file/d/17w31NYflrF_TWwaBk4HzcLvibsuwtbBU/view?usp=drivesdk
+4. **Fase 4 — Estoque, resumo primeiro** (v2.3.5): https://drive.google.com/file/d/174kwtw97d4DZ9OTPh-DudlCNGzZeeUFi/view?usp=drivesdk
+5. **Fase 5 — Preços, divisões internas** (v2.3.6): https://drive.google.com/file/d/1Ek7GbVAmyFpWiTd6O2R7KfdpktLAR7uY/view?usp=drivesdk
+6. **Fase 6 — Receitas, acabamento** (v2.3.7): https://drive.google.com/file/d/18-mSx7SAweP5SPKxEo69miuSZWjivdbw/view?usp=drivesdk
+7. **Fase 7 — Ajustes, backup no topo e painéis recolhíveis** (v2.3.8): https://drive.google.com/file/d/1qjjiUIWSC3fidWNvbQgSl0WYuQfZqR44/view?usp=drivesdk
+8. **Fase 8 — Início e camadas gerais** (v2.3.9): https://drive.google.com/file/d/1bfXsFRt-q_mIgs_L413vHf_EnUSdgs46/view?usp=drivesdk
+9. **Fase 9 — janelas e pré-lista** (v2.4.0, final): https://drive.google.com/file/d/1CZssVrMRiUu1twXfFOkJZK45VVeGBjn0/view?usp=drivesdk
+
+## Verificação visual
+
+- Capturas em `capturas-v240/` (412×915, temas Padrão e Feira): `prelista-padrao.png`, `prelista-feira.png`, `prelista-buscando-padrao.png`, `prelista-buscando-feira.png` (busca vazia e buscando "leite", com atalhos contando o resultado), `nota-conferencia-padrao.png`, `nota-conferencia-feira.png` (etapas 1✔ → 2 ativa → 3, seções nomeadas, rodapé com total) e uma geral de cada aba reorganizada (`inicio-padrao.png`, `inicio-feira.png`, `lista-padrao.png`, `estoque-padrao.png`, `precos-padrao.png`, `ajustes-padrao.png`), com dados semeados pelo próprio app.
+- **Limite honesto:** é renderização em navegador de computador, **não** o aparelho real — tamanho de tela, WebView, toque com o dedo, **busca com o teclado do celular e nota fiscal real só se confirmam instalando e testando** (checklist abaixo).
+
+## Checks novos (50, em `test/test-v240.js`)
+
+Busca na pré-lista (campo no topo, 169 visíveis sem busca, grupos na ordem das sub-abas, atalhos dos 6 tipos com contagem, subgrupos da Limpeza, CSS de 44px+, fileira protegida do deslize); busca por nome (sem acento achando Açúcar, grupo do resultado visível e grupo vazio escondido, atalho sem resultado desabilitado, status honesto, maiúscula achando os 4 leites, subgrupo certo na Limpeza, sem resultado sem apagar nada); seleção intacta (buscar não desmarca fora do resultado, botão contando os escolhidos, limpar voltando aos 169 com caixas marcadas, Marcar todos com busca só no resultado e sem busca no grupo inteiro); regra do dono (desmarcar e reabrir com o item no catálogo desmarcado, sem lixeira fora da edição nem buscando, lixeira no Editar com busca preservada, apagar só com confirmação e fundo travado com a janela aberta); adicionar sem duplicar (já na lista sinalizado buscando, quantidade/unidade ajustadas valendo); nota (3 etapas com ativa/feita, câmera e manual preservados, seções nomeadas, nome abreviado editável e casamento, validade/local, mercado lembrado por CNPJ, rodapé com total e botão da etapa 3, cálculo inalterado); outras janelas (rodapé fixo com respiro, título e rodapé nas 5 janelas longas, voltar fechando pré-lista e nota, sem janela voltando ao padrão); dado antigo abrindo igual com catálogo completado sem perder o item dele, nomes do Marcio, versão 2.4.0/v42 consistente e 6 abas. As asserções antigas de versão foram atualizadas para 2.4.0/v42, sem afrouxar comportamento.
+
+## Limites honestos (v2.4.0)
+
+- **Nada foi testado no aparelho real nesta entrega** — os 2.604 checks são automatizados (jsdom, gesto simulado) e as capturas são de navegador. A validação que falta é instalar por cima da versão atual no celular e conferir com o dedo, **principalmente a busca da pré-lista com o teclado** (foco, limpar, seleção intacta), uma **nota fiscal real** de ponta a ponta e o **voltar do Android** nas janelas.
+- É a **versão final da reorganização** (Fase 9 de 9): nada ficou pendente da sequência; as intermediárias v2.3.2–v2.3.9 não precisam ser instaladas.
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da versão atual** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.4.0 (v42)".
+2. **Pré-lista:** abrir e ver a busca no topo e os atalhos dos 6 tipos; buscar "leite" e "acucar" (sem acento); marcar um item, buscar outra coisa e limpar — o marcado continua marcado; desmarcar um item, fechar e reabrir — ele continua na pré-lista.
+3. **Grupos:** conferir a ordem Mercado → Feira → Farmácia → Açougue → Frios → Limpeza e tocar num atalho para cair no grupo.
+4. **Nota:** ler o QR de uma nota real e conferir as etapas no topo (1 Ler a nota → 2 Conferir os itens → 3 Guardar no estoque e fechar a compra) até guardar.
+5. **Janelas:** fechar compra, montar próximo mês e importar receitas com o rodapé de ação sempre visível; voltar do Android fechando a janela aberta.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.3.9 (Fase 8 de 9 da reorganização: Início e camadas gerais)
 
 Data: 18/12/2026. Oitava fase da reorganização de layout aprovada (9 fases em sequência, resultado final ao fim): **Início com orçamento em números separados e avisos tocáveis, seletor de mês identificado no cabeçalho, voltar do Android em camadas (janela → detalhe → padrão), deslize no detalhe sem trocar de aba e toast embaixo**. Só apresentação/navegação: nenhuma função removida, nenhum cálculo alterado, nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") exatamente como estavam. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.8 sem perder dados. Testes automatizados (mock/fixture, **não** no aparelho real): **2.554 checks, 100% verde** (`npm test` exit 0, 38 suítes, incluindo a nova `test/test-v239.js` com 53 checks).
