@@ -29,8 +29,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;ma
 .logo img{width:48px;height:48px;display:block;filter:drop-shadow(0 2px 5px rgba(0,0,0,.28))}
 h1{font-size:21px;margin:0;overflow-wrap:anywhere}
 header p{margin:3px 0 0;color:var(--muted);font-size:13px}
-.header-actions{display:flex;gap:8px;align-items:center}
-.month{background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:6px 8px;border-radius:9px;font-size:13px;max-width:152px}
+.header-actions{display:flex;gap:8px;align-items:flex-start}
+.month-control{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.month-label{font-size:12px;font-weight:800;color:var(--muted)}
+.month{background:var(--panel);border:1px solid var(--accent-border);color:var(--text);padding:8px 10px;border-radius:12px;font-size:14px;font-weight:700;max-width:168px;min-height:44px}
+.month-current-label{font-size:12.5px;font-weight:800;color:var(--accent2);text-transform:capitalize}
+.month-other-notice{border:1px solid var(--notice-border);background:var(--notice-bg);color:var(--notice-text);border-radius:12px;padding:8px 10px;font-size:12px;font-weight:700;line-height:1.35;text-align:left;max-width:238px;min-height:44px}
 .layout{display:grid;grid-template-columns:220px 1fr;gap:20px}
 .sidebar{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:12px;height:max-content;position:sticky;top:16px;z-index:10}
 .nav{width:100%;border:0;background:transparent;color:var(--muted);padding:12px 14px;border-radius:13px;text-align:left;margin:3px 0;display:flex;gap:11px;align-items:center;font-weight:600}
@@ -72,9 +76,12 @@ main{min-width:0}
 .iconbtn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:8px;min-width:44px;min-height:44px;border-radius:12px;font-size:18px;line-height:1;flex:none}
 body.modal-open .sidebar{display:none!important}
 body.modal-open{overflow:hidden}
-.toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.94);background:var(--toast-bg);color:var(--toast-text);border:1px solid var(--toast-border);font-weight:700;padding:16px 20px;border-radius:18px;box-shadow:0 18px 44px rgba(0,0,0,.65);opacity:0;pointer-events:none;transition:opacity .4s ease,transform .4s ease;z-index:2000;max-width:min(420px,calc(100vw - 48px));text-align:center}
-.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
-.toast.hide{opacity:0;transform:translate(-50%,-50%) scale(.97)}
+/* v2.3.9 (Fase 8): toast embaixo, encostado na base da tela — não
+   cobre o produto/botão que acabou de ser tocado no meio da tela e
+   nunca bloqueia o toque (pointer-events:none). */
+.toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin:0 auto;transform:translateY(16px);background:var(--toast-bg);color:var(--toast-text);border:1px solid var(--toast-border);font-weight:700;padding:14px 18px;border-radius:16px;box-shadow:0 18px 44px rgba(0,0,0,.65);opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease;z-index:2000;max-width:min(480px,calc(100vw - 32px));text-align:center}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.hide{opacity:0;transform:translateY(10px)}
 .signature{text-align:center;color:var(--muted);font-size:13px;padding:20px 12px 28px;margin-top:26px;border-top:1px solid var(--line)}
 /* v2.2.1: assinatura com a ORGANIZAÇÃO do Minhas Finanças —
    "Criado por" comum, nome em <strong> (negrito), "• 2026" comum;
@@ -487,22 +494,41 @@ details.more-details[open]>summary::after{content:"▴"}
 .recipe-tips h4{margin:0 0 6px}
 .recipe-tips p{white-space:pre-line;margin:0;line-height:1.55}
 .ing-note{color:var(--muted);font-weight:400;font-size:12.5px}
+/* v2.3.9 (Fase 8 — Início e camadas gerais): orçamento com números
+   separados, avisos tocáveis que abrem o produto no Estoque (com
+   destaque maior para hoje/amanhã e motivos separados) e destaque
+   do cartão ao chegar nele. Só variáveis dos 4 temas, alvos >=44px. */
+.budget-numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.budget-num{border:1px solid var(--line);border-radius:14px;background:var(--panel2);padding:10px 8px;text-align:center;min-width:0}
+.budget-num .bl{display:block;font-size:11px;font-weight:800;color:var(--muted);line-height:1.3}
+.budget-num .bv{display:block;font-size:17px;font-weight:800;color:var(--text);margin-top:3px;overflow-wrap:anywhere}
+.budget-num.remaining{border-color:var(--accent-border);background:var(--accent-soft)}
+.budget-num.remaining .bv{color:var(--accent2)}
+.budget-num.over{border-color:var(--red)}
+.budget-num.over .bv{color:var(--red)}
+.aviso-row{width:100%;text-align:left;color:var(--text);font:inherit;min-height:52px;cursor:pointer}
+.aviso-row .aviso-go{margin-left:auto;color:var(--accent2);font-size:20px;font-weight:800;flex:none}
+.aviso-row.urgent{border-color:var(--red);border-width:2px;background:var(--danger-bg)}
+.aviso-row.urgent .lname{font-size:16px}
+.aviso-group-title{margin:14px 0 8px;font-size:14px;color:var(--secondary)}
+.aviso-motivo{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.stock-card.stock-highlight{outline:3px solid var(--accent);outline-offset:2px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-@media(max-width:520px){.app{padding:14px 12px 24px}.brand h1{font-size:18px}.header-actions{flex-direction:column;align-items:stretch}.month{max-width:142px}.page-head{align-items:flex-start;flex-direction:column}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.sidebar{top:6px;padding:6px;gap:4px}.nav{font-size:11px;padding:8px 10px}}
+@media(max-width:520px){.app{padding:14px 12px 24px}.brand h1{font-size:18px}.month{max-width:150px}.month-other-notice{max-width:190px}.page-head{align-items:flex-start;flex-direction:column}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.sidebar{top:6px;padding:6px;gap:4px}.nav{font-size:11px;padding:8px 10px}}
 </style>
 </head>
 <body>
 <div class="app">
 <header>
  <div class="brand"><div class="logo" role="img" aria-label="Minha Despensa — carrinho de compras com sacola de papel, cenouras, maçã e pão"><img src="img/app-icon.png" width="48" height="48" alt=""></div><div><h1 id="ownerName">Márcio Campos</h1><p>Minha Despensa</p></div></div>
- <div class="header-actions"><input class="month" id="monthFilter" type="month" min="2020-01" value="" aria-label="Mês da compra"></div>
+ <div class="header-actions"><div class="month-control" id="monthControl"><label class="month-label" for="monthFilter"><span aria-hidden="true">📅</span> Mês consultado</label><input class="month" id="monthFilter" type="month" min="2020-01" value="" aria-label="Mês consultado — seletor de mês"><span class="month-current-label" id="monthFilterLabel"></span><button type="button" class="month-other-notice" id="monthOtherNotice" onclick="goToCurrentMonth()" hidden></button></div></div>
 </header>
 <div class="layout">
  <aside class="sidebar" id="sidebar"></aside>
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.3.8 (v40)</p>
+<p class="footer">Minha Despensa • Versão 2.3.9 (v41)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -550,7 +576,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.3.8';
+var APP_VERSION='2.3.9';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -1673,6 +1699,94 @@ function startsOnHorizontalScroller(el,root){
   }
   return false;
 }
+/* v2.3.9 (Fase 8): detalhe dentro da aba (receita aberta em
+   Receitas, produto do histórico em Preços), botão voltar do
+   Android e seletor de mês do cabeçalho. Não havia listener de
+   voltar: o Android fechava o app de qualquer tela. Agora a
+   MainActivity pergunta ao JS (window.__mdHandleBack): janela
+   aberta fecha primeiro; sem janela, detalhe volta para a lista
+   da aba; sem detalhe, retorna false e vale o comportamento
+   padrão de sempre (sair do app). Deslizar para a direita no
+   detalhe volta para a lista; deslizar para a esquerda no detalhe
+   não troca de aba por engano. Fileiras/caixinhas protegidas e o
+   aviso de alteração não salva de Ajustes continuam valendo. */
+function detailOpen(){
+  return (page==='receitas'&&!!recipeDetailId)||(page==='precos'&&!!pricesProduct);
+}
+function closeDetail(){
+  if(page==='receitas'&&recipeDetailId){closeRecipeDetail();return true;}
+  if(page==='precos'&&pricesProduct){closePriceProduct();return true;}
+  return false;
+}
+var MODAL_CLOSERS={
+  confirmModal:function(){closeConfirm();},
+  unsavedModal:function(){unsavedStay();},
+  onboardingModal:function(){closeOnboarding();},
+  pinModal:function(){closePinModal();},
+  checkoutModal:function(){closeCheckout();},
+  useModal:function(){closeUseModal();},
+  discardModal:function(){closeDiscardModal();},
+  recipeModal:function(){closeRecipeModal();},
+  recipeImportModal:function(){closeRecipeImport();},
+  backupModal:function(){closeBackupModal();},
+  driveRestoreModal:function(){closeDriveRestoreModal();},
+  backupPasswordModal:function(){closeBackupPasswordModal();},
+  backupResultModal:function(){closeBackupResult();},
+  barcodeModal:function(){closeBarcodeModal();},
+  nfceModal:function(){closeNfceImport();},
+  preListModal:function(){closePreList();},
+  nextMonthModal:function(){closeNextMonthList();}
+};
+function handleAndroidBack(){
+  var lock=$('lockScreen');
+  if(lock&&lock.style.display!=='none'&&lock.style.display!=='')return false;
+  var ov=$('nfceScannerOverlay');
+  if(ov&&ov.classList.contains('open')){scannerCancelUi();return true;}
+  var open=[];
+  try{
+    var nodes=document.querySelectorAll('.modal.open');
+    for(var i=0;i<nodes.length;i++)open.push(nodes[i]);
+  }catch(e){}
+  if(open.length){
+    var top=null;
+    open.forEach(function(m){if(m.id==='confirmModal')top=m;});
+    if(!top)top=open[open.length-1];
+    var closer=MODAL_CLOSERS[top.id];
+    if(closer)closer();
+    else top.classList.remove('open');
+    var still=false;
+    try{still=document.querySelectorAll('.modal.open').length>0;}catch(e2){}
+    if(still)document.body.classList.add('modal-open');
+    else document.body.classList.remove('modal-open');
+    return true;
+  }
+  if(detailOpen())return closeDetail();
+  return false;
+}
+window.__mdHandleBack=handleAndroidBack;
+/* Seletor de mês global (um só, no cabeçalho): mês e ano sempre
+   visíveis por escrito e aviso discreto quando o mês consultado
+   não é o atual — some ao voltar ao mês atual. */
+function monthPeriodText(){
+  return 'Período: '+monthLabel(month)+' (mês do seletor 📅 no topo)';
+}
+function syncMonthHeader(){
+  var mf=$('monthFilter');
+  if(mf&&mf.value!==month)mf.value=month;
+  var lbl=$('monthFilterLabel');
+  if(lbl)lbl.textContent=monthLabel(month);
+  var notice=$('monthOtherNotice');
+  if(notice){
+    var other=month!==currentMonth();
+    notice.hidden=!other;
+    if(other)notice.textContent='⚠ Você está vendo '+monthLabel(month)+', que não é o mês atual. Toque para voltar ao mês atual.';
+  }
+}
+function goToCurrentMonth(){
+  month=currentMonth();
+  render();
+  return true;
+}
 function initSwipeNav(){
   var main=$('main');
   if(!main||main._swipeInit)return;
@@ -1692,6 +1806,10 @@ function initSwipeNav(){
     var t=e.changedTouches&&e.changedTouches[0];if(!t)return;
     var dx=t.clientX-sx,dy=t.clientY-sy;
     if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    /* v2.3.9 (Fase 8): no detalhe, deslizar para a direita volta
+       para a lista da aba e deslizar para a esquerda não pula de
+       aba por engano. */
+    if(detailOpen()){if(dx>0)closeDetail();return;}
     goPageDelta(dx<0?1:-1);
   },{passive:true});
   main.addEventListener('touchcancel',function(){tracking=false;},{passive:true});
@@ -4960,11 +5078,40 @@ function movementHistoryHtml(){
     return '<div class="list-row"><span class="lic">'+itemIconHtml(m.productName)+'</span><span class="lname">'+esc(m.productName)+'<small>'+parts.join(' · ')+'</small></span><span><b>'+fmtQty(m.qty,m.unit)+'</b></span><span class="badge">'+esc(movementLabel(m.reason))+'</span></div>';
   }).join('');
 }
+/* v2.3.9 (Fase 8): tocar num aviso do Início abre o produto no
+   Estoque — troca de aba, limpa busca/filtro para o cartão ficar
+   visível, expande o cartão, rola até ele e destaca por instantes.
+   Produto sem estoque (acabou) não tem cartão: cai no Estoque com
+   aviso honesto, sem inventar cartão. */
+function goToStockProduct(enc){
+  var name=decodeURIComponent(enc);
+  stockSearch='';
+  stockPlaceFilter='todos';
+  expandedStockCards[normText(name)]=true;
+  if(!goPage('estoque'))return false;
+  var card=null;
+  try{
+    var cards=document.querySelectorAll('[data-stock-card]');
+    for(var i=0;i<cards.length;i++){
+      if(normText(cards[i].getAttribute('data-stock-name')||'')===normText(name)){card=cards[i];break;}
+    }
+  }catch(e){}
+  if(!card){
+    showToast(name+' não está no estoque agora (sem quantidade em casa). Jogue na lista para repor.');
+    return false;
+  }
+  card.classList.add('stock-highlight');
+  if(card.scrollIntoView){try{card.scrollIntoView({block:'center',behavior:'smooth'});}catch(e2){try{card.scrollIntoView();}catch(e3){}}}
+  setTimeout(function(){card.classList.remove('stock-highlight');},2200);
+  return true;
+}
 function inicioStockSectionsHtml(){
   var html='';
   /* v1.6.0: "Usar primeiro" e "Vence logo" viraram um painel só —
      união dos dois, ordenado pelo que vence antes, sem perder
-     informação (total em casa, local e tamanho do lote que vence). */
+     informação (total em casa, local e tamanho do lote que vence).
+     v2.3.9 (Fase 8): cada aviso é tocável e abre o produto no
+     Estoque; vencido/hoje/amanhã ganha destaque maior. */
   var first=useFirstList().filter(function(p){return !!p.earliest;}).slice(0,8);
   var maxAlert=Math.max.apply(null,expiryAlertDays().concat([0]));
   var soon=expiringSoon(maxAlert);
@@ -4990,15 +5137,16 @@ function inicioStockSectionsHtml(){
     return a.name<b.name?-1:1;
   });
   if(merged.length){
-    html+='<section class="panel"><h3>⏰ Vence logo — usar primeiro</h3><p class="sub">O que vence antes, para usar antes de perder. O app também avisa às 9h, '+expiryAlertDays().join(', ')+' dia(s) antes de vencer.</p>'
+    html+='<section class="panel"><h3>⏰ Vence logo — usar primeiro</h3><p class="sub">O que vence antes, para usar antes de perder. Toque num item para abrir o produto no Estoque. O app também avisa às 9h, '+expiryAlertDays().join(', ')+' dia(s) antes de vencer.</p>'
       +merged.map(function(p){
         var du=daysUntil(p.earliest);
         var txt=du<0?'Vencido há '+Math.abs(du)+' dia(s)':du===0?'Vence hoje':du===1?'Vence amanhã':'Vence em '+du+' dias';
         var cls=du<0?'expired':'expiring';
+        var urgent=du<=1;
         var extra='';
         if(p.place)extra+=' · '+esc((STOCK_PLACES[p.place]||{}).label||p.place);
         if(p.lotQty!=null)extra+=' · lote de '+fmtQty(p.lotQty,p.lotUnit);
-        return '<div class="list-row"><span class="lic">'+itemIconHtml(p.name)+'</span><span class="lname">'+esc(p.name)+'<small><span class="'+cls+'">'+esc(txt)+'</span> · '+fmtDateBR(p.earliest)+extra+'</small></span><span><b>'+fmtQty(p.total,p.unit)+'</b></span></div>';
+        return '<button type="button" class="list-row aviso-row'+(urgent?' urgent':'')+'" data-aviso-produto="'+esc(p.name)+'" onclick="goToStockProduct(\''+encodeURIComponent(p.name)+'\')" aria-label="Ver '+esc(p.name)+' no Estoque"><span class="lic">'+itemIconHtml(p.name)+'</span><span class="lname">'+esc(p.name)+(urgent?' <span class="badge danger">⚠ '+esc(txt)+'</span>':'')+'<small><span class="'+cls+'">'+esc(txt)+'</span> · '+fmtDateBR(p.earliest)+extra+'</small></span><span><b>'+fmtQty(p.total,p.unit)+'</b></span><span class="aviso-go" aria-hidden="true">›</span></button>';
       }).join('')+'</section>';
   }
   var low=lowStockProducts();
@@ -5010,14 +5158,25 @@ function inicioStockSectionsHtml(){
     low.push({name:it.name,qty:it.qty,unit:it.unit,belowMin:false,zero:false,forecast:it.forecast});
   });
   if(low.length){
-    html+='<section class="panel"><h3>⚠️ Está acabando</h3><p class="sub">Pouco estoque, abaixo do mínimo ou acabando pela previsão de uso — jogue na lista para repor.</p>'
-      +low.map(function(it){
-        var f=it.forecast||consumptionForecast(it.name);
-        var fTxt=(f&&f.enabled&&f.daysLeft!=null&&(f.reliability==='ok'||f.reliability==='ajustada'))
-          ?' · previsão: dura cerca de '+(Math.round(f.daysLeft*10)/10).toString().replace('.',',')+' dia(s)':'';
-        return '<div class="list-row"><span class="lic">'+itemIconHtml(it.name)+'</span><span class="lname">'+esc(it.name)+(it.belowMin?' <span class="badge">Abaixo do mínimo</span>':'')+(it.forecast?' <span class="badge">Pela previsão</span>':'')+'<small>'+(it.zero?'Sem estoque':('Restam '+fmtQty(it.qty,it.unit)))+esc(fTxt)+'</small></span></div>';
-      }).join('')
-      +'<div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="addLowStockToListUi()">Jogar na lista</button></div></section>';
+    /* v2.3.9 (Fase 8): motivos separados visualmente — abaixo da
+       quantidade mínima de um lado, previsão de consumo do outro
+       (quem está nos dois fica no grupo do mínimo, com os dois
+       motivos escritos). Cada item é tocável e abre no Estoque. */
+    function lowRow(it){
+      var f=it.forecast||consumptionForecast(it.name);
+      var hasForecast=!!(f&&f.enabled&&f.daysLeft!=null&&(f.reliability==='ok'||f.reliability==='ajustada'));
+      var fTxt=hasForecast
+        ?'Pela previsão: dura cerca de '+(Math.round(f.daysLeft*10)/10).toString().replace('.',',')+' dia(s)':'';
+      return '<button type="button" class="list-row aviso-row" data-aviso-produto="'+esc(it.name)+'" onclick="goToStockProduct(\''+encodeURIComponent(it.name)+'\')" aria-label="Ver '+esc(it.name)+' no Estoque"><span class="lic">'+itemIconHtml(it.name)+'</span><span class="lname">'+esc(it.name)+(it.belowMin?' <span class="badge">Abaixo do mínimo</span>':'')+(it.forecast?' <span class="badge">Pela previsão</span>':'')+'<small>'+(it.zero?'Sem estoque':('Restam '+fmtQty(it.qty,it.unit)))+'</small>'+(fTxt?'<span class="aviso-motivo">'+esc(fTxt)+'</span>':'')+'</span><span class="aviso-go" aria-hidden="true">›</span></button>';
+    }
+    var abaixo=low.filter(function(it){return it.belowMin;});
+    var previsao=low.filter(function(it){return !it.belowMin&&it.forecast;});
+    var pouco=low.filter(function(it){return !it.belowMin&&!it.forecast;});
+    html+='<section class="panel"><h3>⚠️ Está acabando</h3><p class="sub">Pouco estoque — jogue na lista para repor. Toque num item para abrir o produto no Estoque.</p>';
+    if(abaixo.length)html+='<h4 class="aviso-group-title">📉 Abaixo da quantidade mínima ('+abaixo.length+')</h4>'+abaixo.map(lowRow).join('');
+    if(previsao.length)html+='<h4 class="aviso-group-title">📈 Pela previsão de consumo ('+previsao.length+')</h4>'+previsao.map(lowRow).join('');
+    if(pouco.length)html+='<h4 class="aviso-group-title">📦 Pouco estoque ('+pouco.length+')</h4>'+pouco.map(lowRow).join('');
+    html+='<div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="addLowStockToListUi()">Jogar na lista</button></div></section>';
   }
   return html;
 }
@@ -6731,6 +6890,18 @@ function saveCheckout(){
   showToast(msg+' Total gasto: '+fmtBRL(r.purchase.totalPaid)+'.');
 }
 
+/* v2.3.9 (Fase 8): orçamento com os números separados em caixas
+   (orçamento, gasto, quanto ainda pode gastar) — mesmos valores e
+   mesmo cálculo de sempre, sem frase corrida com quatro informações. */
+function budgetNumbersHtml(s){
+  var third=s.overBudget
+    ?'<div class="budget-num over"><span class="bl">Passou do orçamento em</span><span class="bv">'+fmtBRL(round2(s.spent-s.budget))+'</span></div>'
+    :'<div class="budget-num remaining"><span class="bl">Ainda dá para gastar</span><span class="bv">'+fmtBRL(s.remaining)+'</span></div>';
+  return '<div class="budget-numbers">'
+    +'<div class="budget-num"><span class="bl">Orçamento</span><span class="bv">'+fmtBRL(s.budget)+'</span></div>'
+    +'<div class="budget-num"><span class="bl">Gasto</span><span class="bv">'+fmtBRL(s.spent)+'</span></div>'
+    +third+'</div>';
+}
 function renderInicio(){
   var hasLists=db.lists.length>0;
   var hasPurchases=db.purchases.length>0;
@@ -6760,11 +6931,13 @@ function renderInicio(){
     +'</section>';
   html+='<section class="panel"><h3>🛒 Atalhos</h3><div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="goPage(\'lista\')">Ver lista atual</button><button class="btn secondary" type="button" onclick="repeatLastMonthUi()">🔁 Repetir compra do mês passado</button></div></section>';
   if(s.budget>0){
-    html+=s.overBudget
-      ?'<section class="panel" style="border-color:var(--red)"><h3 style="color:var(--red)">⚠ Passou do orçamento</h3><p>Seu orçamento mensal de compras é '+fmtBRL(s.budget)+' e você já gastou '+fmtBRL(s.spent)+' — '+fmtBRL(round2(s.spent-s.budget))+' acima. Mês passado você gastou '+fmtBRL(cmp.prev.spent)+'.</p><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="textbtn" type="button" onclick="goToBudgetSettings()">Ajustar orçamento</button></div></section>'
-      :'<section class="panel"><h3>💰 Orçamento do mês</h3><p>Orçamento mensal: '+fmtBRL(s.budget)+' · Gasto: '+fmtBRL(s.spent)+' · Ainda dá para gastar: '+fmtBRL(s.remaining)+' · Mês passado: '+fmtBRL(cmp.prev.spent)+'.</p><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="textbtn" type="button" onclick="goToBudgetSettings()">Ajustar orçamento</button></div></section>';
+    html+='<section class="panel"'+(s.overBudget?' style="border-color:var(--red)"':'')+'><h3'+(s.overBudget?' style="color:var(--red)"':'')+'>'+(s.overBudget?'⚠ Passou do orçamento':'💰 Orçamento do mês')+'</h3>'
+      +'<p class="sub">'+esc(monthPeriodText())+'.</p>'
+      +budgetNumbersHtml(s)
+      +'<p class="sub">Mês passado: '+fmtBRL(cmp.prev.spent)+'.</p>'
+      +'<div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="textbtn" type="button" onclick="goToBudgetSettings()">Ajustar orçamento</button></div></section>';
   }else{
-    html+='<section class="panel"><h3>💰 Orçamento do mês</h3><p class="sub">Você ainda não definiu um orçamento mensal de compras. Defina um orçamento para acompanhar o gasto do mês aqui.</p><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="textbtn" type="button" onclick="goToBudgetSettings()">Ajustar orçamento</button></div></section>';
+    html+='<section class="panel"><h3>💰 Orçamento do mês</h3><p class="sub">'+esc(monthPeriodText())+'.</p><p class="sub">Você ainda não definiu um orçamento mensal de compras. Defina um orçamento para acompanhar o gasto do mês aqui.</p><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="textbtn" type="button" onclick="goToBudgetSettings()">Ajustar orçamento</button></div></section>';
   }
   html+=inicioStockSectionsHtml();
   if(nf.length){
@@ -7007,17 +7180,17 @@ function priceBudgetHtml(){
   var cmp=monthCompare(month);
   var s=cmp.cur,p=cmp.prev;
   var avgTxt='Média por compra: <b>'+fmtBRL(s.avgPerTrip)+'</b> (gasto do mês dividido por '+s.trips+(s.trips===1?' compra fechada':' compras fechadas')+') · Mês passado: '+fmtBRL(p.avgPerTrip)+' por compra em '+p.trips+(p.trips===1?' compra':' compras')+'.';
-  var line;
+  /* v2.3.9 (Fase 8): mesmo resumo do Início, números separados e
+     período indicado (mês do seletor do cabeçalho). */
+  var body;
   if(s.budget>0){
-    line='💰 <b>Orçamento do mês — '+esc(monthLabel(month))+':</b> '+fmtBRL(s.budget)+' · Gasto: '+fmtBRL(s.spent)+' · '
-      +(s.overBudget
-        ?'<span style="color:var(--red);font-weight:700">⚠ Passou do orçamento em '+fmtBRL(round2(s.spent-s.budget))+'</span>'
-        :'Ainda dá para gastar: <b>'+fmtBRL(s.remaining)+'</b>')
-      +' · Mês passado: '+fmtBRL(p.spent)+'.';
+    body=budgetNumbersHtml(s)+'<p class="sub">Mês passado: '+fmtBRL(p.spent)+'.</p>';
   }else{
-    line='💰 <b>Orçamento do mês — '+esc(monthLabel(month))+':</b> ainda não definido. Gasto do mês: '+fmtBRL(s.spent)+' · Mês passado: '+fmtBRL(p.spent)+'.';
+    body='<p>Orçamento ainda não definido.</p><div class="budget-numbers">'
+      +'<div class="budget-num"><span class="bl">Gasto do mês</span><span class="bv">'+fmtBRL(s.spent)+'</span></div>'
+      +'<div class="budget-num"><span class="bl">Mês passado</span><span class="bv">'+fmtBRL(p.spent)+'</span></div></div>';
   }
-  return '<section class="panel"><p>'+line+'</p><p class="sub">'+avgTxt+'</p>'
+  return '<section class="panel"><h3>💰 Orçamento do mês</h3><p class="sub">'+esc(monthPeriodText())+'.</p>'+body+'<p class="sub">'+avgTxt+'</p>'
     +'<div class="actions" style="justify-content:flex-start;margin-top:6px"><button class="textbtn" type="button" onclick="goPage(\'inicio\')">Ver orçamento no Início</button></div></section>';
 }
 
@@ -7303,7 +7476,7 @@ function renderPriceDetail(name){
 }
 function renderPrecos(){
   if(pricesProduct)return renderPriceDetail(pricesProduct);
-  var html=pageHead('Preços','Histórico e comparação de preços.');
+  var html=pageHead('Preços','Histórico e comparação de preços — período: '+monthLabel(month)+'.');
   var hasPrices=db.priceHistory.length>0;
   var hasPurchases=db.purchases.length>0;
   /* v2.3.6 (Fase 5): divisões internas com acessos no topo que rolam
@@ -7443,7 +7616,7 @@ function render(){
     }).join('');
   }
   var on=$('ownerName');if(on)on.textContent=db.settings.ownerName||'Márcio Campos';
-  var mf=$('monthFilter');if(mf&&!mf.value)mf.value=month;
+  syncMonthHeader(); /* v2.3.9: seletor de mês identificado, com aviso de mês não atual */
   var main=$('main');
   if(!main)return;
   captureSettingsDraft(); /* v2.3.8: rascunho de Ajustes sobrevive ao re-render */
@@ -12043,6 +12216,7 @@ window.__md={
   THEMES:THEMES,PAGES:PAGES,
   get db(){return db;},set db(v){db=v;},
   get page(){return page;},set page(v){page=v;},
+  get month(){return month;},set month(v){month=v;},currentMonth:currentMonth,
   get loadInfo(){return loadInfo;},
   get saveQuotaError(){return saveQuotaError;},
   defaults:defaults,normalize:normalize,migrate:migrate,
@@ -12174,6 +12348,10 @@ window.__md={
   get cookWith(){return cookWith;},set cookWith(v){cookWith=v;},
   get cookWithOpen(){return cookWithOpen;},set cookWithOpen(v){cookWithOpen=!!v;},
   goToWeeklyMenu:goToWeeklyMenu,recipeCardBadgesHtml:recipeCardBadgesHtml,
+  goToStockProduct:goToStockProduct,handleAndroidBack:handleAndroidBack,
+  detailOpen:detailOpen,closeDetail:closeDetail,syncMonthHeader:syncMonthHeader,
+  goToCurrentMonth:goToCurrentMonth,monthPeriodText:monthPeriodText,
+  budgetNumbersHtml:budgetNumbersHtml,showToast:showToast,
   recipeCardCostText:recipeCardCostText,
   normalizeRecipe:normalizeRecipe,findRecipe:findRecipe,
   parseRecipeIngredients:parseRecipeIngredients,ingredientsText:ingredientsText,

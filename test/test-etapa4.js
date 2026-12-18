@@ -320,7 +320,7 @@ function buyOne(md, opts) {
     let md = dom.window.__md;
     let s = md.monthSummary(cur);
     check('dentro: gasto 60 de 100, sobram 40', s.spent === 60 && s.remaining === 40 && s.overBudget === false, JSON.stringify(s));
-    check('Início mostra que ainda dá para gastar', md.renderInicio().includes('Ainda dá para gastar: R$ 40,00'));
+    check('Início mostra que ainda dá para gastar (número separado, v2.3.9)', (() => { const h = md.renderInicio(); return h.includes('budget-numbers') && h.includes('Ainda dá para gastar</span><span class="bv">R$ 40,00'); })());
     dom.window.close();
     // Estourado.
     dom = freshDom(mkSeed(50, [pu('a', cur + '-05', cur, 80, 80, 0)]));
@@ -328,7 +328,7 @@ function buyOne(md, opts) {
     s = md.monthSummary(cur);
     check('estourado: gasto 80 de 50, passou 30', s.spent === 80 && s.overBudget === true && s.remaining === -30, JSON.stringify(s));
     check('Início avisa que passou do orçamento', md.renderInicio().includes('Passou do orçamento'));
-    check('Preços também avisa que passou do orçamento', md.renderPrecos().includes('Passou do orçamento em R$ 30,00'));
+    check('Preços também avisa que passou do orçamento', md.renderPrecos().includes('Passou do orçamento em</span><span class="bv">R$ 30,00'));
     dom.window.close();
     // Desconto reduz o total gasto e o gasto do mês, sem mudar o preço histórico.
     dom = freshDom();

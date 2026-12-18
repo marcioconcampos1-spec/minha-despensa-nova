@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginHandle;
@@ -47,5 +48,39 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        registerBackHandler();
+    }
+
+    /* v2.3.9 (Fase 8): botão voltar do Android. Sem plugin novo (o
+       app continua com os 6 plugins): pergunta ao JS da página
+       (window.__mdHandleBack). Janela aberta fecha primeiro; sem
+       janela, detalhe dentro da aba (receita aberta, produto do
+       histórico de Preços) volta para a lista; sem detalhe, o JS
+       responde false e vale o comportamento padrão de sempre
+       (sair do app), repetindo o voltar sem este callback. */
+    private void registerBackHandler() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                try {
+                    if (getBridge() == null || getBridge().getWebView() == null) {
+                        setEnabled(false);
+                        getOnBackPressedDispatcher().onBackPressed();
+                        return;
+                    }
+                    getBridge().getWebView().evaluateJavascript(
+                        "(function(){try{return !!(window.__mdHandleBack&&window.__mdHandleBack());}catch(e){return false;}})()",
+                        value -> {
+                            if (!"true".equals(value)) {
+                                setEnabled(false);
+                                getOnBackPressedDispatcher().onBackPressed();
+                            }
+                        });
+                } catch (Exception e) {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                }
+            }
+        });
     }
 }
