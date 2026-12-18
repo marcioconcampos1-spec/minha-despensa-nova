@@ -406,20 +406,20 @@ console.log('== Backup: campos novos vão e voltam; backup antigo não apaga =='
   window.close();
 }
 
-console.log('== Versão 2.3.2 / v34 consistente ==');
+console.log('== Versão 2.3.3 / v35 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-  check('package.json 2.3.2 e npm test inclui esta suíte',
-    pkg.version === '2.3.2' && pkg.scripts.test.includes('test-v220.js'));
-  check('build.gradle versionCode 34 / versionName 2.3.2',
-    /versionCode 34\b/.test(gradle) && /versionName "2\.3\.2"/.test(gradle));
-  check('rodapé e APP_VERSION 2.3.2 (v34)',
-    HTML.includes('Versão 2.3.2 (v34)') && HTML.includes("APP_VERSION='2.3.2'"));
-  check('artefato do workflow minha-despensa-nova-v2.3.2',
-    workflow.includes('name: minha-despensa-nova-v2.3.2'));
+  check('package.json 2.3.3 e npm test inclui esta suíte',
+    pkg.version === '2.3.3' && pkg.scripts.test.includes('test-v220.js'));
+  check('build.gradle versionCode 35 / versionName 2.3.3',
+    /versionCode 35\b/.test(gradle) && /versionName "2\.3\.3"/.test(gradle));
+  check('rodapé e APP_VERSION 2.3.3 (v35)',
+    HTML.includes('Versão 2.3.3 (v35)') && HTML.includes("APP_VERSION='2.3.3'"));
+  check('artefato do workflow minha-despensa-nova-v2.3.3',
+    workflow.includes('name: minha-despensa-nova-v2.3.3'));
 }
 
-console.log('\nv2.3.2: ' + pass + ' passaram, ' + fail + ' falharam.');
+console.log('\nv2.3.3: ' + pass + ' passaram, ' + fail + ' falharam.');
 if (fail) { console.log('Falhas: ' + failures.join(' | ')); process.exit(1); }
