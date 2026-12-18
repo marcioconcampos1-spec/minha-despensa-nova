@@ -1,3 +1,50 @@
+# Minha Despensa (novo) — Entrega v2.3.8 (Fase 7 de 9 da reorganização: Ajustes — backup no topo, painéis recolhíveis)
+
+Data: 18/12/2026. Sétima fase da reorganização de layout aprovada (9 fases em sequência, resultado final ao fim): **Ajustes ganhou o backup no topo, painéis recolhíveis que lembram o estado, aviso de alteração não salva e dias de aviso por seletores**. Só apresentação/ordem e o jeito de escolher os dias: nenhuma função removida, nenhum cálculo alterado, nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") exatamente como estavam, Drive continua opcional (exportar/importar local sem conta nem internet) e o token nunca vai no backup. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.7 sem perder dados. Testes automatizados (mock/fixture, **não** no aparelho real): **2.501 checks, 100% verde** (`npm test` exit 0, 37 suítes, incluindo a nova `test/test-v238.js` com 56 checks).
+
+## APK intermediário instalável (Fase 7)
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v40.apk`
+- **Tamanho:** 12.626.159 bytes (~12,0 MB) · **MD5:** `69723c1a0405cbef83cd7d2f9a369412` (conferido igual no Drive)
+- **Versão:** 2.3.8 · **versionCode:** 40 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v39; assinatura v2 conferida com androguard — não há `apksigner`/`aapt` neste ambiente), instala por cima da v2.3.7 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1qjjiUIWSC3fidWNvbQgSl0WYuQfZqR44/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50386664887 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v2.3.8`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`, commit `8109871`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 40, versionName 2.3.8, label "Minha Despensa"), mesma chave da v39, 6 plugins em `capacitor.plugins.json`, permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `2303508fa852e09c3ff4c795f94e444b`, com o backup no topo, os painéis recolhíveis, o aviso de não salvo e os seletores dentro), Client ID do projeto Google próprio presente 1× e igual ao da v39 (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (fora o `index.html` e o manifesto de versão, todos os arquivos do APK são idênticos aos da v39), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## Como ficou Ajustes (de cima para baixo)
+
+1. **💾 Backup e sincronização no topo, sempre aberto:** primeiro a **data da última cópia e a situação** ("Última cópia: 16/12/2026 20:55 · Situação: cópia registrada neste aparelho, há 2 dias"; sem registro, "ainda não registrada neste aparelho" — a data já era guardada ao exportar/compartilhar/sincronizar, nenhuma data passada foi inventada; cópia com mais de 30 dias avisa os dias), depois **Sincronizar com Google Drive**, **Exportar backup** e **Restaurar do Google Drive** em botões grandes. O resto continua acessível em **"Mais opções de backup"** (recolhido, lembra o estado): conta Google e **Sair da conta Google**, **Importar backup**, **Exportar com senha**, **Compartilhar backup**, **Exportar para Excel**, cópia de antes da restauração, destino em Documentos e o "Saiba mais" de sempre.
+2. **🛒 Compras** (começa aberta — é a casa do **orçamento mensal**, com pessoas em casa e forma de pagamento padrão; os resumos no Início/Lista/Preços continuam), **⏰ Validade e alertas**, **🎨 Tema e nome** e **🔒 Bloqueio do aplicativo**: **painéis recolhíveis** que **lembram aberto/fechado neste aparelho** (estado fora do backup; restaurar não muda o que está aberto aqui). Quem configura pela primeira vez não fica perdido: Compras abre, os outros começam recolhidos com o **título dizendo o que tem dentro e o estado atual** (dias de aviso marcados, tema e nome, bloqueio ligado/desligado). O atalho "Ajustar orçamento" reabre Compras.
+3. **Salvar por painel mantido** (nada de salvamento automático silencioso) e **aviso de alteração não salva**: mudar um campo de Compras, Validade ou o nome e tentar trocar de aba — por toque ou deslize — abre a escolha **Salvar e sair / Sair sem salvar / Ficar aqui**, dizendo qual painel mudou; nada se perde em silêncio e ninguém fica preso. O que foi digitado também sobrevive a re-render da própria tela (ex.: trocar o tema com o orçamento digitado e não salvo).
+4. **Dias de aviso de validade por seletores** (chips "7 dias antes … No dia", toque ≥44px) no lugar de digitar números separados por vírgula. Os valores aceitos são os mesmos de antes (0 a 30): dia já configurado fora da lista padrão (configuração antiga, ex.: 14) ganha o próprio chip marcado; o dado gravado (`expiryAlertDays`/`expiryWarningDays`) e a regra dos avisos são equivalentes, e nenhum chip marcado volta ao padrão 3, 1, 0 (como o campo vazio antes).
+5. **⚠️ Zona de perigo isolada no final**, com a confirmação de sempre. Temas, nome, PIN/digital e começo guiado idênticos.
+
+## Verificação visual
+
+- Capturas em `capturas-v238/` (`ajustes-padrao.png`, `ajustes-feira.png`, `ajustes-padrao-pagina-inteira.png`): Chromium headless 412×915 (página inteira 412×2330), com orçamento e última cópia semeados pelo próprio app, nos temas Padrão e Feira. Conferido nas imagens: backup no topo com última cópia/situação e as três ações, Compras aberta no Padrão, Compras recolhida e Validade expandida com os chips no Feira, e na página inteira as "Mais opções de backup" abertas, os painéis recolhidos com resumo e a Zona de perigo no fim.
+- **Limite honesto:** é renderização em navegador de computador, **não** o aparelho real — tamanho de tela, WebView e toque com o dedo só se confirmam instalando e testando (checklist abaixo).
+
+## Checks novos (56, em `test/test-v238.js`)
+
+Ordem dos painéis e estado inicial (backup aberto no topo, Compras aberta, demais recolhidos com resumo no título, orçamento em Compras, CSS de 44px); recolher/expandir lembrando o estado (toque expande e grava, lembra ao voltar e no localStorage, atalho do orçamento reabre, estado fora do backup); backup (sem registro com estado honesto, ações principais na ordem situação → Sincronizar → Exportar → Restaurar, demais opções na área expandida sem esconder nenhuma, sair da conta perto do e-mail, data/situação com registro e com cópia antiga, registro da data ao exportar/sincronizar); backup funcionando igual (round-trip importar/restaurar com lista e orçamento, sem PIN/token/painéis, com senha abrindo só com a senha, Excel sem marcar última cópia, exportar baixando e registrando); aviso de não salvo (painel marcado, trocar de aba abre o aviso e fica, três escolhas, Ficar aqui mantendo o digitado, Salvar e sair gravando, Sair sem salvar mantendo o valor antigo sem rascunho fantasma, deslize também avisando, rascunho sobrevivendo à troca de tema); seletores de dias (sem campo de vírgula, chips marcados conforme a configuração, marcar/desmarcar, salvar gravando o mesmo dado, nenhum marcado voltando ao padrão, configuração antiga 14/2 marcada e mantida); temas/PIN/zona de perigo intactos; dado antigo abrindo igual (orçamento/pessoas/pagamento/mínimo, dias marcados, última cópia, estado inicial); versão 2.3.8/v40 consistente e nomes do Marcio intactos. As asserções antigas de versão foram atualizadas para 2.3.8/v40 e as de ordem/campo de dias de Ajustes para o desenho novo desta fase, sem afrouxar comportamento.
+
+## Limites honestos (v2.3.8)
+
+- **Nada foi testado no aparelho real nesta entrega** — os 2.501 checks são automatizados (jsdom, gesto simulado) e as capturas são de navegador. A validação que falta é instalar por cima da v2.3.7 no celular e conferir Ajustes com o dedo (principalmente se os painéis recolhidos ficam claros, se o aviso de não salvo aparece ao sair sem salvar e se os chips de dias são fáceis de marcar).
+- É um APK **intermediário** da Fase 7 de 9; as fases seguintes serão delegadas depois e nada delas foi antecipado aqui.
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da v2.3.7** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.3.8 (v40)".
+2. **Ajustes:** backup no topo com a data da última cópia e a situação; Sincronizar, Exportar e Restaurar logo abaixo; o resto em "Mais opções de backup".
+3. **Painéis:** Compras, Validade, Tema e nome e Bloqueio recolhendo/expandindo ao tocar no título — e lembrando do jeito que ficaram ao sair e voltar.
+4. **Não salvo:** mudar o orçamento sem salvar e tentar trocar de aba — o app pergunta Salvar e sair / Sair sem salvar / Ficar aqui.
+5. **Dias de aviso:** em Validade e alertas, marcar/desmarcar os dias nos chips e salvar; os avisos continuam nos dias marcados.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.3.7 (Fase 6 de 9 da reorganização: Receitas — acabamento)
 
 Data: 18/12/2026. Sexta fase da reorganização de layout aprovada (9 fases em sequência, resultado final ao fim): **o cartão de receita ficou moderadamente menor, "O que cozinhar com isto?" começa recolhido, o cardápio da semana subiu e ganhou atalho na Lista**. Só apresentação/ordem: nenhuma função removida, nenhum cálculo alterado (porções, ingredientes, custo e calorias idênticos), nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") exatamente como estavam, formato JSON de receitas intacto. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.6 sem perder dados. Testes automatizados (mock/fixture, **não** no aparelho real): **2.445 checks, 100% verde** (`npm test` exit 0, 36 suítes, incluindo a nova `test/test-v237.js` com 53 checks).
