@@ -59,7 +59,7 @@ function touch(el, type, x, y) {
     check('rodapé: dados salvos neste aparelho', doc.body.textContent.includes('Seus dados ficam salvos neste aparelho.'));
     check('rodapé: Criado por Márcio ConCampos • 2026', doc.body.textContent.includes('Criado por Márcio ConCampos • 2026'));
     check('logo do cabeçalho é a arte aprovada (img transparente, mesma do launcher)', doc.querySelector('.logo img') !== null && doc.querySelector('.logo img').getAttribute('src') === 'img/app-icon.png' && HTML.includes('carrinho de compras com sacola de papel, cenouras, maçã e pão'));
-    check('marcador de versão 2.3.7', doc.body.textContent.includes('Versão 2.3.7'));
+    check('marcador de versão 2.3.8', doc.body.textContent.includes('Versão 2.3.8'));
     check('nunca referencia a chave do Minhas Finanças', !HTML.includes('meuFinanceiro_v1'));
     check('nunca referencia o pacote antigo', !HTML.includes('com.marcioconcampos.minhadespensa"') && !HTML.includes('minhadespensa"'));
     window.close();
@@ -388,7 +388,7 @@ function touch(el, type, x, y) {
     check('Ajustes tem Temas', txt.includes('Tema'));
     check('Ajustes tem nome do proprietário editável', !!window.document.getElementById('ownerNameInput'));
     check('Ajustes tem "Ver o começo guiado de novo"', txt.includes('Ver o começo guiado de novo'));
-    check('Ajustes tem bloqueio (PIN/digital)', txt.includes('Bloqueio do app'));
+    check('Ajustes tem bloqueio (PIN/digital)', txt.includes('Bloqueio do aplicativo'));
     check('Ajustes tem zona de perigo', txt.includes('Zona de perigo'));
     check('Ajustes tem backup/Excel (Etapa 6, final)', txt.includes('Backup e sincronização') && txt.includes('Exportar para Excel'));
     // Editar nome do proprietário.

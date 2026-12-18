@@ -1,10 +1,10 @@
 {
   "name": "minha-despensa-nova",
-  "version": "2.3.7",
+  "version": "2.3.8",
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test/test-etapa1.js && node test/test-etapa2.js && node test/test-etapa3.js && node test/test-etapa4.js && node test/test-etapa5.js && node test/test-etapa6.js && node test/test-etapa7.js && node test/test-plugins.js && node test/test-icon.js && node test/test-v109.js && node test/test-v110.js && node test/test-v111.js && node test/test-v120.js && node test/test-v130.js && node test/test-v131.js && node test/test-v140.js && node test/test-v141.js && node test/test-v150.js && node test/test-v160.js && node test/test-evolucao-etapa1.js && node test/test-evolucao-etapa2.js && node test/test-evolucao-etapa3.js && node test/test-evolucao-etapa4.js && node test/test-v201.js && node test/test-v210.js && node test/test-v220.js && node test/test-v221.js && node test/test-v222.js && node test/test-v230.js && node test/test-v231.js && node test/test-v232.js && node test/test-v233.js && node test/test-v234.js && node test/test-v235.js && node test/test-v236.js && node test/test-v237.js"
+    "test": "node test/test-etapa1.js && node test/test-etapa2.js && node test/test-etapa3.js && node test/test-etapa4.js && node test/test-etapa5.js && node test/test-etapa6.js && node test/test-etapa7.js && node test/test-plugins.js && node test/test-icon.js && node test/test-v109.js && node test/test-v110.js && node test/test-v111.js && node test/test-v120.js && node test/test-v130.js && node test/test-v131.js && node test/test-v140.js && node test/test-v141.js && node test/test-v150.js && node test/test-v160.js && node test/test-evolucao-etapa1.js && node test/test-evolucao-etapa2.js && node test/test-evolucao-etapa3.js && node test/test-evolucao-etapa4.js && node test/test-v201.js && node test/test-v210.js && node test/test-v220.js && node test/test-v221.js && node test/test-v222.js && node test/test-v230.js && node test/test-v231.js && node test/test-v232.js && node test/test-v233.js && node test/test-v234.js && node test/test-v235.js && node test/test-v236.js && node test/test-v237.js && node test/test-v238.js"
   },
   "keywords": [],
   "author": "",

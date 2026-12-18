@@ -185,7 +185,7 @@ console.log('== v1.6.0 Estoque reordenado ==');
   md.useOne('Leite', {});
   md.goPage('estoque');
   const html = mainHtml(window);
-  check('ordem (v2.3.7 Fase 4): Buscar → filtros → painel da nota compacto → cartões → Guardar à mão → Histórico',
+  check('ordem (v2.3.8 Fase 4): Buscar → filtros → painel da nota compacto → cartões → Guardar à mão → Histórico',
     ordered(html, ['🔎 Buscar no estoque', 'data-place-filter="geladeira"', '🧾 Chegou do mercado?',
       '🧾 Ler QR code da nota', 'data-stock-card', '➕ Guardar um produto à mão', '📋 Histórico de movimentações']));
   const form = window.document.getElementById('stockFormPanel');
@@ -282,13 +282,14 @@ console.log('== v1.6.0 Ajustes ==');
   md.db.settings.driveAccount = { email: 'teste@gmail.com', name: 'Teste' };
   md.goPage('ajustes');
   const html = mainHtml(window);
-  check('ordem dos painéis de Ajustes', ordered(html, ['🛒 Compras', '⏰ Validade e alertas',
-    '💾 Backup e sincronização', '🔒 Bloqueio do app', '🎨 Tema e nome', '⚠️ Zona de perigo']));
+  check('ordem dos painéis de Ajustes (v2.3.8: backup no topo)', ordered(html, ['💾 Backup e sincronização',
+    '🛒 Compras', '⏰ Validade e alertas', '🎨 Tema e nome', '🔒 Bloqueio do aplicativo', '⚠️ Zona de perigo']));
   check('Sincronizar com Google Drive em destaque',
     html.includes('<button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button>'));
-  check('Exportar/Importar como par secundário lado a lado',
-    html.includes('class="backup-pair"') && html.includes('btn secondary" type="button" onclick="exportBackup()">⬇️ Exportar backup')
-    && html.includes('for="backupFileInput" class="btn secondary"'));
+  check('Exportar nas ações principais; Importar em Mais opções (v2.3.8)',
+    html.includes('class="backup-main-actions"') && html.includes('btn secondary" type="button" onclick="exportBackup()">⬇️ Exportar backup')
+    && html.includes('for="backupFileInput" class="btn secondary"')
+    && html.indexOf('Importar backup') > html.indexOf('Mais opções de backup'));
   check('Compartilhar/Excel como botões de texto discretos',
     html.includes('class="textbtn" type="button" onclick="shareBackupFile') && html.includes('📤 Compartilhar backup')
     && html.includes('class="textbtn" type="button" onclick="exportExcel()">📊 Exportar para Excel'));
@@ -378,14 +379,14 @@ console.log('== v1.6.0 versão consistente ==');
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-  check('rodapé marca Versão 2.3.7 (v39)', HTML.includes('Versão 2.3.7 (v39)'));
-  check('APP_VERSION 2.3.7', /var APP_VERSION='2\.3\.7'/.test(HTML));
-  check('package.json versão 2.3.7', pkg.version === '2.3.7');
+  check('rodapé marca Versão 2.3.8 (v40)', HTML.includes('Versão 2.3.8 (v40)'));
+  check('APP_VERSION 2.3.8', /var APP_VERSION='2\.3\.8'/.test(HTML));
+  check('package.json versão 2.3.8', pkg.version === '2.3.8');
   check('npm test inclui test-v160.js', pkg.scripts.test.includes('test-v160.js'));
-  check('build.gradle versionCode 39 / versionName 2.3.7',
-    /versionCode 39/.test(gradle) && /versionName "2\.3\.7"/.test(gradle));
-  check('artefato do workflow minha-despensa-nova-v2.3.7',
-    workflow.includes('name: minha-despensa-nova-v2.3.7'));
+  check('build.gradle versionCode 40 / versionName 2.3.8',
+    /versionCode 40/.test(gradle) && /versionName "2\.3\.8"/.test(gradle));
+  check('artefato do workflow minha-despensa-nova-v2.3.8',
+    workflow.includes('name: minha-despensa-nova-v2.3.8'));
 }
 
 console.log('\nv1.6.0: ' + pass + ' passaram, ' + fail + ' falharam.');

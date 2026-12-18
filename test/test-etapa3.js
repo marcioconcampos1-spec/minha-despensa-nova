@@ -266,7 +266,9 @@ function lot(md, name, extra) {
     window.document.getElementById('main').innerHTML = '';
     md.page = 'ajustes';
     md.render();
-    window.document.getElementById('expiryAlertDaysInput').value = '2, 0';
+    // v2.3.8 (Fase 7): dias por seletores — marca 2, desmarca 3 e 1 (fica 2, 0).
+    const chip = (d) => window.document.querySelector('.expiry-day-chip[data-days="' + d + '"]');
+    chip(2).click(); chip(3).click(); chip(1).click();
     window.document.getElementById('defaultMinStockInput').value = '2';
     md.saveStockSettings();
     check('dias de aviso configuráveis (2, 0)', eq(md.expiryAlertDays(), [2, 0]));

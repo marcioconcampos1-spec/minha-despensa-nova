@@ -363,6 +363,24 @@ details.more-details>summary::-webkit-details-marker{display:none}
 details.more-details>summary::after{content:"▾";margin-left:auto;color:var(--muted)}
 details.more-details[open]>summary::after{content:"▴"}
 .more-details-body{padding:0 14px 14px}
+/* v2.3.8 (Fase 7): Ajustes — backup no topo e painéis recolhíveis
+   com título que diz o que tem dentro (e o estado atual); chips de
+   dias de aviso e situação da última cópia. Alvos >= 44px, só
+   variáveis dos 4 temas. */
+.settings-panel{margin-bottom:14px}
+.settings-panel>summary{min-height:56px}
+.settings-panel .panel-title{display:flex;flex-direction:column;gap:2px;min-width:0}
+.settings-panel .panel-title small{font-weight:400;color:var(--muted);font-size:12.5px;line-height:1.4}
+.backup-status{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:12px 14px;margin:10px 0}
+.backup-status p{margin:0}
+.backup-status p+p{margin-top:4px}
+.backup-main-actions{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.backup-main-actions .btn{width:100%;min-height:48px;text-align:center}
+.expiry-day-chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.expiry-day-chip{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;padding:9px 14px;font-weight:700;min-height:44px;font-size:13.5px}
+.expiry-day-chip.active{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent2)}
+.unsaved-actions{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.unsaved-actions .btn{width:100%;min-height:48px}
 .inline-field{display:flex;gap:8px;align-items:stretch}
 .inline-field input{flex:1;min-width:0}
 .inline-field .btn{flex:none;padding:10px 14px}
@@ -484,7 +502,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.3.7 (v39)</p>
+<p class="footer">Minha Despensa • Versão 2.3.8 (v40)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -494,6 +512,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div class="modal" id="pinModal"><div class="dialog"><div class="dialog-head"><h3 id="pinModalTitle">Criar PIN</h3><button class="iconbtn" aria-label="Fechar" onclick="closePinModal()">✕</button></div><p class="sub" id="pinModalText"></p><div class="formgrid"><div class="field"><label id="pinSetupLabel">PIN (4 dígitos) *</label><input id="pinSetupInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></div><div class="field" id="pinConfirmField"><label>Confirmar PIN *</label><input id="pinSetupConfirm" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></div></div><label class="checkline" id="pinBioLine"><input type="checkbox" id="pinBiometricCheck"><span>Usar a digital já cadastrada no celular para desbloquear</span></label><div class="actions"><button type="button" class="btn secondary" onclick="closePinModal()">Cancelar</button><button type="button" class="btn" id="pinSaveBtn" onclick="savePinSetup()">Salvar PIN</button></div></div></div>
 
 <div class="modal" id="confirmModal"><div class="dialog"><div class="dialog-head"><h3 id="confirmTitle">Confirmar</h3><button class="iconbtn" aria-label="Fechar" onclick="closeConfirm()">✕</button></div><div id="confirmBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeConfirm()">Cancelar</button><button type="button" class="btn danger" id="confirmYesBtn">Confirmar</button></div></div></div>
+
+<div class="modal" id="unsavedModal"><div class="dialog"><div class="dialog-head"><h3>Alterações não salvas</h3><button class="iconbtn" aria-label="Fechar" onclick="unsavedStay()">✕</button></div><p class="sub" id="unsavedText">Você mudou ajustes e ainda não salvou. O que quer fazer?</p><div class="unsaved-actions"><button type="button" class="btn" onclick="unsavedSaveAndLeave()">Salvar e sair</button><button type="button" class="btn secondary" onclick="unsavedLeaveWithoutSaving()">Sair sem salvar</button><button type="button" class="btn secondary" onclick="unsavedStay()">Ficar aqui</button></div></div></div>
 
 <div class="modal" id="checkoutModal"><div class="dialog"><div class="dialog-head"><h3 id="checkoutTitle">Fechar compra</h3><button class="iconbtn" aria-label="Fechar" onclick="closeCheckout()">✕</button></div><div id="checkoutBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeCheckout()">Cancelar</button><span class="footer-total" id="checkoutFooterTotal"></span><button type="button" class="btn" onclick="saveCheckout()">Salvar compra</button></div></div></div>
 
@@ -530,7 +550,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.3.7';
+var APP_VERSION='2.3.8';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -965,7 +985,12 @@ function defaults(){
       ownerName:'Márcio Campos',theme:'padrao',monthlyBudget:0,
       reminderDay:6,reminderHour:9,peopleInHouse:1,defaultPayment:'pix',expiryWarningDays:3,expiryAlertDays:[3,1,0],notifIds:[],defaultMinStock:1,
       dietMode:false,lastBackup:null,onboardingDone:false,backupReminderId:null,
-      lockEnabled:false,pinHash:'',lockBiometric:false
+      lockEnabled:false,pinHash:'',lockBiometric:false,
+      /* v2.3.8 (Fase 7): painéis de Ajustes recolhidos lembram o
+         estado neste aparelho (não vai no backup). Começo sensato:
+         Compras aberta (orçamento), as outras recolhidas com o
+         resumo no título; Backup sempre aberto no topo. */
+      settingsPanels:{compras:true,validade:false,tema:false,bloqueio:false,backupMais:false}
     },
     categories:[],products:[],lists:[],stockLots:[],movements:[],
     purchases:[],priceHistory:[],recipes:[],preList:defaultPreList(),
@@ -1451,9 +1476,151 @@ function showToast(msg){
   toastTimer=setTimeout(function(){t.classList.add('hide');t.classList.remove('show');},3200);
 }
 
+
+/* v2.3.8 (Fase 7) — AJUSTES: painéis recolhíveis lembrados e aviso
+   de alteração não salva. O estado recolhido/aberto fica nos ajustes
+   deste aparelho (settingsPanels; não vai no backup). Salvar continua
+   por painel, sem salvamento automático silencioso: mudar um campo e
+   tentar trocar de aba (toque ou deslize) abre a escolha Salvar e
+   sair / Sair sem salvar / Ficar aqui — nada se perde em silêncio e
+   ninguém fica preso. O rascunho digitado sobrevive a re-render da
+   própria tela (ex.: trocar o tema) até salvar ou sair sem salvar. */
+var SETTINGS_PANEL_DEFAULTS={compras:true,validade:false,tema:false,bloqueio:false,backupMais:false};
+function settingsPanels(){
+  if(!db.settings)db.settings={};
+  var cur=(db.settings.settingsPanels&&typeof db.settings.settingsPanels==='object')?db.settings.settingsPanels:{};
+  var out={};
+  Object.keys(SETTINGS_PANEL_DEFAULTS).forEach(function(k){
+    out[k]=typeof cur[k]==='boolean'?cur[k]:SETTINGS_PANEL_DEFAULTS[k];
+  });
+  db.settings.settingsPanels=out;
+  return out;
+}
+function settingsPanelOpen(key){return !!settingsPanels()[key];}
+function toggleSettingsPanel(key){
+  var panels=settingsPanels();
+  if(!(key in panels))return false;
+  panels[key]=!panels[key];
+  saveData();
+  return panels[key];
+}
+function setSettingsPanelOpen(key,open){
+  var panels=settingsPanels();
+  if(!(key in panels))return false;
+  if(panels[key]!==!!open){panels[key]=!!open;saveData();}
+  return panels[key];
+}
+var settingsDraft=null;
+var settingsUserEdited=false;
+var pendingSettingsNav=null;
+var settingsNavBypass=false; /* escolha já feita no aviso: não perguntar de novo */
+function settingsFieldEdited(){settingsUserEdited=true;}
+function expiryDayChipsSelected(){
+  var chips=document.querySelectorAll('.expiry-day-chip.active');
+  var days=[];
+  for(var i=0;i<chips.length;i++){
+    var v=Math.round(num(chips[i].getAttribute('data-days')));
+    if(v>=0&&v<=30&&days.indexOf(v)<0)days.push(v);
+  }
+  days.sort(function(a,b){return b-a;});
+  return days;
+}
+function captureSettingsDraft(){
+  if(page!=='ajustes'||!settingsUserEdited)return;
+  var b=$('budgetInput');
+  if(!b)return;
+  settingsDraft={
+    budget:b.value,
+    people:$('peopleInput')?$('peopleInput').value:'',
+    payment:$('defaultPaymentInput')?$('defaultPaymentInput').value:'',
+    expiryDays:expiryDayChipsSelected(),
+    minStock:$('defaultMinStockInput')?$('defaultMinStockInput').value:'',
+    ownerName:$('ownerNameInput')?$('ownerNameInput').value:''
+  };
+}
+function clearSettingsDraft(){settingsDraft=null;settingsUserEdited=false;}
+function sameDays(a,b){
+  if(a.length!==b.length)return false;
+  for(var i=0;i<a.length;i++)if(a[i]!==b[i])return false;
+  return true;
+}
+/* Quais painéis com Salvar têm alteração ainda não salva (lendo a
+   tela; sem a tela de Ajustes montada, nenhum). */
+function settingsDirtyPanels(){
+  var dirty=[];
+  if(page!=='ajustes')return dirty;
+  var b=$('budgetInput'),pe=$('peopleInput'),pay=$('defaultPaymentInput');
+  if(b&&(
+    num(b.value)!==num(db.settings.monthlyBudget)
+    ||Math.max(1,Math.round(num(pe&&pe.value)||1))!==(num(db.settings.peopleInHouse)>0?num(db.settings.peopleInHouse):1)
+    ||(pay&&pay.value!==(db.settings.defaultPayment||'pix'))
+  ))dirty.push('compras');
+  var min=$('defaultMinStockInput');
+  if(min&&(
+    !sameDays(expiryDayChipsSelected(),expiryAlertDays().slice().sort(function(x,y){return y-x;}))
+    ||(num(min.value)>0?num(min.value):1)!==(num(db.settings.defaultMinStock)>0?num(db.settings.defaultMinStock):1)
+  ))dirty.push('validade');
+  var owner=$('ownerNameInput');
+  if(owner&&String(owner.value||'').trim()!==String(db.settings.ownerName||'').trim())dirty.push('tema');
+  return dirty;
+}
+var SETTINGS_PANEL_LABELS={compras:'Compras',validade:'Validade e alertas',tema:'Tema e nome'};
+function openUnsavedSettingsModal(targetId,dirty){
+  pendingSettingsNav=targetId;
+  var t=$('unsavedText');
+  if(t)t.textContent='Você mudou '+(dirty||[]).map(function(k){return SETTINGS_PANEL_LABELS[k]||k;}).join(' e ')
+    +' e ainda não salvou. Salvar antes de sair, sair sem salvar ou ficar aqui?';
+  var m=$('unsavedModal');if(m)m.classList.add('open');
+  document.body.classList.add('modal-open');
+}
+function closeUnsavedSettingsModal(){
+  var m=$('unsavedModal');if(m)m.classList.remove('open');
+  document.body.classList.remove('modal-open');
+}
+function unsavedStay(){pendingSettingsNav=null;closeUnsavedSettingsModal();return false;}
+function unsavedLeaveWithoutSaving(){
+  var target=pendingSettingsNav;
+  pendingSettingsNav=null;
+  closeUnsavedSettingsModal();
+  clearSettingsDraft();
+  settingsNavBypass=true;
+  if(target)return goPage(target);
+  settingsNavBypass=false;
+  return false;
+}
+function unsavedSaveAndLeave(){
+  var target=pendingSettingsNav;
+  var dirty=settingsDirtyPanels();
+  if(dirty.indexOf('compras')>=0)saveShoppingSettings();
+  if(dirty.indexOf('validade')>=0)saveStockSettings();
+  if(dirty.indexOf('tema')>=0)saveOwnerName();
+  if(settingsDirtyPanels().length){
+    /* Algo não salvou (ex.: nome vazio): fica aqui, sem perder nada. */
+    pendingSettingsNav=null;
+    closeUnsavedSettingsModal();
+    showToast('Não salvei tudo — confira o painel e tente de novo.');
+    return false;
+  }
+  pendingSettingsNav=null;
+  closeUnsavedSettingsModal();
+  clearSettingsDraft();
+  if(target)return goPage(target);
+  return false;
+}
+/* true = pode sair de Ajustes; false = aviso aberto, fica na tela. */
+function guardLeaveSettings(targetId){
+  if(settingsNavBypass){settingsNavBypass=false;return true;}
+  if(page!=='ajustes'||targetId==='ajustes')return true;
+  var dirty=settingsDirtyPanels();
+  if(!dirty.length)return true;
+  openUnsavedSettingsModal(targetId,dirty);
+  return false;
+}
+
 /* NAVEGAÇÃO */
 function goPage(id){
   if(!PAGES.some(function(p){return p.id===id;}))return false;
+  if(!guardLeaveSettings(id))return false;
   /* v1.6.0: o "Mercado mais barato" de Preços abre na aba que ficou
      aberta na Lista. */
   if(id==='precos'&&typeof listTab!=='undefined')cheapestListType=listTab;
@@ -1465,12 +1632,16 @@ function goPageDelta(d){
   var idx=PAGES.findIndex(function(p){return p.id===page;});
   var next=idx+d;
   if(next<0||next>=PAGES.length)return false; /* trava na primeira e na última */
+  if(!guardLeaveSettings(PAGES[next].id))return false;
   if(PAGES[next].id==='precos'&&typeof listTab!=='undefined')cheapestListType=listTab;
   page=PAGES[next].id;render();
   return true;
 }
 /* v1.6.0: atalhos do Início que levam direto à seção em Ajustes. */
 function goToSettingsSection(panelId){
+  /* Atalho para um painel recolhido abre o painel (ex.: Ajustar
+     orçamento cai em Compras aberta, nunca numa caixa fechada). */
+  if(panelId==='comprasPanel')setSettingsPanelOpen('compras',true);
   page='ajustes';render();
   try{window.scrollTo(0,0);}catch(e){}
   var el=$(panelId);
@@ -4402,14 +4573,46 @@ function addLowStockToList(){
 }
 
 /* --- AJUSTES DE ESTOQUE (dias de aviso e mínimo padrão) --- */
+/* v2.3.8 (Fase 7): dias de aviso por seletores (chips), sem digitar
+   números separados por vírgula. Os valores aceitos são os mesmos de
+   antes (0 a 30 dias): os chips padrão são 7/5/3/2/1/0 e qualquer
+   dia já configurado fora dessa lista (configuração antiga) ganha
+   o próprio chip marcado — nada muda no dado gravado
+   (expiryAlertDays/expiryWarningDays) nem na regra dos avisos. */
+var EXPIRY_DAY_CHIP_VALUES=[7,5,3,2,1,0];
+function expiryDayChipLabel(d){
+  if(d===0)return 'No dia';
+  if(d===1)return '1 dia antes';
+  return d+' dias antes';
+}
+function expiryDayChipsHtml(selected){
+  var values=EXPIRY_DAY_CHIP_VALUES.slice();
+  (selected||[]).forEach(function(d){
+    var v=Math.round(num(d));
+    if(v>=0&&v<=30&&values.indexOf(v)<0)values.push(v);
+  });
+  values.sort(function(a,b){return b-a;});
+  return '<div class="expiry-day-chips" role="group" aria-label="Dias de aviso antes de vencer">'
+    +values.map(function(d){
+      var on=(selected||[]).indexOf(d)>=0;
+      return '<button type="button" class="expiry-day-chip'+(on?' active':'')+'" data-days="'+d+'" aria-pressed="'+(on?'true':'false')+'" onclick="toggleExpiryDayChip(this)">'+expiryDayChipLabel(d)+'</button>';
+    }).join('')
+    +'</div>';
+}
+function toggleExpiryDayChip(btn){
+  if(!btn)return false;
+  var on=btn.classList.toggle('active');
+  btn.setAttribute('aria-pressed',on?'true':'false');
+  settingsFieldEdited();
+  return on;
+}
 function saveStockSettings(){
-  var d=$('expiryAlertDaysInput'),m=$('defaultMinStockInput');
-  var days=[];
-  if(d){
-    String(d.value||'').split(',').forEach(function(x){
-      var v=Math.round(num(x));
-      if(v>=0&&v<=30&&days.indexOf(v)<0)days.push(v);
-    });
+  var m=$('defaultMinStockInput');
+  var days=expiryDayChipsSelected();
+  if(!days.length&&!document.querySelector('.expiry-day-chip')){
+    /* Sem os chips na tela (chamada fora de Ajustes): mantém o que
+       já estava configurado, como antes. */
+    days=expiryAlertDays().slice();
   }
   if(!days.length)days=[3,1,0];
   days.sort(function(a,b){return b-a;});
@@ -7137,28 +7340,63 @@ function renderAjustes(){
   var lockStatus=lock.lockEnabled
     ?'Bloqueio ligado'+(lock.lockBiometric?' — com digital do celular.':' — só com PIN.')
     :'Bloqueio desligado — o app abre sem pedir PIN.';
-  /* v1.6.0: Compras → Validade e alertas → Backup e sincronização
-     → Bloqueio do app → Tema e nome → Zona de perigo. */
-  return pageHead('Ajustes','Compras, backup, bloqueio, tema e dados.')
-+'<section class="panel" id="comprasPanel"><h3>🛒 Compras</h3><p class="sub">Orçamento mensal, quantas pessoas comem em casa e como você costuma pagar.</p><div class="formgrid">'
-  +'<div class="field"><label for="budgetInput">Orçamento mensal de compras (R$)</label><input id="budgetInput" type="number" min="0" step="0.01" inputmode="decimal" value="'+(num(db.settings.monthlyBudget)>0?db.settings.monthlyBudget:'')+'" placeholder="0,00"></div>'
-  +'<div class="field"><label for="peopleInput">Pessoas em casa</label><input id="peopleInput" type="number" min="1" step="1" value="'+(num(db.settings.peopleInHouse)>0?db.settings.peopleInHouse:1)+'"></div>'
-  +'<div class="field"><label for="defaultPaymentInput">Forma de pagamento padrão</label><select id="defaultPaymentInput">'+paymentOptions(db.settings.defaultPayment||'pix')+'</select></div>'
-  +'</div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveShoppingSettings()">Salvar ajustes de compras</button></div></section>'
-+'<section class="panel"><h3>⏰ Validade e alertas</h3><p class="sub">O app avisa quando algo está perto de vencer, às 9h, nos dias que você escolher — e mostra o aviso também na tela Início.</p><div class="formgrid">'
-  +'<div class="field"><label for="expiryAlertDaysInput">Dias de aviso antes de vencer (separados por vírgula)</label><input id="expiryAlertDaysInput" type="text" inputmode="numeric" value="'+esc(expiryAlertDays().join(', '))+'" placeholder="3, 1, 0"><small class="sub">Ex.: 3, 1, 0 avisa 3 dias antes, 1 dia antes e no dia do vencimento.</small></div>'
-  +'<div class="field"><label for="defaultMinStockInput">Quantidade mínima padrão no estoque</label><input id="defaultMinStockInput" type="number" min="1" step="any" value="'+esc(String(num(db.settings.defaultMinStock)>0?db.settings.defaultMinStock:1))+'"><small class="sub">Vale para produto sem quantidade mínima própria: abaixo disso, ele aparece em “Está acabando” no Início.</small></div>'
-  +'</div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveStockSettings()">Salvar alertas de validade</button></div></section>'
-+'<section class="panel" id="backupPanel"><h3>💾 Backup e sincronização</h3><p class="sub">Guarde uma cópia dos seus dados para recuperar tudo neste ou em outro celular.</p><p class="sub" style="margin-top:8px">📅 '+esc(lastBackupText())+'</p>'+backupReminderHtml()+'<div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button></div><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn secondary" type="button" onclick="listDriveBackups()">☁️ Restaurar do Google Drive</button></div>'+driveAccountHtml()+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" class="backup-pair"><button class="btn secondary" type="button" onclick="exportBackup()">⬇️ Exportar backup</button><label for="backupFileInput" class="btn secondary" style="cursor:pointer">⬆️ Importar backup</label></div><input type="file" id="backupFileInput" class="file-input-hidden" accept=".json,application/json" onchange="handleBackupFile(event)"><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="textbtn" type="button" onclick="shareBackupFile(\'drive\')">📤 Compartilhar backup</button><button class="textbtn" type="button" onclick="openBackupPasswordModal(\'export\')">🔐 Exportar com senha</button><button class="textbtn" type="button" onclick="exportExcel()">📊 Exportar para Excel</button></div>'+preRestoreBackupHtml()+'<p class="sub" style="margin-top:12px">Fica em Documentos &gt; minha-despensa-backup-DD-MM-AAAA-HH-MM.json. Para recuperar, toque em Importar backup e escolha esse arquivo.</p><details><summary>Saiba mais</summary><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p><p class="sub"><b>Google Drive — como funciona:</b> toque em “Sincronizar com Google Drive” e entre com a sua conta Google (uma vez). O app procura no SEU Drive uma pasta chamada “Minha Despensa”; se não existir, cria automaticamente na raiz. O backup vai para dentro dessa pasta. Cada pessoa usa a PRÓPRIA conta e a PRÓPRIA pasta no PRÓPRIO Drive — nada se mistura, e o backup de uma pessoa nunca vai para o Drive de outra. O app só tem acesso aos arquivos que ELE criou no Drive (escopo drive.file): não vê o resto do seu Drive. Para sair, toque em “Sair da conta Google” — os backups já enviados ficam no Drive e os dados do aparelho não são apagados.</p><p class="sub">O Drive precisa de internet; sem conexão o botão avisa e não finge que enviou. O app continua funcionando offline: Exportar, Importar e Excel não precisam de internet nem de login.</p><p class="sub">Sem login, dá para guardar o backup do mesmo jeito: “Compartilhar backup” abre a folha do celular — lá você escolhe Google Drive ou Gmail.</p><p class="sub">Enquanto o projeto do Google estiver em modo de teste, o login só funciona para quem estiver na lista de usuários de teste do projeto (até 100 e-mails, sem custo). Abrir para qualquer pessoa depois vai precisar da verificação do Google — fica para depois.</p><p class="sub">A importação só acrescenta sem duplicar: registros com o mesmo identificador não entram duas vezes. Em caso de conflito, prevalece o mais recente, com aviso de quantos foram atualizados.</p><p class="sub"><b>Restaurar do Google Drive:</b> o botão lista os backups que o próprio app guardou na pasta “Minha Despensa” do seu Drive, com data e tamanho. Toque num deles para ver o resumo (quantos itens de lista, estoque, receitas e compras) e só então confirmar. Sem internet, sem login ou sem nenhum backup lá, o app avisa e nada é alterado.</p><p class="sub"><b>Antes de restaurar:</b> o app guarda sozinho uma cópia de como os dados estavam antes (neste aparelho e, quando dá, também em Documentos). Se a restauração não ficar do seu jeito, volte por “Restaurar a cópia de antes” aqui nesta seção. Arquivo incompleto ou corrompido é recusado antes de mexer em qualquer dado.</p><p class="sub"><b>Backup com senha (opcional):</b> “Exportar com senha” guarda o arquivo embaralhado com a sua senha — só abre com ela, nem o app consegue abrir sem. Guarde a senha num lugar seguro: <b>sem a senha, esse backup não abre</b>. O backup comum e a sincronização com o Drive continuam sem senha, como antes.</p></details></section>'
-+'<section class="panel"><h3>🔒 Bloqueio do app</h3><p class="sub">'+esc(lockStatus)+'</p><p class="sub">O PIN tem 4 dígitos e fica guardado só como resumo — nunca em texto. A digital é a mesma já cadastrada no celular; o PIN do app é separado do PIN do celular. Sem digital, o app usa só o PIN. Cancelar a digital volta ao PIN do app. Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro (até 15 minutos); a digital, quando ligada, continua funcionando durante a espera, e acertar o PIN zera a contagem.</p><div class="actions" style="justify-content:flex-start;flex-wrap:wrap">'
+  var panels=settingsPanels();
+  var draft=settingsDraft;
+  var budgetValue=draft?draft.budget:(num(db.settings.monthlyBudget)>0?db.settings.monthlyBudget:'');
+  var peopleValue=draft?draft.people:(num(db.settings.peopleInHouse)>0?db.settings.peopleInHouse:1);
+  var paymentValue=draft&&draft.payment?draft.payment:(db.settings.defaultPayment||'pix');
+  var expirySelected=draft?draft.expiryDays:expiryAlertDays();
+  var minStockValue=draft?draft.minStock:String(num(db.settings.defaultMinStock)>0?db.settings.defaultMinStock:1);
+  var ownerValue=draft?draft.ownerName:(db.settings.ownerName||'');
+  var themeName=(THEMES[db.settings.theme]||THEMES.padrao).name;
+  var expirySummary=expiryAlertDays().slice().sort(function(a,b){return b-a;}).map(expiryDayChipLabel).join(', ').toLowerCase();
+  function panel(key,id,title,summary,body){
+    return '<details class="panel collapse settings-panel" id="'+id+'"'+(panels[key]?' open':'')+'>'
+      +'<summary onclick="toggleSettingsPanel(\''+key+'\')"><span class="panel-title"><span>'+title+'</span><small>'+summary+'</small></span></summary>'
+      +'<div class="collapse-body">'+body+'</div></details>';
+  }
+  /* v2.3.8 (Fase 7): Backup e sincronização → Compras → Validade e
+     alertas → Tema e nome → Bloqueio do aplicativo → Zona de perigo.
+     Backup sempre aberto no topo (última cópia, situação e as três
+     ações principais primeiro; o resto em "Mais opções de backup").
+     Os outros painéis recolhem/expandem lembrando o estado, com o
+     título dizendo o que tem dentro. Zona de perigo isolada no fim. */
+  return pageHead('Ajustes','Backup, compras, validade, tema, bloqueio e dados.')
++'<section class="panel" id="backupPanel"><h3>💾 Backup e sincronização</h3><p class="sub">Guarde uma cópia dos seus dados para recuperar tudo neste ou em outro celular.</p>'
+  +backupStatusHtml()+backupReminderHtml()
+  +'<div class="backup-main-actions"><button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button>'
+  +'<button class="btn secondary" type="button" onclick="exportBackup()">⬇️ Exportar backup</button>'
+  +'<button class="btn secondary" type="button" onclick="listDriveBackups()">☁️ Restaurar do Google Drive</button></div>'
+  +'<details class="more-details"'+(panels.backupMais?' open':'')+'><summary onclick="toggleSettingsPanel(\'backupMais\')">Mais opções de backup</summary><div class="more-details-body">'
+  +driveAccountHtml()
+  +'<div class="actions" style="justify-content:flex-start;margin-top:8px;flex-wrap:wrap"><label for="backupFileInput" class="btn secondary" style="cursor:pointer">⬆️ Importar backup</label><button class="textbtn" type="button" onclick="openBackupPasswordModal(\'export\')">🔐 Exportar com senha</button><button class="textbtn" type="button" onclick="shareBackupFile(\'drive\')">📤 Compartilhar backup</button><button class="textbtn" type="button" onclick="exportExcel()">📊 Exportar para Excel</button></div>'
+  +'<input type="file" id="backupFileInput" class="file-input-hidden" accept=".json,application/json" onchange="handleBackupFile(event)">'
+  +preRestoreBackupHtml()
+  +'<p class="sub" style="margin-top:12px">Fica em Documentos &gt; minha-despensa-backup-DD-MM-AAAA-HH-MM.json. Para recuperar, toque em Importar backup e escolha esse arquivo. Exportar, importar e Excel funcionam sem conta e sem internet.</p>'
+  +'<details><summary>Saiba mais</summary><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p><p class="sub"><b>Google Drive — como funciona:</b> toque em “Sincronizar com Google Drive” e entre com a sua conta Google (uma vez). O app procura no SEU Drive uma pasta chamada “Minha Despensa”; se não existir, cria automaticamente na raiz. O backup vai para dentro dessa pasta. Cada pessoa usa a PRÓPRIA conta e a PRÓPRIA pasta no PRÓPRIO Drive — nada se mistura, e o backup de uma pessoa nunca vai para o Drive de outra. O app só tem acesso aos arquivos que ELE criou no Drive (escopo drive.file): não vê o resto do seu Drive. Para sair, toque em “Sair da conta Google” — os backups já enviados ficam no Drive e os dados do aparelho não são apagados.</p><p class="sub">O Drive precisa de internet; sem conexão o botão avisa e não finge que enviou. O app continua funcionando offline: Exportar, Importar e Excel não precisam de internet nem de login.</p><p class="sub">Sem login, dá para guardar o backup do mesmo jeito: “Compartilhar backup” abre a folha do celular — lá você escolhe Google Drive ou Gmail.</p><p class="sub">Enquanto o projeto do Google estiver em modo de teste, o login só funciona para quem estiver na lista de usuários de teste do projeto (até 100 e-mails, sem custo). Abrir para qualquer pessoa depois vai precisar da verificação do Google — fica para depois.</p><p class="sub">A importação só acrescenta sem duplicar: registros com o mesmo identificador não entram duas vezes. Em caso de conflito, prevalece o mais recente, com aviso de quantos foram atualizados.</p><p class="sub"><b>Restaurar do Google Drive:</b> o botão lista os backups que o próprio app guardou na pasta “Minha Despensa” do seu Drive, com data e tamanho. Toque num deles para ver o resumo (quantos itens de lista, estoque, receitas e compras) e só então confirmar. Sem internet, sem login ou sem nenhum backup lá, o app avisa e nada é alterado.</p><p class="sub"><b>Antes de restaurar:</b> o app guarda sozinho uma cópia de como os dados estavam antes (neste aparelho e, quando dá, também em Documentos). Se a restauração não ficar do seu jeito, volte por “Restaurar a cópia de antes” aqui nesta seção. Arquivo incompleto ou corrompido é recusado antes de mexer em qualquer dado.</p><p class="sub"><b>Backup com senha (opcional):</b> “Exportar com senha” guarda o arquivo embaralhado com a sua senha — só abre com ela, nem o app consegue abrir sem. Guarde a senha num lugar seguro: <b>sem a senha, esse backup não abre</b>. O backup comum e a sincronização com o Drive continuam sem senha, como antes.</p></details>'
+  +'</div></details></section>'
++panel('compras','comprasPanel','🛒 Compras','Orçamento mensal, pessoas em casa e forma de pagamento padrão.',
+  '<p class="sub">O <b>orçamento mensal</b> mora aqui: é o valor que o Início, a Lista e Preços mostram como resumo.</p><div class="formgrid">'
+  +'<div class="field"><label for="budgetInput">Orçamento mensal de compras (R$)</label><input id="budgetInput" type="number" min="0" step="0.01" inputmode="decimal" value="'+esc(String(budgetValue))+'" placeholder="0,00" oninput="settingsFieldEdited()"></div>'
+  +'<div class="field"><label for="peopleInput">Pessoas em casa</label><input id="peopleInput" type="number" min="1" step="1" value="'+esc(String(peopleValue))+'" oninput="settingsFieldEdited()"></div>'
+  +'<div class="field"><label for="defaultPaymentInput">Forma de pagamento padrão</label><select id="defaultPaymentInput" onchange="settingsFieldEdited()">'+paymentOptions(paymentValue)+'</select></div>'
+  +'</div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveShoppingSettings()">Salvar ajustes de compras</button></div>')
++panel('validade','validadePanel','⏰ Validade e alertas','Avisos de vencimento ('+esc(expirySummary)+') e quantidade mínima padrão.',
+  '<p class="sub">O app avisa quando algo está perto de vencer, às 9h, nos dias que você marcar — e mostra o aviso também na tela Início.</p><div class="formgrid">'
+  +'<div class="field full"><label>Dias de aviso antes de vencer</label>'+expiryDayChipsHtml(expirySelected)+'<small class="sub">Toque para marcar ou desmarcar. Se nenhum ficar marcado, volta o padrão: 3 dias antes, 1 dia antes e no dia.</small></div>'
+  +'<div class="field"><label for="defaultMinStockInput">Quantidade mínima padrão no estoque</label><input id="defaultMinStockInput" type="number" min="1" step="any" value="'+esc(String(minStockValue))+'" oninput="settingsFieldEdited()"><small class="sub">Vale para produto sem quantidade mínima própria: abaixo disso, ele aparece em “Está acabando” no Início.</small></div>'
+  +'</div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveStockSettings()">Salvar alertas de validade</button></div>')
++panel('tema','temaPanel','🎨 Tema e nome','Tema '+esc(themeName)+' e seu nome ('+esc(db.settings.ownerName||'Márcio Campos')+').',
+  '<p class="sub">Escolha a cara do app. O tema fica salvo e é aplicado ao abrir.</p><div class="theme-list">'+themeCards+'</div>'
+  +'<h4 style="margin:18px 0 8px">👤 Seu nome</h4><p class="sub">É o nome que aparece no topo do app e na saudação do Início.</p><div class="formgrid"><div class="field full"><label for="ownerNameInput">Seu nome</label><input id="ownerNameInput" type="text" maxlength="60" value="'+esc(ownerValue)+'" oninput="settingsFieldEdited()"></div></div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveOwnerName()">Salvar nome</button></div>'
+  +'<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><p class="sub">👋 Começo guiado — veja de novo as 3 telas de apresentação do app.</p><button class="textbtn" type="button" onclick="replayOnboarding()">Ver o começo guiado de novo</button></div>')
++panel('bloqueio','bloqueioPanel','🔒 Bloqueio do aplicativo',esc(lockStatus),
+  '<p class="sub">'+esc(lockStatus)+'</p><p class="sub">O PIN tem 4 dígitos e fica guardado só como resumo — nunca em texto. A digital é a mesma já cadastrada no celular; o PIN do app é separado do PIN do celular. Sem digital, o app usa só o PIN. Cancelar a digital volta ao PIN do app. Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro (até 15 minutos); a digital, quando ligada, continua funcionando durante a espera, e acertar o PIN zera a contagem.</p><div class="actions" style="justify-content:flex-start;flex-wrap:wrap">'
     +(lock.lockEnabled
       ?'<button class="btn secondary" type="button" onclick="openPinModal(\'change\')">Trocar PIN</button><button class="btn secondary" type="button" onclick="toggleLockBiometric()">'+(lock.lockBiometric?'Desligar digital':'Ligar digital')+'</button><button class="btn secondary" type="button" onclick="openPinModal(\'disable\')">Desligar bloqueio</button>'
       :'<button class="btn" type="button" onclick="openPinModal(\'setup\')">Ligar bloqueio com PIN</button>')
-    +'</div></section>'
-  +'<section class="panel"><h3>🎨 Tema e nome</h3><p class="sub">Escolha a cara do app. O tema fica salvo e é aplicado ao abrir.</p><div class="theme-list">'+themeCards+'</div>'
-  +'<h4 style="margin:18px 0 8px">👤 Seu nome</h4><p class="sub">É o nome que aparece no topo do app e na saudação do Início.</p><div class="formgrid"><div class="field full"><label for="ownerNameInput">Seu nome</label><input id="ownerNameInput" type="text" maxlength="60" value="'+esc(db.settings.ownerName||'')+'"></div></div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveOwnerName()">Salvar nome</button></div>'
-  +'<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><p class="sub">👋 Começo guiado — veja de novo as 3 telas de apresentação do app.</p><button class="textbtn" type="button" onclick="replayOnboarding()">Ver o começo guiado de novo</button></div></section>'
-+'<section class="panel" style="border-color:var(--red)"><h3 style="color:var(--red)">⚠️ Zona de perigo</h3><p class="sub">Apagar todos os dados deste aparelho: listas, estoque, preços, receitas e ajustes. Não dá para desfazer.</p><div class="actions" style="justify-content:flex-start"><button class="btn danger" type="button" onclick="askClearAllData()">Apagar todos os dados</button></div></section>';;
+    +'</div>')
++'<section class="panel" style="border-color:var(--red)"><h3 style="color:var(--red)">⚠️ Zona de perigo</h3><p class="sub">Apagar todos os dados deste aparelho: listas, estoque, preços, receitas e ajustes. Não dá para desfazer.</p><div class="actions" style="justify-content:flex-start"><button class="btn danger" type="button" onclick="askClearAllData()">Apagar todos os dados</button></div></section>';
 }
 function saveOwnerName(){
   var inp=$('ownerNameInput');
@@ -7174,6 +7412,7 @@ function askClearAllData(){
     pinAttemptsClear();
     try{store.remove(PRE_RESTORE_KEY);}catch(e){}
     db=defaults();
+    clearSettingsDraft();
     page='inicio';
     render();
     showToast('Todos os dados foram apagados.');
@@ -7207,6 +7446,7 @@ function render(){
   var mf=$('monthFilter');if(mf&&!mf.value)mf.value=month;
   var main=$('main');
   if(!main)return;
+  captureSettingsDraft(); /* v2.3.8: rascunho de Ajustes sobrevive ao re-render */
   var html='';
   if(page==='inicio')html=renderInicio();
   else if(page==='lista')html=renderLista();
@@ -7410,6 +7650,31 @@ function lastBackupText(){
   var t=backupDisplayBR(v);
   return t?'Último backup: '+t:'Nenhum backup feito ainda.';
 }
+/* v2.3.8 (Fase 7): situação da cópia no topo do painel de backup.
+   A data da última cópia já era guardada ao exportar/compartilhar/
+   sincronizar (lastBackup, e lastDriveBackup no Drive) — aqui só se
+   mostra, sem inventar data passada: sem registro, o texto diz que
+   ainda não foi registrada neste aparelho. */
+function lastCopyInfo(){
+  var local=db.settings&&db.settings.lastBackup;
+  var drive=db.settings&&db.settings.lastDriveBackup&&db.settings.lastDriveBackup.at;
+  var candidates=[local,drive].filter(function(v){return v&&!isNaN(new Date(v).getTime());});
+  if(!candidates.length)return {at:null,text:'Última cópia: ainda não registrada neste aparelho.',
+    status:'Situação: nenhuma cópia registrada — faça a primeira cópia para não perder seus dados.'};
+  candidates.sort(function(a,b){return new Date(b)-new Date(a);});
+  var at=candidates[0];
+  var info=backupReminderInfo(at);
+  var status;
+  if(info.overdue)status='Situação: faz '+info.days+' dias desde a última cópia — vale fazer uma nova.';
+  else if(info.days===0)status='Situação: cópia feita hoje, registrada neste aparelho.';
+  else if(info.days===1)status='Situação: cópia feita ontem, registrada neste aparelho.';
+  else status='Situação: cópia registrada neste aparelho, há '+info.days+' dias.';
+  return {at:at,text:'Última cópia: '+backupDisplayBR(at),status:status};
+}
+function backupStatusHtml(){
+  var info=lastCopyInfo();
+  return '<div class="backup-status"><p>📅 <b>'+esc(info.text)+'</b></p><p class="sub">'+esc(info.status)+'</p></div>';
+}
 
 /* --- updatedAt: cada registro guarda a data da última alteração.
    É o que decide o conflito na importação (prevalece o mais recente).
@@ -7481,7 +7746,7 @@ function buildBackupData(){
   var safeSettings={};
   if(db.settings&&typeof db.settings==='object'){
     Object.keys(db.settings).forEach(function(k){
-      if(k==='pinHash'||k==='lockEnabled'||k==='lockBiometric')return;
+      if(k==='pinHash'||k==='lockEnabled'||k==='lockBiometric'||k==='settingsPanels')return;
       safeSettings[k]=db.settings[k];
     });
   }
@@ -8730,6 +8995,9 @@ function mergeBackupData(data,opts){
     next.settings.lastDriveBackup=keepLastDrive;
     /* PIN e bloqueio são do aparelho e nunca vêm no backup: restaurar
        (inclusive substituir tudo) não liga nem desliga o bloqueio. */
+    /* Painéis de Ajustes recolhidos são deste aparelho: restaurar
+       não muda o que está aberto/fechado aqui. */
+    next.settings.settingsPanels=db.settings.settingsPanels;
     next.settings.lockEnabled=!!db.settings.lockEnabled;
     next.settings.pinHash=db.settings.pinHash||'';
     next.settings.lockBiometric=!!db.settings.lockBiometric;
@@ -8996,6 +9264,7 @@ function confirmBackupImport(mode){
     });
   }
   if(!r.ok){showToast(importErrorText(r.error)+' A cópia de antes continua guardada em Ajustes.');return r;}
+  clearSettingsDraft(); /* dados novos valem: rascunho antigo de Ajustes não volta por cima */
   render();
   var msg=r.replaced
     ?'Dados substituídos pelo backup: '+r.added+' registro(s) restaurado(s).'
@@ -11857,6 +12126,15 @@ window.__md={
   get expandedStockCards(){return expandedStockCards;},set expandedStockCards(v){expandedStockCards=v||{};},
   movementHistoryHtml:movementHistoryHtml,inicioStockSectionsHtml:inicioStockSectionsHtml,
   renderEstoque:renderEstoque,renderInicio:renderInicio,renderPrecos:renderPrecos,renderAjustes:renderAjustes,
+  settingsPanels:settingsPanels,settingsPanelOpen:settingsPanelOpen,
+  toggleSettingsPanel:toggleSettingsPanel,setSettingsPanelOpen:setSettingsPanelOpen,
+  settingsDirtyPanels:settingsDirtyPanels,guardLeaveSettings:guardLeaveSettings,
+  unsavedSaveAndLeave:unsavedSaveAndLeave,unsavedLeaveWithoutSaving:unsavedLeaveWithoutSaving,
+  unsavedStay:unsavedStay,clearSettingsDraft:clearSettingsDraft,
+  get pendingSettingsNav(){return pendingSettingsNav;},
+  expiryDayChipsHtml:expiryDayChipsHtml,expiryDayChipLabel:expiryDayChipLabel,
+  toggleExpiryDayChip:toggleExpiryDayChip,expiryDayChipsSelected:expiryDayChipsSelected,
+  lastCopyInfo:lastCopyInfo,backupStatusHtml:backupStatusHtml,
   refUnitForPack:refUnitForPack,refPriceOf:refPriceOf,normalizePriceRecord:normalizePriceRecord,
   productPriceHistory:productPriceHistory,priceStats:priceStats,cheapestByRef:cheapestByRef,
   knownMarkets:knownMarkets,searchPurchases:searchPurchases,recentCheckouts:recentCheckouts,

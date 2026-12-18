@@ -98,16 +98,16 @@ console.log('== workflow: cap sync + verificação dentro do APK ==');
     /grep.*capacitor\.plugins\.json|fail|exit 1/.test(wf));
 }
 
-console.log('== versão 2.3.7 / v39 consistente ==');
+console.log('== versão 2.3.8 / v40 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
-  check('package.json versão 2.3.7', pkg.version === '2.3.7');
-  check('build.gradle versionCode 39', /versionCode 39\b/.test(gradle));
-  check('build.gradle versionName 2.3.7', /versionName "2\.3\.7"/.test(gradle));
-  check('rodapé "Versão 2.3.7 (v39)"', html.includes('Versão 2.3.7 (v39)'));
-  check('APP_VERSION 2.3.7', /var APP_VERSION='2\.3\.7'/.test(html));
+  check('package.json versão 2.3.8', pkg.version === '2.3.8');
+  check('build.gradle versionCode 40', /versionCode 40\b/.test(gradle));
+  check('build.gradle versionName 2.3.8', /versionName "2\.3\.8"/.test(gradle));
+  check('rodapé "Versão 2.3.8 (v40)"', html.includes('Versão 2.3.8 (v40)'));
+  check('APP_VERSION 2.3.8', /var APP_VERSION='2\.3\.8'/.test(html));
 }
 
 console.log('== login Google (v1.0.9): MainActivity + config ==');

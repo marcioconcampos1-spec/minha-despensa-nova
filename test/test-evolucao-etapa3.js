@@ -492,7 +492,7 @@ async function main() {
   console.log('== Versão e cadeia de testes ==');
   {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    check('versão final da evolução (2.3.7)', pkg.version === '2.3.7');
+    check('versão final da evolução (2.3.8)', pkg.version === '2.3.8');
     check('npm test inclui esta suíte', pkg.scripts.test.includes('test-evolucao-etapa3.js'));
   }
 

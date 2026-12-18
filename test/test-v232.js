@@ -229,8 +229,9 @@ console.log('== Quantidade mínima explicada ==');
   check('Ajustes: "Quantidade mínima padrão no estoque" explicado',
     ajustes.includes('Quantidade mínima padrão no estoque')
     && ajustes.includes('Vale para produto sem quantidade mínima própria'));
-  check('Ajustes: exemplo dos dias de aviso explicado',
-    ajustes.includes('Ex.: 3, 1, 0 avisa 3 dias antes, 1 dia antes e no dia do vencimento.'));
+  check('Ajustes: seletores dos dias de aviso explicados (v2.3.8)',
+    ajustes.includes('Dias de aviso antes de vencer')
+    && ajustes.includes('Se nenhum ficar marcado, volta o padrão: 3 dias antes, 1 dia antes e no dia.'));
   check('Ajustes: "Seu nome" no lugar de "Nome do proprietário"',
     ajustes.includes('👤 Seu nome')
     && ajustes.includes('na saudação do Início')
@@ -286,19 +287,19 @@ console.log('== Dado antigo e backup antigo abrem iguais ==');
   window.close();
 }
 
-console.log('== Versão 2.3.7 / v39 consistente ==');
+console.log('== Versão 2.3.8 / v40 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-  check('package.json 2.3.7 e npm test inclui esta suíte',
-    pkg.version === '2.3.7' && pkg.scripts.test.includes('test-v232.js'));
-  check('build.gradle versionCode 39 / versionName 2.3.7',
-    /versionCode 39\b/.test(gradle) && /versionName "2\.3\.7"/.test(gradle));
-  check('rodapé e APP_VERSION 2.3.7 (v39)',
-    HTML.includes('Versão 2.3.7 (v39)') && HTML.includes("APP_VERSION='2.3.7'"));
-  check('artefato do workflow minha-despensa-nova-v2.3.7',
-    workflow.includes('name: minha-despensa-nova-v2.3.7'));
+  check('package.json 2.3.8 e npm test inclui esta suíte',
+    pkg.version === '2.3.8' && pkg.scripts.test.includes('test-v232.js'));
+  check('build.gradle versionCode 40 / versionName 2.3.8',
+    /versionCode 40\b/.test(gradle) && /versionName "2\.3\.8"/.test(gradle));
+  check('rodapé e APP_VERSION 2.3.8 (v40)',
+    HTML.includes('Versão 2.3.8 (v40)') && HTML.includes("APP_VERSION='2.3.8'"));
+  check('artefato do workflow minha-despensa-nova-v2.3.8',
+    workflow.includes('name: minha-despensa-nova-v2.3.8'));
 }
 
 console.log('');

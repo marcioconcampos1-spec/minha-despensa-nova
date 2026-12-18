@@ -669,20 +669,20 @@ function resultModalText(window) {
     const htmlAjustes = md.renderAjustes();
     check('seção Backup e sincronização em Ajustes', htmlAjustes.indexOf('Backup e sincronização') >= 0);
     check('botão grande laranja Sincronizar com Google Drive (primário)', htmlAjustes.indexOf('<button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button>') >= 0);
-    check('Exportar e Importar na mesma linha flex', (() => {
-      const flexIdx = htmlAjustes.indexOf('<div style="display:flex;gap:8px;flex-wrap:wrap');
-      if (flexIdx < 0) return false;
-      const expIdx = htmlAjustes.indexOf('Exportar backup', flexIdx);
-      const impIdx = htmlAjustes.indexOf('Importar backup', flexIdx);
-      const closeIdx = htmlAjustes.indexOf('</div>', flexIdx);
-      return expIdx > flexIdx && impIdx > expIdx && closeIdx > impIdx;
+    check('Exportar nas ações principais e Importar em Mais opções (v2.3.8)', (() => {
+      const mainIdx = htmlAjustes.indexOf('class="backup-main-actions"');
+      if (mainIdx < 0) return false;
+      const expIdx = htmlAjustes.indexOf('Exportar backup', mainIdx);
+      const impIdx = htmlAjustes.indexOf('Importar backup', mainIdx);
+      const maisIdx = htmlAjustes.indexOf('Mais opções de backup', mainIdx);
+      return expIdx > mainIdx && maisIdx > expIdx && impIdx > maisIdx;
     })());
     check('botão Exportar para Excel (secundário)', htmlAjustes.indexOf('onclick="exportExcel()">📊 Exportar para Excel</button>') >= 0);
     check('Saiba mais (details) na seção', htmlAjustes.indexOf('<details><summary>Saiba mais</summary>') >= 0);
     check('sem botão separado Enviar por e-mail', htmlAjustes.indexOf('Enviar por e-mail') < 0);
     check('sem botão separado Salvar no Google Drive', htmlAjustes.indexOf('Salvar no Google Drive') < 0);
     check('nota do destino em Documentos', htmlAjustes.indexOf('minha-despensa-backup-DD-MM-AAAA-HH-MM.json') >= 0);
-    check('linha do último backup', htmlAjustes.indexOf('Último backup:') >= 0);
+    check('linha da última cópia (v2.3.8)', htmlAjustes.indexOf('Última cópia:') >= 0);
     check('aviso de backup vencido em Ajustes', htmlAjustes.indexOf('dias desde o seu último backup') >= 0);
     check('Excel declarado só para consulta', htmlAjustes.indexOf('só para consulta fora do app') >= 0);
     md.db.settings.lastBackup = recent;
@@ -701,7 +701,7 @@ function resultModalText(window) {
     check('__capPlugins no HTML', HTML.indexOf('__capPlugins') >= 0);
     check('__isCapacitorApp no HTML', HTML.indexOf('__isCapacitorApp') >= 0);
     check('__blobToBase64 no HTML', HTML.indexOf('__blobToBase64') >= 0);
-    check('versão final v32 no rodapé', HTML.indexOf('Versão 2.3.7 (v39)') >= 0);
+    check('versão final v32 no rodapé', HTML.indexOf('Versão 2.3.8 (v40)') >= 0);
     const { window } = freshDom();
     check('ponte exposta em runtime', typeof window.__capSaveToDocuments === 'function' && typeof window.__capShareFile === 'function' && typeof window.__isCapacitorApp === 'function' && typeof window.__blobToBase64 === 'function');
     window.close();
