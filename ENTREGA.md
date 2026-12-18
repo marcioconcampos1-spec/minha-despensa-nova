@@ -1,3 +1,51 @@
+# Minha Despensa (novo) — Entrega v2.3.6 (Fase 5 de 9 da reorganização: Preços — divisões internas)
+
+Data: 18/12/2026. Quinta fase da reorganização de layout aprovada (9 fases em sequência, resultado final ao fim): **a aba Preços ganhou divisões internas — Buscar / Comparar / Histórico / Relatórios — com acessos no topo, sem sétima aba**. Os acessos rolam até a seção (padrão do app, como os atalhos de Ajustes; nada é escondido, então filtros, mês selecionado e busca nunca se perdem). Só ordem/apresentação: nenhuma função removida, nenhum cálculo alterado, nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") exatamente como estavam. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.5 sem perder dados. Testes automatizados (mock/fixture, **não** no aparelho real): **2.392 checks, 100% verde** (`npm test` exit 0, 35 suítes, incluindo a nova `test/test-v236.js` com 49 checks).
+
+## APK intermediário instalável (Fase 5)
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v38.apk`
+- **Tamanho:** 12.620.667 bytes (~12,0 MB) · **MD5:** `b35d7645640c8ec578163e91c32363ad` (conferido igual no Drive)
+- **Versão:** 2.3.6 · **versionCode:** 38 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v37; assinatura v2 conferida com androguard — não há `apksigner`/`aapt` neste ambiente), instala por cima da v2.3.5 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1Ek7GbVAmyFpWiTd6O2R7KfdpktLAR7uY/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50382764326 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v2.3.6`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`, commit `29af8db`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 38, versionName 2.3.6, label "Minha Despensa"), mesma chave da v37, 6 plugins em `capacitor.plugins.json`, permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `141cd097468aa1c9c4dfdd5ae86d46c8`, com as divisões de Preços dentro), Client ID do projeto Google próprio presente 1× e igual ao da v37 (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (fora o `index.html` e o manifesto de versão, todos os arquivos do APK são idênticos aos da v37), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## Como ficou Preços (de cima para baixo)
+
+1. **Título** "Preços — Histórico e comparação de preços." e **acessos das divisões no topo** (🔎 Buscar / 🏪 Comparar / 📦 Histórico / 📄 Relatórios, alvos de 44px, fileira protegida do deslize): tocar rola até a seção e marca o acesso ativo; continuam **6 abas principais**, sem sétima aba.
+2. **🔎 Buscar** (compras antigas e conferências): a busca no começo, com nome claro — **"Buscar nas compras antigas"**, dizendo que procura nas compras já fechadas, por produto ou mercado, e que não é o estoque (para o que tem em casa, a busca da aba Estoque) — e **"Últimas conferências no caixa" logo junto, depois da busca** (esperado × nota × diferença, como já era).
+3. **📦 Histórico** (preço mais recente por produto), **perto da busca**: **"Histórico por produto (preços)"** em **caixinha com rolagem interna** (altura limitada, padrão das receitas) de **cartões compactos** — desenho do próprio item, nome, preço mais recente por unidade de referência (último/médio/menor/maior), **tendência só quando há base comparável** (▲/▼ % desde a compra anterior; sem base, nenhuma tendência inventada), selos de sempre (subiu, acima do teto, sem conteúdo fora da comparação, preço antigo) e contagem de compras. **Tocar no cartão abre o detalhe completo de sempre** (gráfico de evolução, todas as compras, filtros) e voltar retorna às divisões. **Rolar dentro da caixinha nunca troca de aba**; deslize no corpo continua trocando.
+4. **🏪 Comparar** (mercado mais barato e economia), em seção própria: **Mercado mais barato** com os tipos de lista, ranking com **cobertura X de Y e item sem preço nomeado**, preço antigo sinalizado, **"Preços usados em cada mercado" recolhidos e expansíveis** e a explicação longa recolhida em **"Como a comparação funciona"**; **economia potencial e economia acumulada** continuam na seção, separadas e nomeadas, só com base comparável — cobertura e economia exatamente como já calculadas.
+5. **📄 Relatórios** (gasto, consumo e PDFs): **Gasto do mês junto dos relatórios**, **Consumo e desperdício recolhido** dentro da divisão (depois do gasto), **orçamento só como resumo** (linha com orçamento/gasto/restante/média por compra e link "Ver orçamento no Início"; a configuração continua em Ajustes/Início, sem formulário em Preços) e os **6 relatórios PDF no final, com acesso direto** (gerar + compartilhar como hoje, explicação longa recolhida em "Como funcionam os relatórios").
+6. **Nomes das buscas claros e distintos:** "Buscar nas compras antigas" (compras fechadas) × "Histórico por produto (preços)" × busca do Estoque (o que tem em casa). Sem dados, o aviso honesto continua e as 4 divisões e os relatórios aparecem mesmo assim (período vazio não vira número inventado).
+
+## Verificação visual
+
+- Capturas em `capturas-v236/` (`precos-padrao.png`, `precos-feira.png`, `precos-padrao-pagina-inteira.png`): Chromium headless 412×915, com dados semeados pelo próprio app, nos temas Padrão e Feira. Conferido nas imagens: acessos das 4 divisões no topo, busca de compras antigas com as conferências logo abaixo, caixinha do histórico com cartões compactos e tendência (arroz ▲ 25%, café ▼ 10%), Comparar com cobertura e detalhes recolhidos, e Relatórios com gasto, consumo recolhido, orçamento-resumo e os PDFs no final.
+- **Limite honesto:** é renderização em navegador de computador, **não** o aparelho real — tamanho de tela, WebView e toque com o dedo só se confirmam instalando e testando (checklist abaixo).
+
+## Checks novos (49, em `test/test-v236.js`)
+
+Divisões e acessos (4 acessos no topo em fileira protegida, sem sétima aba, ordem da página acessos → Buscar/conferências → Histórico → Comparar → Relatórios com gasto → consumo → orçamento → PDFs, nomes das buscas distintos, cada acesso rolando até a seção e marcando o ativo, acesso inválido sem quebrar); Buscar (conferências dentro da divisão depois da busca, esperado × nota × diferença de R$ 0,50, busca por mercado e por produto nas compras antigas, sem resultado dito com honestidade); Histórico (caixinha com rolagem interna e um cartão por produto, CSS de altura limitada, cartão com desenho/nome/preço recente por referência/contagem, redução ▼ 10% e aumento ▲ 25% com selo quando há base, sem tendência inventada sem base, sem conteúdo nomeado fora da comparação, toque abrindo o detalhe completo com gráfico e voltar retornando, deslize na caixinha e na fileira de acessos sem trocar de aba e deslize no corpo trocando); Comparar (totais por mercado idênticos — R$ 23,00 × R$ 37,00 —, cobertura X de Y com item sem preço nomeado, preços usados recolhidos/expansíveis, explicação recolhida, economias separadas, cálculo intacto pela função de sempre, economia só com base comparável 2 de 3, preço por referência intacto); Relatórios (gasto do mês idêntico R$ 104,50, consumo recolhido depois do gasto, orçamento só resumo sem formulário, 6 PDFs no final gerando documento com os dados atuais, explicação recolhida); preservação (navegar pelas divisões não mexe em filtros/mês/período, re-render preserva mês/produto/mercado/período e a busca com resultado, valores idênticos depois); sem dados e dado antigo abrindo igual; versão 2.3.6/v38 consistente e nomes do Marcio intactos. As asserções antigas de versão foram atualizadas para 2.3.6/v38 e as de ordem/nome de Preços para a ordem nova desta fase, sem afrouxar comportamento.
+
+## Limites honestos (v2.3.6)
+
+- **Nada foi testado no aparelho real nesta entrega** — os 2.392 checks são automatizados (jsdom, gesto simulado) e as capturas são de navegador. A validação que falta é instalar por cima da v2.3.5 no celular e conferir Preços com o dedo (principalmente se os acessos no topo rolam para o lugar certo, se a caixinha do histórico rola sem trocar de aba e se os cartões compactos ficam legíveis).
+- É um APK **intermediário** da Fase 5 de 9; as fases seguintes serão delegadas depois e nada delas foi antecipado aqui.
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da v2.3.5** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.3.6 (v38)".
+2. **Preços:** os 4 acessos no topo (Buscar / Comparar / Histórico / Relatórios) rolando até cada seção; nenhuma aba nova.
+3. **Buscar:** "Buscar nas compras antigas" no começo e as últimas conferências logo abaixo.
+4. **Histórico:** caixinha rolando por dentro sem trocar de aba; tocar num produto e ver o detalhe completo; voltar.
+5. **Comparar e Relatórios:** mercado mais barato com cobertura; gasto do mês, consumo recolhido, orçamento-resumo e os 6 PDFs no final.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.3.5 (Fase 4 de 9 da reorganização: Estoque — resumo primeiro)
 
 Data: 18/12/2026. Quarta fase da reorganização de layout aprovada (9 fases em sequência, resultado final ao fim): **o Estoque virou resumo primeiro, detalhe ao expandir no próprio cartão** — antes cada cartão mostrava tudo ao mesmo tempo (quantidade, lotes, validade, local, previsão, mínimo, 4 ações, ajustes) e o painel da nota ocupava sempre a primeira tela; agora a lista é de cartões curtos e o detalhe completo abre no cartão que a pessoa quer mexer. Só apresentação/ordem: nenhuma função removida, nenhum cálculo alterado, nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") exatamente como estavam. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.4 sem perder dados. Testes automatizados (mock/fixture, **não** no aparelho real): **2.343 checks, 100% verde** (`npm test` exit 0, 34 suítes, incluindo a nova `test/test-v235.js` com 56 checks).
