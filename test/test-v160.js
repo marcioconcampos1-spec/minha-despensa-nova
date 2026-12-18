@@ -118,7 +118,7 @@ console.log('== v1.6.0 Lista: blocos, formulário recolhido, Fechar fixo ==');
   check('Montar: Pré-lista destaque, próximo mês e repetir secundários',
     html.includes('class="btn" onclick="openPreList()">📋 Pré-lista')
     && html.includes('class="btn secondary" onclick="openNextMonthList()">🗓 Montar lista do próximo mês')
-    && html.includes('class="btn secondary" onclick="repeatLastMonthUi()">🔁 Repetir mês passado'));
+    && html.includes('class="btn secondary" onclick="repeatLastMonthUi()">🔁 Repetir compra do mês passado'));
   check('No mercado: Modo mercado, Compartilhar e Ordenar',
     html.includes('🛒 Modo mercado') && html.includes('Compartilhar lista') && html.includes('Ordenar por corredor'));
   const form = window.document.getElementById('addItemPanel');
@@ -155,7 +155,7 @@ console.log('== v1.6.0 Lista: blocos, formulário recolhido, Fechar fixo ==');
   html = mainHtml(window);
   check('Modo mercado esconde montar (Pré-lista/Repetir/Próximo mês)',
     !html.includes('📋 Pré-lista') && !html.includes('Montar lista do próximo mês')
-    && !html.includes('🔁 Repetir mês passado') && !html.includes('Montar a lista'));
+    && !html.includes('🔁 Repetir compra do mês passado') && !html.includes('Montar a lista'));
   check('Modo mercado mantém Modo mercado/Compartilhar/Ordenar/Fechar fixo',
     html.includes('🛒 Modo mercado') && html.includes('Compartilhar lista')
     && html.includes('Ordenar por corredor') && html.includes('sticky-checkout') && html.includes('✅ Fechar compra'));
@@ -228,16 +228,16 @@ console.log('== v1.6.0 Receitas ==');
     && html.indexOf('＋ Nova receita') < html.indexOf('🍲 Sugestões para você'));
   const cardOk = md.recipeCardHtml(rOk, md.recipeAvailability(rOk));
   const cardFalta = md.recipeCardHtml(rFalta, md.recipeAvailability(rFalta));
-  check('cartão que dá para fazer: Fazer em destaque', cardOk.includes('class="rowbtn primary"') && cardOk.includes('>Fazer</button>') && !cardOk.includes('Falta → lista'));
-  check('cartão que falta: Falta → lista em destaque', cardFalta.includes('class="rowbtn primary"') && cardFalta.includes('>Falta → lista</button>'));
+  check('cartão que dá para fazer: Fazer receita em destaque', cardOk.includes('class="rowbtn primary"') && cardOk.includes('>Fazer receita</button>') && !cardOk.includes('Jogar o que falta na lista'));
+  check('cartão que falta: Jogar o que falta na lista em destaque', cardFalta.includes('class="rowbtn primary"') && cardFalta.includes('>Jogar o que falta na lista</button>'));
   check('Ver receita secundário e estrela com texto', cardOk.includes('class="rowbtn" onclick="openRecipeDetail')
     && cardOk.includes('>Ver receita</button>') && cardOk.includes('☆ Favoritar'));
   const detOk = md.renderRecipeDetail(rOk);
   check('detalhe completo: um laranja Fazer receita', detOk.includes('class="btn" onclick="cookRecipeUi') && detOk.includes('🍲 Fazer receita')
-    && !detOk.includes('O que falta → lista'));
+    && !detOk.includes('Jogar o que falta na lista'));
   const detFalta = md.renderRecipeDetail(rFalta);
-  check('detalhe faltando: um laranja O que falta → lista', detFalta.includes('class="btn" onclick="addMissingToListUi')
-    && detFalta.includes('O que falta → lista') && !detFalta.includes('🍲 Fazer receita'));
+  check('detalhe faltando: um laranja Jogar o que falta na lista', detFalta.includes('class="btn" onclick="addMissingToListUi')
+    && detFalta.includes('Jogar o que falta na lista') && !detFalta.includes('🍲 Fazer receita'));
   check('Favoritar/Editar secundários, Remover sozinho embaixo',
     detOk.includes('btn secondary" onclick="toggleFavoriteUi') && detOk.includes('btn secondary" onclick="openRecipeModal')
     && detOk.includes('class="remove-recipe-line"><button type="button" class="btn danger" onclick="deleteRecipeUi')
@@ -258,7 +258,7 @@ console.log('== v1.6.0 Preços ==');
     && html.indexOf('🔎 Buscar produto ou mercado') < html.indexOf('🏪 Mercado mais barato'));
   check('ordem: Mercado mais barato → Histórico → Gasto → Conferências',
     ordered(html, ['🏪 Mercado mais barato', '📦 Histórico por produto', '📊 Gasto do mês', '🧾 Últimas conferências no caixa']));
-  check('linha de produto com Ver › no fim', html.includes('<span class="ver-mais">Ver ›</span>'));
+  check('linha de produto com Ver detalhes no fim', html.includes('<span class="ver-mais">Ver detalhes</span>'));
   check('orçamento só linha-resumo com link para o Início',
     html.includes('Ver orçamento no Início') && html.indexOf('Ver orçamento no Início') > html.indexOf('🧾 Últimas conferências')
     && !html.includes('<h3>💰 Orçamento do mês'));
@@ -300,7 +300,7 @@ console.log('== v1.6.0 Ajustes ==');
     && html.includes('btn secondary" type="button" onclick="saveStockSettings()">Salvar alertas de validade')
     && html.includes('btn secondary" type="button" onclick="saveOwnerName()">Salvar nome'));
   check('Tema e nome juntos, começo guiado como texto dentro',
-    ordered(html, ['🎨 Tema e nome', '👤 Nome do proprietário', 'Ver o começo guiado de novo', '⚠️ Zona de perigo'])
+    ordered(html, ['🎨 Tema e nome', '👤 Seu nome', 'Ver o começo guiado de novo', '⚠️ Zona de perigo'])
     && html.includes('class="textbtn" type="button" onclick="replayOnboarding()">Ver o começo guiado de novo')
     && !html.includes('<h3>👋 Começo guiado</h3>'));
   window.close();
@@ -378,14 +378,14 @@ console.log('== v1.6.0 versão consistente ==');
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-  check('rodapé marca Versão 2.3.1 (v33)', HTML.includes('Versão 2.3.1 (v33)'));
-  check('APP_VERSION 2.3.1', /var APP_VERSION='2\.3\.1'/.test(HTML));
-  check('package.json versão 2.3.1', pkg.version === '2.3.1');
+  check('rodapé marca Versão 2.3.2 (v34)', HTML.includes('Versão 2.3.2 (v34)'));
+  check('APP_VERSION 2.3.2', /var APP_VERSION='2\.3\.2'/.test(HTML));
+  check('package.json versão 2.3.2', pkg.version === '2.3.2');
   check('npm test inclui test-v160.js', pkg.scripts.test.includes('test-v160.js'));
-  check('build.gradle versionCode 33 / versionName 2.3.1',
-    /versionCode 33/.test(gradle) && /versionName "2\.3\.1"/.test(gradle));
-  check('artefato do workflow minha-despensa-nova-v2.3.1',
-    workflow.includes('name: minha-despensa-nova-v2.3.1'));
+  check('build.gradle versionCode 34 / versionName 2.3.2',
+    /versionCode 34/.test(gradle) && /versionName "2\.3\.2"/.test(gradle));
+  check('artefato do workflow minha-despensa-nova-v2.3.2',
+    workflow.includes('name: minha-despensa-nova-v2.3.2'));
 }
 
 console.log('\nv1.6.0: ' + pass + ' passaram, ' + fail + ' falharam.');

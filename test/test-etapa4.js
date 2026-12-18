@@ -272,7 +272,7 @@ function buyOne(md, opts) {
     check('mês passado: 1 compra, média 12 por ida', cmp.prev.trips === 1 && cmp.prev.avgPerTrip === 12, JSON.stringify(cmp.prev));
     check('diferença da média: +3', cmp.avgDelta === 3);
     const inicio = md.renderInicio();
-    check('Início mostra a média por ida e o mês passado', inicio.includes('R$ 15,00') && inicio.includes('Mês passado: R$ 12,00 por ida'));
+    check('Início mostra a média por compra e o mês passado', inicio.includes('R$ 15,00') && inicio.includes('Mês passado: R$ 12,00 por compra'));
     window.close();
   }
 

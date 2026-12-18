@@ -441,7 +441,7 @@ function add(md, name, extra) {
     let txt = window.document.getElementById('main').textContent;
     check('Lista vazia mantém o texto honesto', txt.includes('Nada por aqui ainda — cadastre sua primeira lista'));
     check('Lista tem 5 sub-abas', ['Mercado', 'Feira', 'Farmácia', 'Açougue', 'Frios'].every((t) => txt.includes(t)));
-    check('Lista tem Modo mercado, Compartilhar e Repetir', txt.includes('Modo mercado') && txt.includes('Compartilhar lista') && txt.includes('Repetir mês passado'));
+    check('Lista tem Modo mercado, Compartilhar e Repetir', txt.includes('Modo mercado') && txt.includes('Compartilhar lista') && txt.includes('Repetir compra do mês passado'));
     check('Lista tem cadastro rápido e botão Falar', txt.includes('Adicionar vários de uma vez') && txt.includes('Falar'));
     check('Lista tem campo de corredor e preço teto', txt.includes('Corredor') && txt.includes('Preço teto'));
     add(md, 'Arroz', { qty: 2, unit: 'kg', price: 5, corridor: '5' });
@@ -471,7 +471,7 @@ function add(md, name, extra) {
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 2.3.1 (v33)', HTML.includes('Versão 2.3.1 (v33)'));
+    check('rodapé marca Versão 2.3.2 (v34)', HTML.includes('Versão 2.3.2 (v34)'));
     const { window } = freshDom();
     check('sem dados fictícios: app começa vazio', window.__md.db.lists.length === 0 && window.__md.db.purchases.length === 0 && window.__md.db.priceHistory.length === 0);
     window.close();

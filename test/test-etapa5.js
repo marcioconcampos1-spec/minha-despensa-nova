@@ -268,7 +268,7 @@ function recipe(md, data) {
     check('sugestões da aba dieta filtram', md.recipeSuggestions('dieta').length === 1);
     check('aba Todas mostra todas', md.recipeSuggestions('todas').length === 2);
     const detail = md.renderRecipeDetail(d);
-    check('detalhe mostra calorias por porção', detail.indexOf('280') >= 0 && detail.indexOf('kcal') >= 0);
+    check('detalhe mostra calorias por porção', detail.indexOf('280') >= 0 && detail.indexOf('calorias por porção') >= 0);
     check('detalhe mostra selo leve/sem fritura', detail.indexOf('sem fritura') >= 0);
     check('detalhe mostra marmita para congelar', detail.indexOf('congelar') >= 0);
     check('detalhe marca que é receita de dieta', detail.indexOf('Dieta') >= 0);

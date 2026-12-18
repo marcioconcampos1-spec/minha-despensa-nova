@@ -8,7 +8,7 @@
    Também confere as telas vizinhas pelo mesmo padrão (Preços: gasto
    por tipo e ranking já nome+valor na mesma linha; relatório mensal
    em PDF: tabela Tipo | Gasto efetivo na mesma linha) e a versão
-   consistente 2.3.1/v32.
+   consistente 2.3.2/v34.
    Nenhum teste aqui é no aparelho real.
    Uso: node test/test-v201.js   (exit 0 = tudo passando) */
 'use strict';
@@ -98,8 +98,8 @@ console.log('== Cartão de gasto por tipo no Início: nome e valor juntos ==');
   check('valores do cartão somam o gasto do mês (mesma conta de antes)',
     Math.abs(items.reduce((a, it) => a + Number(it.value.replace(/[^0-9,-]/g, '').replace(',', '.')), 0)
       - s.spent) < 0.005, 'spent=' + s.spent);
-  check('os outros dois cartões do Início continuam (gasto do mês e média por ida)',
-    html.includes('Gasto do mês em compras') && html.includes('Média por ida ao mercado'));
+  check('os outros dois cartões do Início continuam (gasto do mês e média por compra)',
+    html.includes('Gasto do mês em compras') && html.includes('Média por compra'));
   window.close();
 }
 
@@ -155,19 +155,19 @@ console.log('== Telas vizinhas conferidas pelo mesmo padrão (já estavam claras
   window.close();
 }
 
-console.log('== Versão 2.3.1 / v33 consistente ==');
+console.log('== Versão 2.3.2 / v34 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-  check('package.json 2.3.1 e npm test inclui esta suíte',
-    pkg.version === '2.3.1' && pkg.scripts.test.includes('test-v201.js'));
-  check('build.gradle versionCode 33 / versionName 2.3.1',
-    /versionCode 33\b/.test(gradle) && /versionName "2\.3\.1"/.test(gradle));
-  check('rodapé e APP_VERSION 2.3.1 (v33)',
-    HTML.includes('Versão 2.3.1 (v33)') && HTML.includes("APP_VERSION='2.3.1'"));
-  check('artefato do workflow minha-despensa-nova-v2.3.1',
-    workflow.includes('name: minha-despensa-nova-v2.3.1'));
+  check('package.json 2.3.2 e npm test inclui esta suíte',
+    pkg.version === '2.3.2' && pkg.scripts.test.includes('test-v201.js'));
+  check('build.gradle versionCode 34 / versionName 2.3.2',
+    /versionCode 34\b/.test(gradle) && /versionName "2\.3\.2"/.test(gradle));
+  check('rodapé e APP_VERSION 2.3.2 (v34)',
+    HTML.includes('Versão 2.3.2 (v34)') && HTML.includes("APP_VERSION='2.3.2'"));
+  check('artefato do workflow minha-despensa-nova-v2.3.2',
+    workflow.includes('name: minha-despensa-nova-v2.3.2'));
 }
 
 console.log('\nv2.0.1: ' + pass + ' passaram, ' + fail + ' falharam.');

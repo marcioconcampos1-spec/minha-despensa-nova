@@ -199,9 +199,9 @@ console.log('== Conferência: informações, marcar/desmarcar e contador ==');
   ]);
   md.recipeImportFromPaste();
   const body = window.document.getElementById('recipeImportBody').innerHTML;
-  check('conferência: nome, porções, kcal/porção, nº de ingredientes',
+  check('conferência: nome, porções, calorias/porção, nº de ingredientes',
     body.includes('Frango de dieta') && body.includes('3 porções')
-    && body.includes('280 kcal por porção') && body.includes('2 ingredientes'));
+    && body.includes('280 calorias por porção') && body.includes('2 ingredientes'));
   check('conferência: selos dieta/sem fritura/marmita',
     body.includes('Dieta') && body.includes('sem fritura') && body.includes('marmita'));
   check('sem kcal não inventa kcal', !/(^|[^0-9])0 kcal/.test(body));
@@ -356,21 +356,21 @@ console.log('== Arquivo .json escolhido no celular ==');
     w2.close();
   }
 
-  console.log('== Versão 2.3.1 / v33 consistente ==');
+  console.log('== Versão 2.3.2 / v34 consistente ==');
   {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
     const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-    check('package.json 2.3.1 e npm test inclui esta suíte',
-      pkg.version === '2.3.1' && pkg.scripts.test.includes('test-v210.js'));
-    check('build.gradle versionCode 33 / versionName 2.3.1',
-      /versionCode 33\b/.test(gradle) && /versionName "2\.3\.1"/.test(gradle));
-    check('rodapé e APP_VERSION 2.3.1 (v33)',
-      HTML.includes('Versão 2.3.1 (v33)') && HTML.includes("APP_VERSION='2.3.1'"));
-    check('artefato do workflow minha-despensa-nova-v2.3.1',
-      workflow.includes('name: minha-despensa-nova-v2.3.1'));
+    check('package.json 2.3.2 e npm test inclui esta suíte',
+      pkg.version === '2.3.2' && pkg.scripts.test.includes('test-v210.js'));
+    check('build.gradle versionCode 34 / versionName 2.3.2',
+      /versionCode 34\b/.test(gradle) && /versionName "2\.3\.2"/.test(gradle));
+    check('rodapé e APP_VERSION 2.3.2 (v34)',
+      HTML.includes('Versão 2.3.2 (v34)') && HTML.includes("APP_VERSION='2.3.2'"));
+    check('artefato do workflow minha-despensa-nova-v2.3.2',
+      workflow.includes('name: minha-despensa-nova-v2.3.2'));
   }
 
-  console.log('\nv2.3.1: ' + pass + ' passaram, ' + fail + ' falharam.');
+  console.log('\nv2.3.2: ' + pass + ' passaram, ' + fail + ' falharam.');
   if (fail) { console.log('Falhas: ' + failures.join(' | ')); process.exit(1); }
 })();

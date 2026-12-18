@@ -342,7 +342,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.3.1 (v33)</p>
+<p class="footer">Minha Despensa • Versão 2.3.2 (v34)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -357,7 +357,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 <div class="modal" id="useModal"><div class="dialog"><div class="dialog-head"><h3 id="useModalTitle">Usar</h3><button class="iconbtn" aria-label="Fechar" onclick="closeUseModal()">✕</button></div><div id="useModalBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeUseModal()">Cancelar</button><button type="button" class="btn" onclick="confirmUseModal()">Confirmar</button></div></div></div>
 
-<div class="modal" id="recipeModal"><div class="dialog"><div class="dialog-head"><h3 id="recipeModalTitle">Nova receita</h3><button class="iconbtn" aria-label="Fechar" onclick="closeRecipeModal()">✕</button></div><div class="formgrid"><div class="field full"><label>Nome da receita *</label><input id="recipeName" type="text" maxlength="80" placeholder="Ex.: frango assado com batata"></div><div class="field"><label>Porções base *</label><input id="recipeServings" type="number" min="1" step="1" value="4"></div><div class="field"><label>Tempo de preparo (min)</label><input id="recipePrepTime" type="number" min="0" step="1" placeholder="Ex.: 40"></div><div class="field"><label>Calorias por porção (kcal)</label><input id="recipeCalories" type="number" min="0" step="1" placeholder="Ex.: 350"></div><div class="field"><label>Refeição</label><select id="recipeMeal"><option value="">Sem categoria</option><option value="cafe">☕ Café</option><option value="almoco">🍽️ Almoço</option><option value="janta">🌙 Janta</option><option value="lanche">🥪 Lanche</option><option value="sobremesa">🍰 Sobremesa</option></select></div><div class="field"><label>Dificuldade</label><select id="recipeDifficulty"><option value="">Não informar</option><option value="facil">Fácil</option><option value="media">Média</option><option value="dificil">Difícil</option></select></div><div class="field full"><label>Descrição curta</label><input id="recipeDescription" type="text" maxlength="240" placeholder="Ex.: frango dourado com legumes, leve e rápido"></div><div class="field full"><label>Ingredientes * — um por linha, com quantidade (observação depois de —, ex.: 2 un tomate — picado)</label><textarea id="recipeIngredients" class="quickadd" placeholder="1 kg frango&#10;500 g batata&#10;2 un tomate — picado"></textarea></div><div class="field full"><label>Modo de preparo</label><textarea id="recipeInstructions" class="quickadd" placeholder="Como preparar, passo a passo..."></textarea></div><div class="field full"><label>Dicas</label><textarea id="recipeTips" class="quickadd" placeholder="Ex.: deixe o frango descansar 5 minutos antes de fatiar"></textarea></div></div><label class="checkline"><input type="checkbox" id="recipeDiet"><span>Dieta de emagrecimento — receita mais leve, aparece na aba Dieta</span></label><label class="checkline"><input type="checkbox" id="recipeNoFry"><span>Sem fritura (leve)</span></label><label class="checkline"><input type="checkbox" id="recipeFreeze"><span>Dá para congelar (marmita)</span></label><div class="actions"><button type="button" class="btn secondary" onclick="closeRecipeModal()">Cancelar</button><button type="button" class="btn" onclick="saveRecipeFromForm()">Salvar receita</button></div></div></div>
+<div class="modal" id="recipeModal"><div class="dialog"><div class="dialog-head"><h3 id="recipeModalTitle">Nova receita</h3><button class="iconbtn" aria-label="Fechar" onclick="closeRecipeModal()">✕</button></div><div class="formgrid"><div class="field full"><label>Nome da receita *</label><input id="recipeName" type="text" maxlength="80" placeholder="Ex.: frango assado com batata"></div><div class="field"><label>Porções base *</label><input id="recipeServings" type="number" min="1" step="1" value="4"></div><div class="field"><label>Tempo de preparo (minutos)</label><input id="recipePrepTime" type="number" min="0" step="1" placeholder="Ex.: 40"></div><div class="field"><label>Calorias por porção</label><input id="recipeCalories" type="number" min="0" step="1" placeholder="Ex.: 350"></div><div class="field"><label>Refeição</label><select id="recipeMeal"><option value="">Sem categoria</option><option value="cafe">☕ Café</option><option value="almoco">🍽️ Almoço</option><option value="janta">🌙 Janta</option><option value="lanche">🥪 Lanche</option><option value="sobremesa">🍰 Sobremesa</option></select></div><div class="field"><label>Dificuldade</label><select id="recipeDifficulty"><option value="">Não informar</option><option value="facil">Fácil</option><option value="media">Média</option><option value="dificil">Difícil</option></select></div><div class="field full"><label>Descrição curta</label><input id="recipeDescription" type="text" maxlength="240" placeholder="Ex.: frango dourado com legumes, leve e rápido"></div><div class="field full"><label>Ingredientes * — um por linha, com quantidade (observação depois de —, ex.: 2 un tomate — picado)</label><textarea id="recipeIngredients" class="quickadd" placeholder="1 kg frango&#10;500 g batata&#10;2 un tomate — picado"></textarea></div><div class="field full"><label>Modo de preparo</label><textarea id="recipeInstructions" class="quickadd" placeholder="Como preparar, passo a passo..."></textarea></div><div class="field full"><label>Dicas</label><textarea id="recipeTips" class="quickadd" placeholder="Ex.: deixe o frango descansar 5 minutos antes de fatiar"></textarea></div></div><label class="checkline"><input type="checkbox" id="recipeDiet"><span>Dieta de emagrecimento — receita mais leve, aparece na aba Dieta</span></label><label class="checkline"><input type="checkbox" id="recipeNoFry"><span>Sem fritura (leve)</span></label><label class="checkline"><input type="checkbox" id="recipeFreeze"><span>Dá para congelar (marmita)</span></label><div class="actions"><button type="button" class="btn secondary" onclick="closeRecipeModal()">Cancelar</button><button type="button" class="btn" onclick="saveRecipeFromForm()">Salvar receita</button></div></div></div>
 
 <div class="modal" id="recipeImportModal"><div class="dialog" style="width:min(640px,100%)"><div class="dialog-head"><h3>⬆️ Importar receitas</h3><button class="iconbtn" aria-label="Fechar" onclick="closeRecipeImport()">✕</button></div><div id="recipeImportBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeRecipeImport()">Cancelar</button><button type="button" class="btn" id="recipeImportPrimaryBtn" onclick="recipeImportPrimaryUi()">Conferir receitas</button></div></div></div>
 
@@ -379,7 +379,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 <div class="modal" id="preListModal"><div class="dialog" style="width:min(640px,100%)"><div class="dialog-head"><h3>📋 Pré-lista</h3><button class="iconbtn" aria-label="Fechar" onclick="closePreList()">✕</button></div><div id="preListBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closePreList()">Cancelar</button><button type="button" class="btn" id="preListAddBtn" onclick="addPreListSelectedUi()">Adicionar escolhidos à lista do mês</button></div></div></div>
 
-<div class="modal" id="nextMonthModal"><div class="dialog" style="width:min(640px,100%)"><div class="dialog-head"><h3>🗓 Montar lista do próximo mês</h3><button class="iconbtn" aria-label="Fechar" onclick="closeNextMonthList()">✕</button></div><div id="nextMonthBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeNextMonthList()">Cancelar</button><button type="button" class="btn" id="nextMonthAddBtn" onclick="confirmNextMonthListUi()">Adicionar escolhidos à lista</button></div></div></div>
+<div class="modal" id="nextMonthModal"><div class="dialog" style="width:min(640px,100%)"><div class="dialog-head"><h3>🗓 Montar lista do próximo mês</h3><button class="iconbtn" aria-label="Fechar" onclick="closeNextMonthList()">✕</button></div><div id="nextMonthBody"></div><div class="actions"><button type="button" class="btn secondary" onclick="closeNextMonthList()">Cancelar</button><button type="button" class="btn" id="nextMonthAddBtn" onclick="confirmNextMonthListUi()">Adicionar escolhidos à lista do próximo mês</button></div></div></div>
 
 <div class="toast" id="toast"></div>
 <script>
@@ -388,7 +388,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.3.1';
+var APP_VERSION='2.3.2';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -4426,7 +4426,7 @@ function setMinStockUi(enc,value){
   var name=decodeURIComponent(enc);
   setMinStock(name,value);
   render();
-  showToast('Mínimo de '+name+' atualizado.');
+  showToast('Quantidade mínima de '+name+' atualizada.');
 }
 function updateLotExpiryUi(lotId,value){
   var r=updateLotExpiry(lotId,value);
@@ -4482,7 +4482,7 @@ function stockCardHtml(name){
   var head='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">'
     +'<span class="lic" style="font-size:26px">'+itemIconHtml(name)+'</span>'
     +'<span style="flex:1 1 120px;min-width:0"><b>'+esc(name)+'</b><br><span class="sub">Total: '+fmtQty(t.qty,t.unit)+brandTxt+packTxt+(belowMin?' · <span class="badge">Abaixo do mínimo</span>':'')+'</span></span>'
-    +'<label class="sub" style="font-size:11px">Mínimo <input class="min-stock-input" type="number" min="0" step="any" value="'+min+'" onchange="setMinStockUi(\''+enc+'\',this.value)" aria-label="Estoque mínimo de '+esc(name)+'"> '+esc(t.unit)+'</label>'
+    +'<label class="sub" style="font-size:11px">Quantidade mínima <input class="min-stock-input" type="number" min="0" step="any" value="'+min+'" onchange="setMinStockUi(\''+enc+'\',this.value)" aria-label="Estoque mínimo de '+esc(name)+'"> '+esc(t.unit)+'</label>'
     +'</div>';
   var lotsHtml=lots.map(function(l){
     var du=l.expires?daysUntil(l.expires):null;
@@ -5117,8 +5117,8 @@ function recipeBadgesHtml(r){
   if(r.favorite)badges.push('<span class="badge">⭐ Favorita</span>');
   if(r.noFry)badges.push('<span class="badge">Leve · sem fritura</span>');
   if(r.freeze)badges.push('<span class="badge">❄️ Dá para congelar (marmita)</span>');
-  if(r.calories>0)badges.push('<span class="badge">'+String(r.calories).replace('.',',')+' kcal por porção</span>');
-  if(r.prepTime>0)badges.push('<span class="badge">⏱ '+r.prepTime+' min</span>');
+  if(r.calories>0)badges.push('<span class="badge">'+String(r.calories).replace('.',',')+' calorias por porção</span>');
+  if(r.prepTime>0)badges.push('<span class="badge">⏱ '+r.prepTime+' minutos</span>');
   return badges.join(' ');
 }
 function recipeCardHtml(r,av){
@@ -5138,8 +5138,8 @@ function recipeCardHtml(r,av){
     +'<small>Tem '+av.have+' de '+av.total+' ingredientes'+esc(urg)+'</small>'+missTxt+costTxt+'</span>'
     +'<span class="badge'+statusCls+'">'+esc(recipeStatusLabel(av))+'</span>'
     +(av.missing.length
-      ?'<button type="button" class="rowbtn primary" onclick="addMissingToListUi(\''+idEnc+'\')">Falta → lista</button>'
-      :'<button type="button" class="rowbtn primary" onclick="cookRecipeUi(\''+idEnc+'\')">Fazer</button>')
+      ?'<button type="button" class="rowbtn primary" onclick="addMissingToListUi(\''+idEnc+'\')">Jogar o que falta na lista</button>'
+      :'<button type="button" class="rowbtn primary" onclick="cookRecipeUi(\''+idEnc+'\')">Fazer receita</button>')
     +'<button type="button" class="rowbtn" onclick="openRecipeDetail(\''+idEnc+'\')">Ver receita</button>'
     +'<button type="button" class="rowbtn" onclick="toggleFavoriteUi(\''+idEnc+'\')" aria-label="Favoritar '+esc(r.name)+'">'+(r.favorite?'★ Favorita':'☆ Favoritar')+'</button>'
     +'</div>';
@@ -5184,7 +5184,7 @@ function menuHtml(){
   return '<section class="panel"><h3>🗓️ Cardápio da semana</h3><p class="sub">Um prato por dia. O app gera a lista só com o que falta para a semana, sem duplicar item que já está nela.</p>'
     +rows+menuCostTxt
     +'<p class="sub">'+(missing.length?('Falta para a semana: '+missing.map(function(m){return esc(m.name)+' ('+fmtQty(m.qty,m.unit)+')';}).join(', ')+'.'):'Tudo que o cardápio pede já está no estoque.')+'</p>'
-    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="addMenuMissingUi()">Gerar lista do que falta</button></div></section>';
+    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="addMenuMissingUi()">Jogar o que falta na lista</button></div></section>';
 }
 function renderRecipeDetail(r){
   var servings=num(recipeDetailServings)>0?num(recipeDetailServings):r.servings;
@@ -5208,8 +5208,8 @@ function renderRecipeDetail(r){
     +'<b>'+servings+'</b>'
     +'<button type="button" class="rowbtn" onclick="changeRecipeServings(1)" aria-label="Mais uma porção">+</button>'
     +'<span class="sub">(base: '+r.servings+' porção(ões) — as quantidades recalculam sozinhas)</span></div>';
-  if(r.prepTime>0)html+='<p class="sub">⏱ Tempo de preparo: '+r.prepTime+' min.</p>';
-  if(r.calories>0)html+='<p class="sub">🔥 '+String(r.calories).replace('.',',')+' kcal por porção.</p>';
+  if(r.prepTime>0)html+='<p class="sub">⏱ Tempo de preparo: '+r.prepTime+' minutos.</p>';
+  if(r.calories>0)html+='<p class="sub">🔥 '+String(r.calories).replace('.',',')+' calorias por porção.</p>';
   html+='<p class="sub">💰 '+esc(recipeCostText(r,servings))+' Estimativa pelos últimos preços registrados.</p>';
   html+='<h4 style="margin:16px 0 8px">Ingredientes ('+av.have+' de '+av.total+' em casa)</h4>';
   html+=av.ingredients.map(function(ing){
@@ -5230,7 +5230,7 @@ function renderRecipeDetail(r){
   }
   html+='<div class="stock-actions">'
     +(av.missing.length
-      ?'<button type="button" class="btn" onclick="addMissingToListUi(\''+enc+'\')">O que falta → lista</button>'
+      ?'<button type="button" class="btn" onclick="addMissingToListUi(\''+enc+'\')">Jogar o que falta na lista</button>'
       :'<button type="button" class="btn" onclick="cookRecipeUi(\''+enc+'\')">🍲 Fazer receita ('+servings+' porções)</button>')
     +'<button type="button" class="btn secondary" onclick="toggleFavoriteUi(\''+enc+'\')">'+(r.favorite?'★ Favorita':'☆ Favoritar')+'</button>'
     +'<button type="button" class="btn secondary" onclick="openRecipeModal(\''+enc+'\')">Editar</button>'
@@ -5404,7 +5404,7 @@ function recipeImportRowHtml(it,i){
   if(it.recipe){
     var parts=[it.recipe.servings+(it.recipe.servings===1?' porção':' porções'),
       it.recipe.ingredients.length+(it.recipe.ingredients.length===1?' ingrediente':' ingredientes')];
-    if(it.recipe.calories>0)parts.push(String(it.recipe.calories).replace('.',',')+' kcal por porção');
+    if(it.recipe.calories>0)parts.push(String(it.recipe.calories).replace('.',',')+' calorias por porção');
     meta='<small>'+esc(parts.join(' · '))+'</small>'
       +(it.recipe.description?'<small class="recipe-desc">'+esc(it.recipe.description)+'</small>':'');
   }
@@ -5575,14 +5575,19 @@ function emptyPanel(icon,title,text){
   return '<section class="panel"><div class="empty"><div style="font-size:44px;line-height:1">'+icon+'</div><p style="font-size:15px;color:var(--text);font-weight:700;margin:14px 0 6px">'+esc(title)+'</p><p class="sub" style="font-size:13px">'+esc(text)+'</p></div></section>';
 }
 /* ===== ETAPA 2 — INTERFACE (Lista, Início, Ajustes, fechamento) ===== */
+/* v2.3.2 (Fase 1 — nomes e textos): no seletor, "un" aparece por
+   extenso ("unidade"); o value continua sendo o identificador
+   gravado ('un'), então dado antigo e backup não mudam. kg/g/L/ml
+   ficam como estão: são os símbolos do rótulo da embalagem. */
+function unitDisplayLabel(u){return u==='un'?'unidade':u;}
 function unitOptions(sel){
   var cur=normalizeUnit(sel);
-  return UNITS.map(function(u){return '<option value="'+u+'"'+(u===cur?' selected':'')+'>'+u+'</option>';}).join('');
+  return UNITS.map(function(u){return '<option value="'+u+'"'+(u===cur?' selected':'')+'>'+unitDisplayLabel(u)+'</option>';}).join('');
 }
 /* Opções do conteúdo da embalagem: peso, volume e unidades. */
 function contentUnitOptions(sel){
   var cur=normalizeUnit(sel,'ml');
-  return ['ml','L','g','kg','un'].map(function(u){return '<option value="'+u+'"'+(u===cur?' selected':'')+'>'+u+'</option>';}).join('');
+  return ['ml','L','g','kg','un'].map(function(u){return '<option value="'+u+'"'+(u===cur?' selected':'')+'>'+unitDisplayLabel(u)+'</option>';}).join('');
 }
 function setProductContentUi(enc){
   var name=decodeURIComponent(enc);
@@ -5647,7 +5652,7 @@ function listRowHtml(it,opts){
       :'')
     +warnHtml
     +(nf
-      ?'<button type="button" class="rowbtn" onclick="unmarkNotFound(\''+it.id+'\');render();">Voltar p/ lista</button>'
+      ?'<button type="button" class="rowbtn" onclick="unmarkNotFound(\''+it.id+'\');render();">Voltar para a lista</button>'
       :'<button type="button" class="rowbtn warn" onclick="markNotFound(\''+it.id+'\');render();">Não tinha</button>')
     +'<button type="button" class="rowbtn remove-btn" onclick="removeListItem(\''+it.id+'\');render();" aria-label="Remover '+esc(it.name)+'">Remover</button>'
     +'</div>';
@@ -5659,7 +5664,11 @@ function priceChanged(id,value){
 }
 function listSectionHtml(listType,part,title,opts){
   var items=listItems(listType,part);
-  var html='<section class="list-sec"><h3>'+esc(title)+'</h3>';
+  /* v2.3.2 (Fase 1): explica a diferença sem mudar os nomes dele. */
+  var sub=part==='mes'
+    ?'A compra principal do mês — é para cá que os itens novos entram.'
+    :'Reposições e o que faltar depois, ainda neste mês.';
+  var html='<section class="list-sec"><h3>'+esc(title)+'</h3><p class="sub">'+sub+'</p>';
   if(listType==='limpeza'){
     /* v1.1.0: dentro da Limpeza, os itens ficam sob os dois títulos —
        Limpeza da casa e Higiene pessoal (marcado continua indo para o
@@ -5940,6 +5949,10 @@ function listBudgetHtml(listType){
     +' <span class="sub">('+sum.priced+' de '+sum.totalItems+' itens com preço'
     +(sum.noPrice.length?' · sem preço, fora da conta: '+sum.noPrice.map(esc).join(', '):'')
     +')</span></p>';
+  /* v2.3.2 (Fase 1): Total previsto × Estimativa da lista, e o
+     sentido da classificação de cada item. */
+  html+='<p class="sub"><b>Total previsto</b> (na barra de baixo) soma só os preços que você digitou na lista. <b>Estimativa da lista</b> usa o preço digitado e, onde não tem, o último preço registrado — item sem nenhum preço fica fora da conta.</p>';
+  html+='<p class="sub">Classificação de cada item: <b>essencial</b> = não pode faltar; <b>necessário</b> = importante; <b>opcional</b> = dá para cortar se passar do orçamento.</p>';
   if(sum.totalItemsAll!==sum.totalItems){
     html+='<p class="sub">Estimativa de todas as listas juntas: '+fmtBRL(sum.estimatedAll)
       +' ('+sum.pricedAll+' de '+sum.totalItemsAll+' itens com preço).</p>';
@@ -6207,7 +6220,7 @@ function renderInicio(){
   html+=backupReminderHtml(true);
   html+='<section class="sumgrid inicio">'
     +'<div class="sumcard'+(s.overBudget?' over':'')+'"><div class="v">'+fmtBRL(s.spent)+'</div><div class="l">Gasto do mês em compras · Mês passado: '+fmtBRL(cmp.prev.spent)+'</div></div>'
-    +'<div class="sumcard"><div class="v">'+fmtBRL(s.avgPerTrip)+'</div><div class="l">Média por ida ao mercado ('+s.trips+(s.trips===1?' compra)':' compras)')+' · Mês passado: '+fmtBRL(cmp.prev.avgPerTrip)+' por ida</div></div>'
+    +'<div class="sumcard"><div class="v">'+fmtBRL(s.avgPerTrip)+'</div><div class="l">Média por compra (gasto do mês dividido por '+s.trips+(s.trips===1?' compra fechada)':' compras fechadas)')+' · Mês passado: '+fmtBRL(cmp.prev.avgPerTrip)+' por compra</div></div>'
     /* v2.0.1: cada tipo com ícone + nome e valor JUNTOS na mesma
        célula (valor zerado discreto, com gasto em destaque). */
     +'<div class="sumcard bytype"><div class="bytype-title">Gasto do mês por tipo de compra</div><div class="bytype-grid">'
@@ -6247,7 +6260,7 @@ function renderLista(){
     html+='<section class="action-group" aria-label="Montar a lista"><h4>Montar a lista</h4><div class="toolbar">'
       +'<button type="button" class="btn" onclick="openPreList()">📋 Pré-lista</button>'
       +'<button type="button" class="btn secondary" onclick="openNextMonthList()">🗓 Montar lista do próximo mês</button>'
-      +'<button type="button" class="btn secondary" onclick="repeatLastMonthUi()">🔁 Repetir mês passado</button>'
+      +'<button type="button" class="btn secondary" onclick="repeatLastMonthUi()">🔁 Repetir compra do mês passado</button>'
       +'</div></section>';
   }
   html+='<section class="action-group" aria-label="No mercado"><h4>No mercado</h4><div class="toolbar">'
@@ -6318,6 +6331,8 @@ function renderEstoque(){
     html+=emptyPanel('📦','Seu estoque está vazio','Quando fizer a primeira compra, o que for para casa aparece aqui, com validade e local — geladeira, congelador ou despensa. Chegou do mercado? Leia o QR code da nota aqui em cima e guarde a compra toda de uma vez, ou guarde um produto agora no botão abaixo.');
   }else{
     html+='<section class="panel"><h3>🔎 Buscar no estoque</h3>'
+      +'<p class="sub"><b>Quantidade mínima</b> é o ponto de reposição de cada produto: quando o estoque fica abaixo dela, o produto aparece em “Está acabando” no Início para você jogar na lista. Ajuste no cartão de cada produto; o padrão para todos fica em Ajustes.</p>'
+      +'<p class="sub">Nos cartões: <b>“Acabou”</b> é consumo (usou até o fim) e <b>“Joguei fora”</b> é perda — os dois contam separado no histórico e no desperdício.</p>'
       +'<div class="formgrid"><div class="field full"><label>Buscar por nome ou código de barras</label><input id="stockSearchInput" type="search" placeholder="Ex.: tomate" value="'+esc(stockSearch)+'" oninput="stockSearch=this.value;applyStockFilter();"></div></div>'
       +'<div class="subtabs" style="margin-top:12px">'
       +['todos','geladeira','congelador','despensa'].map(function(p){
@@ -6378,7 +6393,7 @@ function priceBudgetHtml(){
      com link para lá (média por ida continua visível). */
   var cmp=monthCompare(month);
   var s=cmp.cur,p=cmp.prev;
-  var avgTxt='Média por ida: <b>'+fmtBRL(s.avgPerTrip)+'</b> ('+s.trips+(s.trips===1?' compra':' compras')+') · Mês passado: '+fmtBRL(p.avgPerTrip)+' por ida em '+p.trips+(p.trips===1?' compra':' compras')+'.';
+  var avgTxt='Média por compra: <b>'+fmtBRL(s.avgPerTrip)+'</b> (gasto do mês dividido por '+s.trips+(s.trips===1?' compra fechada':' compras fechadas')+') · Mês passado: '+fmtBRL(p.avgPerTrip)+' por compra em '+p.trips+(p.trips===1?' compra':' compras')+'.';
   var line;
   if(s.budget>0){
     line='💰 <b>Orçamento do mês — '+esc(monthLabel(month))+':</b> '+fmtBRL(s.budget)+' · Gasto: '+fmtBRL(s.spent)+' · '
@@ -6432,7 +6447,8 @@ function cheapestMarketHtml(){
   });
   /* Economia potencial da lista (estimativa, base visível). */
   var sav=marketSavingsForList(cheapestListType);
-  html+='<h4 style="margin:16px 0 8px">💸 Economia potencial desta lista</h4>';
+  html+='<h4 style="margin:16px 0 8px">💸 Economia potencial desta lista — antes de comprar</h4>'
+    +'<p class="sub">Quanto você ainda pode economizar nesta lista comprando onde cada item está mais barato, em vez de pagar o preço médio entre os mercados.</p>';
   if(sav.saving==null){
     html+='<p class="sub">Ainda não dá para estimar: nenhum item desta lista tem preço registrado em pelo menos 2 mercados para comparar'
       +(sav.noPrice.length?' (sem preço: '+sav.noPrice.map(esc).join(', ')+')':'')
@@ -6451,7 +6467,8 @@ function cheapestMarketHtml(){
   }
   /* Economia acumulada do mês (só com base comparável). */
   var acc=accumulatedSavings(month);
-  html+='<h4 style="margin:16px 0 8px">📈 Economia acumulada — '+esc(monthLabel(month))+'</h4>';
+  html+='<h4 style="margin:16px 0 8px">📈 Economia acumulada — '+esc(monthLabel(month))+' (já comprado)</h4>'
+    +'<p class="sub">Compara o que você já pagou nas compras fechadas deste mês com a média dos outros mercados: valor positivo é economia; se pagou a mais, o app diz isso embaixo.</p>';
   if(acc.saving==null){
     html+='<p class="sub">Sem base para estimar neste mês: '
       +(acc.totalRecords
@@ -6588,7 +6605,7 @@ function priceProductsHtml(){
     var refTxt=st.refCount>0
       ?'Último: '+fmtBRL(st.lastRef.refPrice)+'/'+st.lastRef.refUnit+' · Médio: '+fmtBRL(st.avg)+'/'+st.refUnit+' · Menor: '+fmtBRL(st.min)+' · Maior: '+fmtBRL(st.max)
       :'Último preço da embalagem: '+fmtBRL(st.last?st.last.price:0)+' (sem conteúdo da embalagem)';
-    return '<div class="hist-row" role="button" tabindex="0" style="cursor:pointer" onclick="openPriceProduct(\''+enc+'\')"><span class="lic">'+itemIconHtml(name)+'</span><span class="lname">'+esc(name)+' '+badges.join(' ')+'<small>'+esc(refTxt)+'</small></span><span class="sub">'+st.count+(st.count===1?' compra':' compras')+'</span><span class="ver-mais">Ver ›</span></div>';
+    return '<div class="hist-row" role="button" tabindex="0" style="cursor:pointer" onclick="openPriceProduct(\''+enc+'\')"><span class="lic">'+itemIconHtml(name)+'</span><span class="lname">'+esc(name)+' '+badges.join(' ')+'<small>'+esc(refTxt)+'</small></span><span class="sub">'+st.count+(st.count===1?' compra':' compras')+'</span><span class="ver-mais">Ver detalhes</span></div>';
   }).join('');
   html+='</section>';
   return html;
@@ -6629,10 +6646,10 @@ function renderPriceDetail(name){
   if(!hist.length)return html+emptyPanel('💰','Sem histórico para este produto','');
   html+='<section class="sumgrid">'
     +(st.refCount>0
-      ?'<div class="sumcard"><div class="v">'+fmtBRL(st.avg)+'/'+st.refUnit+'</div><div class="l">Preço médio por referência ('+st.refCount+' com conteúdo)</div></div>'
+      ?'<div class="sumcard"><div class="v">'+fmtBRL(st.avg)+'/'+st.refUnit+'</div><div class="l">Preço médio por '+st.refUnit+' ('+st.refCount+' com conteúdo da embalagem)</div></div>'
        +'<div class="sumcard"><div class="v">'+fmtBRL(st.min)+'</div><div class="l">Menor por '+st.refUnit+'</div></div>'
        +'<div class="sumcard"><div class="v">'+fmtBRL(st.max)+'</div><div class="l">Maior por '+st.refUnit+'</div></div>'
-      :'<div class="sumcard"><div class="v">—</div><div class="l">Sem preço por referência (falta o conteúdo da embalagem)</div></div>')
+      :'<div class="sumcard"><div class="v">—</div><div class="l">Sem preço por quilo, litro ou unidade (falta o conteúdo da embalagem)</div></div>')
     +'</section>';
   if(st.ceiling>0){
     html+=st.ceilingExceeded
@@ -6704,8 +6721,8 @@ function renderAjustes(){
   +'<div class="field"><label for="defaultPaymentInput">Forma de pagamento padrão</label><select id="defaultPaymentInput">'+paymentOptions(db.settings.defaultPayment||'pix')+'</select></div>'
   +'</div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveShoppingSettings()">Salvar ajustes de compras</button></div></section>'
 +'<section class="panel"><h3>⏰ Validade e alertas</h3><p class="sub">O app avisa quando algo está perto de vencer, às 9h, nos dias que você escolher — e mostra o aviso também na tela Início.</p><div class="formgrid">'
-  +'<div class="field"><label for="expiryAlertDaysInput">Dias de aviso antes de vencer (separados por vírgula)</label><input id="expiryAlertDaysInput" type="text" inputmode="numeric" value="'+esc(expiryAlertDays().join(', '))+'" placeholder="3, 1, 0"></div>'
-  +'<div class="field"><label for="defaultMinStockInput">Estoque mínimo padrão</label><input id="defaultMinStockInput" type="number" min="1" step="any" value="'+esc(String(num(db.settings.defaultMinStock)>0?db.settings.defaultMinStock:1))+'"></div>'
+  +'<div class="field"><label for="expiryAlertDaysInput">Dias de aviso antes de vencer (separados por vírgula)</label><input id="expiryAlertDaysInput" type="text" inputmode="numeric" value="'+esc(expiryAlertDays().join(', '))+'" placeholder="3, 1, 0"><small class="sub">Ex.: 3, 1, 0 avisa 3 dias antes, 1 dia antes e no dia do vencimento.</small></div>'
+  +'<div class="field"><label for="defaultMinStockInput">Quantidade mínima padrão no estoque</label><input id="defaultMinStockInput" type="number" min="1" step="any" value="'+esc(String(num(db.settings.defaultMinStock)>0?db.settings.defaultMinStock:1))+'"><small class="sub">Vale para produto sem quantidade mínima própria: abaixo disso, ele aparece em “Está acabando” no Início.</small></div>'
   +'</div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveStockSettings()">Salvar alertas de validade</button></div></section>'
 +'<section class="panel" id="backupPanel"><h3>💾 Backup e sincronização</h3><p class="sub">Guarde uma cópia dos seus dados para recuperar tudo neste ou em outro celular.</p><p class="sub" style="margin-top:8px">📅 '+esc(lastBackupText())+'</p>'+backupReminderHtml()+'<div class="actions" style="justify-content:flex-start"><button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button></div><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn secondary" type="button" onclick="listDriveBackups()">☁️ Restaurar do Google Drive</button></div>'+driveAccountHtml()+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" class="backup-pair"><button class="btn secondary" type="button" onclick="exportBackup()">⬇️ Exportar backup</button><label for="backupFileInput" class="btn secondary" style="cursor:pointer">⬆️ Importar backup</label></div><input type="file" id="backupFileInput" class="file-input-hidden" accept=".json,application/json" onchange="handleBackupFile(event)"><div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="textbtn" type="button" onclick="shareBackupFile(\'drive\')">📤 Compartilhar backup</button><button class="textbtn" type="button" onclick="openBackupPasswordModal(\'export\')">🔐 Exportar com senha</button><button class="textbtn" type="button" onclick="exportExcel()">📊 Exportar para Excel</button></div>'+preRestoreBackupHtml()+'<p class="sub" style="margin-top:12px">Fica em Documentos &gt; minha-despensa-backup-DD-MM-AAAA-HH-MM.json. Para recuperar, toque em Importar backup e escolha esse arquivo.</p><details><summary>Saiba mais</summary><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p><p class="sub"><b>Google Drive — como funciona:</b> toque em “Sincronizar com Google Drive” e entre com a sua conta Google (uma vez). O app procura no SEU Drive uma pasta chamada “Minha Despensa”; se não existir, cria automaticamente na raiz. O backup vai para dentro dessa pasta. Cada pessoa usa a PRÓPRIA conta e a PRÓPRIA pasta no PRÓPRIO Drive — nada se mistura, e o backup de uma pessoa nunca vai para o Drive de outra. O app só tem acesso aos arquivos que ELE criou no Drive (escopo drive.file): não vê o resto do seu Drive. Para sair, toque em “Sair da conta Google” — os backups já enviados ficam no Drive e os dados do aparelho não são apagados.</p><p class="sub">O Drive precisa de internet; sem conexão o botão avisa e não finge que enviou. O app continua funcionando offline: Exportar, Importar e Excel não precisam de internet nem de login.</p><p class="sub">Sem login, dá para guardar o backup do mesmo jeito: “Compartilhar backup” abre a folha do celular — lá você escolhe Google Drive ou Gmail.</p><p class="sub">Enquanto o projeto do Google estiver em modo de teste, o login só funciona para quem estiver na lista de usuários de teste do projeto (até 100 e-mails, sem custo). Abrir para qualquer pessoa depois vai precisar da verificação do Google — fica para depois.</p><p class="sub">A importação só acrescenta sem duplicar: registros com o mesmo identificador não entram duas vezes. Em caso de conflito, prevalece o mais recente, com aviso de quantos foram atualizados.</p><p class="sub"><b>Restaurar do Google Drive:</b> o botão lista os backups que o próprio app guardou na pasta “Minha Despensa” do seu Drive, com data e tamanho. Toque num deles para ver o resumo (quantos itens de lista, estoque, receitas e compras) e só então confirmar. Sem internet, sem login ou sem nenhum backup lá, o app avisa e nada é alterado.</p><p class="sub"><b>Antes de restaurar:</b> o app guarda sozinho uma cópia de como os dados estavam antes (neste aparelho e, quando dá, também em Documentos). Se a restauração não ficar do seu jeito, volte por “Restaurar a cópia de antes” aqui nesta seção. Arquivo incompleto ou corrompido é recusado antes de mexer em qualquer dado.</p><p class="sub"><b>Backup com senha (opcional):</b> “Exportar com senha” guarda o arquivo embaralhado com a sua senha — só abre com ela, nem o app consegue abrir sem. Guarde a senha num lugar seguro: <b>sem a senha, esse backup não abre</b>. O backup comum e a sincronização com o Drive continuam sem senha, como antes.</p></details></section>'
 +'<section class="panel"><h3>🔒 Bloqueio do app</h3><p class="sub">'+esc(lockStatus)+'</p><p class="sub">O PIN tem 4 dígitos e fica guardado só como resumo — nunca em texto. A digital é a mesma já cadastrada no celular; o PIN do app é separado do PIN do celular. Sem digital, o app usa só o PIN. Cancelar a digital volta ao PIN do app. Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro (até 15 minutos); a digital, quando ligada, continua funcionando durante a espera, e acertar o PIN zera a contagem.</p><div class="actions" style="justify-content:flex-start;flex-wrap:wrap">'
@@ -6714,7 +6731,7 @@ function renderAjustes(){
       :'<button class="btn" type="button" onclick="openPinModal(\'setup\')">Ligar bloqueio com PIN</button>')
     +'</div></section>'
   +'<section class="panel"><h3>🎨 Tema e nome</h3><p class="sub">Escolha a cara do app. O tema fica salvo e é aplicado ao abrir.</p><div class="theme-list">'+themeCards+'</div>'
-  +'<h4 style="margin:18px 0 8px">👤 Nome do proprietário</h4><p class="sub">É o nome que aparece no topo do app.</p><div class="formgrid"><div class="field full"><label for="ownerNameInput">Seu nome</label><input id="ownerNameInput" type="text" maxlength="60" value="'+esc(db.settings.ownerName||'')+'"></div></div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveOwnerName()">Salvar nome</button></div>'
+  +'<h4 style="margin:18px 0 8px">👤 Seu nome</h4><p class="sub">É o nome que aparece no topo do app e na saudação do Início.</p><div class="formgrid"><div class="field full"><label for="ownerNameInput">Seu nome</label><input id="ownerNameInput" type="text" maxlength="60" value="'+esc(db.settings.ownerName||'')+'"></div></div><div class="actions" style="justify-content:flex-start"><button class="btn secondary" type="button" onclick="saveOwnerName()">Salvar nome</button></div>'
   +'<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><p class="sub">👋 Começo guiado — veja de novo as 3 telas de apresentação do app.</p><button class="textbtn" type="button" onclick="replayOnboarding()">Ver o começo guiado de novo</button></div></section>'
 +'<section class="panel" style="border-color:var(--red)"><h3 style="color:var(--red)">⚠️ Zona de perigo</h3><p class="sub">Apagar todos os dados deste aparelho: listas, estoque, preços, receitas e ajustes. Não dá para desfazer.</p><div class="actions" style="justify-content:flex-start"><button class="btn danger" type="button" onclick="askClearAllData()">Apagar todos os dados</button></div></section>';;
 }
@@ -9077,7 +9094,7 @@ function buildMonthlyReport(opts){
       'Nenhuma compra fechada foi registrada em '+monthLabel(m)+'. Por isso não há gasto para mostrar — o relatório não inventa valores.',
       'Quando você fechar uma compra (na Lista ou lendo a nota no Estoque), ela aparece aqui automaticamente.']});
   }else{
-    var resumo=['Gasto efetivo do mês (soma do que foi pago nas compras fechadas): '+fmtBRL(sum.spent)+' em '+sum.trips+(sum.trips===1?' compra':' compras')+' (média de '+fmtBRL(sum.avgPerTrip)+' por ida).'];
+    var resumo=['Gasto efetivo do mês (soma do que foi pago nas compras fechadas): '+fmtBRL(sum.spent)+' em '+sum.trips+(sum.trips===1?' compra':' compras')+' (média de '+fmtBRL(sum.avgPerTrip)+' por compra).'];
     if(sum.budget>0)resumo.push('Orçamento mensal definido: '+fmtBRL(sum.budget)+' — '+(sum.overBudget?'passou do orçamento em '+fmtBRL(round2(sum.spent-sum.budget))+'.':'ainda restam '+fmtBRL(sum.remaining)+'.'));
     else resumo.push('Orçamento mensal ainda não definido (Ajustes > Compras) — por isso não há comparação com orçamento aqui.');
     var diff=round2(itemsTotal-discountTotal-sum.spent);
@@ -9358,7 +9375,7 @@ function buildMarketReport(opts){
       +(sav.singlePrice.length?' Preço num mercado só, fora da conta: '+sav.singlePrice.join(', ')+'.':'')
       +(sav.oldPriceItems?' Atenção: '+sav.oldPriceItems+' item(ns) do melhor preço usa(m) preço antigo.':''));
   }
-  doc.sections.push({heading:'Economia potencial desta lista (estimativa)',paragraphs:savParas});
+  doc.sections.push({heading:'Economia potencial desta lista — antes de comprar (estimativa)',paragraphs:savParas});
   var accParas=[];
   if(acc.saving==null){
     accParas.push('Sem base para estimar em '+monthLabel(m)+': '+(acc.totalRecords
@@ -9374,7 +9391,7 @@ function buildMarketReport(opts){
     accParas.push('Base: '+acc.comparable+' de '+acc.totalRecords+' itens comprados tinham preço em outro mercado para comparar.'
       +(acc.oldPriceComparisons?' '+acc.oldPriceComparisons+' comparação(ões) usou(aram) preço antigo do outro mercado.':''));
   }
-  doc.sections.push({heading:'Economia acumulada do mês (estimativa)',paragraphs:accParas});
+  doc.sections.push({heading:'Economia acumulada do mês — já comprado (estimativa)',paragraphs:accParas});
   return {kind:'mercados',title:doc.title,period:reportTypeLabel(lt)+' • '+monthLabel(m),
     fileName:reportFileName('mercados-'+lt+'-'+m,opts.now),doc:doc,
     summary:{listType:lt,month:m,ranking:ranking,saving:sav.saving,comparable:sav.comparable,
@@ -9425,11 +9442,11 @@ function buildAnnualReport(opts){
   }else{
     doc.sections.push({heading:'Resumo do período',paragraphs:[
       'Gasto efetivo no período (soma do que foi pago nas compras fechadas): '+fmtBRL(totalSpent)+' em '+totalTrips+(totalTrips===1?' compra':' compras')
-      +(totalTrips?' (média de '+fmtBRL(round2(totalSpent/totalTrips))+' por ida)':'')+'.',
+      +(totalTrips?' (média de '+fmtBRL(round2(totalSpent/totalTrips))+' por compra)':'')+'.',
       'Conferência: somando mês a mês abaixo, o total é o mesmo '+fmtBRL(totalSpent)+' — nenhuma compra entra duas vezes nem fica de fora. Os itens somam '+fmtBRL(itemsTotal)+' antes de desconto ou ajuste da nota.']});
   }
   doc.sections.push({heading:'Mês a mês',table:{
-    cols:[{label:'Mês',width:0.4},{label:'Compras',width:0.18,align:'center'},{label:'Gasto efetivo',width:0.24,align:'right'},{label:'Média por ida',width:0.18,align:'right'}],
+    cols:[{label:'Mês',width:0.4},{label:'Compras',width:0.18,align:'center'},{label:'Gasto efetivo',width:0.24,align:'right'},{label:'Média por compra',width:0.18,align:'right'}],
     rows:rows.map(function(r){return [monthLabel(r.month),String(r.trips),fmtBRL(r.spent),r.trips?fmtBRL(r.avgPerTrip):'—'];}),
     total:['Total do período',String(totalTrips),fmtBRL(totalSpent),totalTrips?fmtBRL(round2(totalSpent/totalTrips)):'—']}});
   if(totalTrips){
@@ -11256,7 +11273,7 @@ function updateNextMonthAddBtn(){
   var n=nextMonthReview.items.filter(function(it){return it.selected&&!it.already;}).length;
   btn.textContent=n>0
     ?'Adicionar '+n+(n===1?' item':' itens')+' à lista do próximo mês'
-    :'Adicionar escolhidos à lista';
+    :'Adicionar escolhidos à lista do próximo mês';
 }
 function openNextMonthList(){
   nextMonthReview=buildNextMonthSuggestion();
@@ -11349,7 +11366,7 @@ window.__md={
   pinRegisterFailure:pinRegisterFailure,pinWaitText:pinWaitText,PIN_ATTEMPTS_KEY:PIN_ATTEMPTS_KEY,
   LIST_TYPES:LIST_TYPES,LIST_TYPE_IDS:LIST_TYPE_IDS,UNITS:UNITS,PAYMENT_METHODS:PAYMENT_METHODS,
   PACKAGE_UNITS:PACKAGE_UNITS,CULINARY_ML:CULINARY_ML,normalizeUnit:normalizeUnit,isPackageUnit:isPackageUnit,isCulinaryUnit:isCulinaryUnit,
-  contentOf:contentOf,setProductContent:setProductContent,setProductContentUi:setProductContentUi,convertLotQty:convertLotQty,convertQtyForProduct:convertQtyForProduct,needsContentFor:needsContentFor,contentHintText:contentHintText,migratePreListUnitsV230:migratePreListUnitsV230,PRELIST_UNIT_UPDATES_V230:PRELIST_UNIT_UPDATES_V230,unitOptions:unitOptions,contentUnitOptions:contentUnitOptions,
+  contentOf:contentOf,setProductContent:setProductContent,setProductContentUi:setProductContentUi,convertLotQty:convertLotQty,convertQtyForProduct:convertQtyForProduct,needsContentFor:needsContentFor,contentHintText:contentHintText,migratePreListUnitsV230:migratePreListUnitsV230,PRELIST_UNIT_UPDATES_V230:PRELIST_UNIT_UPDATES_V230,unitOptions:unitOptions,contentUnitOptions:contentUnitOptions,unitDisplayLabel:unitDisplayLabel,
   LIMPEZA_SUBGROUPS:LIMPEZA_SUBGROUPS,limpezaSubgroupLabel:limpezaSubgroupLabel,validSubgroup:validSubgroup,
   PRELIST_SEED:PRELIST_SEED,PRELIST_GROUP_ORDER:PRELIST_GROUP_ORDER,
   defaultPreList:defaultPreList,normalizePreListItem:normalizePreListItem,
