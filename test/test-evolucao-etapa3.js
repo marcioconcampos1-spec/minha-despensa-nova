@@ -359,9 +359,9 @@ async function main() {
       html.includes('Consumo e desperdício') && html.includes('Gasto efetivo do mês')
       && html.includes('parcial') && html.includes('Parado no estoque'));
     md.goPage('precos');
-    check('painel aparece em Preços depois do Gasto do mês',
-      mainHtml(window).indexOf('📊 Gasto do mês') < mainHtml(window).indexOf('Consumo e desperdício')
-      && mainHtml(window).indexOf('Consumo e desperdício') < mainHtml(window).indexOf('🧾 Últimas conferências'));
+    check('painel em Relatórios depois do Gasto do mês (Fase 5; conferências subiram para Buscar)',
+      mainHtml(window).indexOf('🧾 Últimas conferências') < mainHtml(window).indexOf('📊 Gasto do mês')
+      && mainHtml(window).indexOf('📊 Gasto do mês') < mainHtml(window).indexOf('Consumo e desperdício'));
     window.close();
   }
   {
@@ -491,7 +491,7 @@ async function main() {
   console.log('== Versão e cadeia de testes ==');
   {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    check('versão final da evolução (2.3.5)', pkg.version === '2.3.5');
+    check('versão final da evolução (2.3.6)', pkg.version === '2.3.6');
     check('npm test inclui esta suíte', pkg.scripts.test.includes('test-evolucao-etapa3.js'));
   }
 

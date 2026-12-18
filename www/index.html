@@ -281,6 +281,25 @@ body.market-mode .list-row .rowbtn.notfound-btn{display:inline-flex;align-items:
 .stock-card-detail[hidden]{display:none}
 .stock-detail-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .stock-actions .btn{min-height:44px}
+/* v2.3.6 (Fase 5 — Preços): divisões internas Buscar / Comparar /
+   Histórico / Relatórios com acessos no topo que ROLAM até a seção
+   (padrão do app, como os atalhos de Ajustes; nada é escondido, então
+   filtros, mês e busca nunca se perdem). Histórico por produto em
+   caixinha com rolagem interna de cartões compactos — rolar dentro
+   dela nunca troca de aba. Alvos >= 44px, só variáveis dos 4 temas. */
+.prices-nav{margin-bottom:12px}
+.prices-nav .subtab{flex:1 1 0;padding:10px 4px;font-size:13px;text-align:center}
+.prices-division{scroll-margin-top:76px}
+.prices-division-head{display:flex;align-items:baseline;gap:8px;margin:18px 2px 8px}
+.prices-division-head h3{margin:0;font-size:17px}
+.prices-division-head small{color:var(--muted);font-size:12.5px}
+.price-history-scrollbox{max-height:min(430px,58vh);max-height:min(430px,58dvh);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;border:1px solid var(--line);border-radius:16px;background:var(--input-bg);padding:8px 8px 0;scrollbar-width:thin;scrollbar-color:var(--accent-border) transparent}
+.price-history-scrollbox::-webkit-scrollbar{width:6px}
+.price-history-scrollbox::-webkit-scrollbar-thumb{background:var(--accent-border);border-radius:999px}
+.price-history-scrollbox .hist-row{padding:9px 10px;margin-bottom:6px;min-height:56px}
+.price-history-scrollbox .hist-row:last-child{margin-bottom:8px}
+.price-trend-up{color:var(--red);font-weight:700}
+.price-trend-down{color:var(--green,#1a7f37);font-weight:700}
 /* Resumo do mês */
 .sumgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:14px}
 .sumcard{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:14px}
@@ -444,7 +463,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.3.5 (v37)</p>
+<p class="footer">Minha Despensa • Versão 2.3.6 (v38)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -490,7 +509,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.3.5';
+var APP_VERSION='2.3.6';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -1453,7 +1472,7 @@ function goToBudgetSettings(){return goToSettingsSection('comprasPanel');}
 function startsOnHorizontalScroller(el,root){
   var n=el;
   while(n&&n!==root&&n.nodeType===1){
-    if(n.classList&&(n.classList.contains('meal-chips')||n.classList.contains('diff-chips')||n.classList.contains('subtabs')||n.classList.contains('recipe-scrollbox')))return true;
+    if(n.classList&&(n.classList.contains('meal-chips')||n.classList.contains('diff-chips')||n.classList.contains('subtabs')||n.classList.contains('recipe-scrollbox')||n.classList.contains('price-history-scrollbox')||n.classList.contains('prices-nav')))return true;
     try{
       var ox=window.getComputedStyle?window.getComputedStyle(n).overflowX:'';
       if((ox==='auto'||ox==='scroll')&&n.scrollWidth>n.clientWidth+1)return true;
@@ -6651,6 +6670,44 @@ function renderEstoque(){
 var pricesProduct='';
 var pricesSearch='';
 var cheapestListType='mercado';
+/* v2.3.6 (Fase 5): divisões internas de Preços. Os acessos no topo
+   rolam até a seção (nada some da tela) — filtros de produto/mercado/
+   período, mês selecionado e busca ficam exatamente como estavam. */
+var pricesSection='buscar';
+var PRICES_SECTIONS=[
+  {id:'buscar',label:'🔎 Buscar',target:'precosBuscar'},
+  {id:'comparar',label:'🏪 Comparar',target:'precosComparar'},
+  {id:'historico',label:'📦 Histórico',target:'precosHistorico'},
+  {id:'relatorios',label:'📄 Relatórios',target:'precosRelatorios'}
+];
+function goToPricesSection(id){
+  var sec=null;
+  PRICES_SECTIONS.forEach(function(x){if(x.id===id)sec=x;});
+  if(!sec)return false;
+  pricesSection=id;
+  try{
+    var btns=document.querySelectorAll('[data-prices-nav]');
+    for(var i=0;i<btns.length;i++){
+      var on=btns[i].getAttribute('data-prices-nav')===id;
+      btns[i].classList.toggle('active',on);
+      btns[i].setAttribute('aria-current',on?'true':'false');
+    }
+  }catch(e){}
+  var el=$(sec.target);
+  if(el&&el.scrollIntoView){try{el.scrollIntoView({block:'start',behavior:'smooth'});}catch(e2){try{el.scrollIntoView();}catch(e3){}}}
+  return true;
+}
+function pricesNavHtml(){
+  return '<nav class="subtabs prices-nav" aria-label="Seções de Preços">'
+    +PRICES_SECTIONS.map(function(sec){
+      return '<button type="button" class="subtab'+(pricesSection===sec.id?' active':'')+'" data-prices-nav="'+sec.id+'" aria-current="'+(pricesSection===sec.id?'true':'false')+'" onclick="goToPricesSection(\''+sec.id+'\')">'+sec.label+'</button>';
+    }).join('')+'</nav>';
+}
+function pricesDivisionHtml(id,title,sub,inner){
+  return '<div class="prices-division" id="'+id+'" data-prices-section="'+id+'">'
+    +'<div class="prices-division-head"><h3>'+title+'</h3>'+(sub?'<small>'+sub+'</small>':'')+'</div>'
+    +inner+'</div>';
+}
 function openPriceProduct(enc){pricesProduct=decodeURIComponent(enc);render();}
 function closePriceProduct(){pricesProduct='';render();}
 function setCheapestListType(id){if(LIST_TYPE_IDS.indexOf(id)>=0){cheapestListType=id;render();}}
@@ -6691,7 +6748,7 @@ function cheapestMarketHtml(){
   if(!knownMarkets().length){html+='<p class="sub">Nenhum mercado registrado ainda — informe o mercado ao fechar a próxima compra para comparar os preços.</p></section>';return html;}
   var est=cheapestMarketForList(cheapestListType);
   if(!est.length){html+='<p class="sub">Nenhum mercado tem preço registrado para os itens desta lista ainda.</p></section>';return html;}
-  html+='<p class="sub">Estimativa com os últimos preços que você registrou em cada mercado (sempre por quilo, litro ou unidade). A cobertura diz quantos itens da lista têm preço em cada mercado; item sem preço naquele mercado aparece como “sem preço” e fica fora da conta. Preço registrado há mais de '+PRICE_OLD_DAYS+' dias ganha o selo “preço antigo” — ele entra na conta, mas não é preço atual.</p>';
+  html+='<details class="more-details"><summary>Como a comparação funciona</summary><div class="more-details-body"><p class="sub">Estimativa com os últimos preços que você registrou em cada mercado (sempre por quilo, litro ou unidade). A cobertura diz quantos itens da lista têm preço em cada mercado; item sem preço naquele mercado aparece como “sem preço” e fica fora da conta. Preço registrado há mais de '+PRICE_OLD_DAYS+' dias ganha o selo “preço antigo” — ele entra na conta, mas não é preço atual.</p></div></details>';
   var hasFull=est.some(function(x){return x.full;});
   est.forEach(function(e,i){
     var tag='';
@@ -6864,8 +6921,11 @@ function priceProductsHtml(){
   var names={};
   db.priceHistory.forEach(function(h){names[normText(h.productName)]=h.productName;});
   var list=Object.keys(names).map(function(k){return names[k];}).sort();
-  if(!list.length)return '';
-  var html='<section class="panel"><h3>📦 Histórico por produto</h3><p class="sub">Toque no produto para ver todas as compras, o gráfico e o preço médio.</p>';
+  var html='<section class="panel"><h3>📦 Histórico por produto (preços)</h3><p class="sub">O preço mais recente de cada produto. Toque num produto para ver o detalhe completo: gráfico de evolução, todas as compras e filtros. Role dentro da caixinha para ver os demais produtos.</p>';
+  if(!list.length){
+    return html+'<p class="sub">Nenhum preço registrado ainda — os produtos aparecem aqui depois da primeira compra fechada.</p></section>';
+  }
+  html+='<div class="price-history-scrollbox" data-price-history-box="1" aria-label="Produtos com histórico de preços">';
   html+=list.map(function(name){
     var st=priceStats(name);
     var enc=encodeURIComponent(name);
@@ -6874,17 +6934,26 @@ function priceProductsHtml(){
     if(st.ceilingExceeded)badges.push('<span class="badge danger">Acima do teto</span>');
     if(st.noRef)badges.push('<span class="badge">Sem conteúdo — fora da comparação</span>');
     if(st.last&&isOldPrice(st.last))badges.push('<span class="badge">preço antigo</span>');
+    /* Tendência só quando há base comparável (compra anterior com
+       preço por referência): aumento, redução ou mesmo preço. */
+    var trend='';
+    if(st.lastRef&&st.prevRef&&num(st.prevRef.refPrice)>0){
+      var pct=round2((num(st.lastRef.refPrice)/num(st.prevRef.refPrice)-1)*100);
+      if(pct>0)trend=' · <span class="price-trend-up">▲ '+String(pct).replace('.',',')+'% desde a compra anterior</span>';
+      else if(pct<0)trend=' · <span class="price-trend-down">▼ '+String(Math.abs(pct)).replace('.',',')+'% desde a compra anterior</span>';
+      else trend=' · mesmo preço da compra anterior';
+    }
     var refTxt=st.refCount>0
       ?'Último: '+fmtBRL(st.lastRef.refPrice)+'/'+st.lastRef.refUnit+' · Médio: '+fmtBRL(st.avg)+'/'+st.refUnit+' · Menor: '+fmtBRL(st.min)+' · Maior: '+fmtBRL(st.max)
       :'Último preço da embalagem: '+fmtBRL(st.last?st.last.price:0)+' (sem conteúdo da embalagem)';
-    return '<div class="hist-row" role="button" tabindex="0" style="cursor:pointer" onclick="openPriceProduct(\''+enc+'\')"><span class="lic">'+itemIconHtml(name)+'</span><span class="lname">'+esc(name)+' '+badges.join(' ')+'<small>'+esc(refTxt)+'</small></span><span class="sub">'+st.count+(st.count===1?' compra':' compras')+'</span><span class="ver-mais">Ver detalhes</span></div>';
+    return '<div class="hist-row" role="button" tabindex="0" data-price-product="'+esc(name)+'" style="cursor:pointer" onclick="openPriceProduct(\''+enc+'\')"><span class="lic">'+itemIconHtml(name)+'</span><span class="lname">'+esc(name)+' '+badges.join(' ')+'<small>'+esc(refTxt)+trend+'</small></span><span class="sub">'+st.count+(st.count===1?' compra':' compras')+'</span><span class="ver-mais">Ver detalhes</span></div>';
   }).join('');
-  html+='</section>';
+  html+='</div></section>';
   return html;
 }
 function priceSearchHtml(){
-  return '<section class="panel"><h3>🔎 Buscar produto ou mercado</h3><p class="sub">Busque nas compras antigas por mercado (nome da loja) ou por produto.</p>'
-    +'<div class="formgrid"><div class="field full"><label>Buscar</label><input id="priceSearchInput" type="search" placeholder="Ex.: Atacadão ou café" value="'+esc(pricesSearch)+'" oninput="updatePriceSearch()"></div></div>'
+  return '<section class="panel"><h3>🔎 Buscar nas compras antigas</h3><p class="sub">Procura nas compras que você já fechou — por produto ou por mercado (nome da loja). Não é o estoque: para o que tem em casa, use a busca da aba Estoque.</p>'
+    +'<div class="formgrid"><div class="field full"><label for="priceSearchInput">Buscar nas compras antigas</label><input id="priceSearchInput" type="search" placeholder="Ex.: Atacadão ou café" value="'+esc(pricesSearch)+'" oninput="updatePriceSearch()"></div></div>'
     +'<div id="priceSearchResults">'+priceSearchResultsHtml()+'</div></section>';
 }
 function priceSearchResultsHtml(){
@@ -6953,25 +7022,28 @@ function renderPrecos(){
   var html=pageHead('Preços','Histórico e comparação de preços.');
   var hasPrices=db.priceHistory.length>0;
   var hasPurchases=db.purchases.length>0;
-  /* v1.6.0: busca no topo; depois Mercado mais barato, Histórico
-     por produto, Gasto do mês e Últimas conferências; orçamento só
-     como linha-resumo no fim (ele mora no Início). */
-  html+=priceSearchHtml();
+  /* v2.3.6 (Fase 5): divisões internas com acessos no topo que rolam
+     até a seção (sem sétima aba, nada escondido). Ordem da página:
+     Buscar (compras antigas + conferências no caixa) → Histórico
+     (caixinha de cartões compactos, perto da busca) → Comparar
+     (mercado mais barato) → Relatórios (gasto do mês, consumo e
+     desperdício recolhido, orçamento só como resumo e os 6 PDFs no
+     final). Só ordem/apresentação: filtros, mês selecionado, gráfico,
+     conferências e PDFs com comportamento e números idênticos. */
+  html+=pricesNavHtml();
   if(!hasPrices&&!hasPurchases&&!(db.movements||[]).length){
     /* Etapa 4: mesmo sem dados, os relatórios existem e dizem isso
        com honestidade (período vazio não vira número inventado). */
-    return html+emptyPanel('💰','Ainda não há preços registrados','Os preços das suas compras aparecem aqui: histórico por produto, preço médio, mercado mais barato e aviso quando algo subir mais de 10%.')+reportsHtml();
+    html+=emptyPanel('💰','Ainda não há preços registrados','Os preços das suas compras aparecem aqui: histórico por produto, preço médio, mercado mais barato e aviso quando algo subir mais de 10%.');
   }
-  html+=cheapestMarketHtml();
-  html+=priceProductsHtml();
-  html+=spendingHtml();
-  html+=consumptionSummaryHtml();
-  html+=recentCheckoutsHtml();
-  /* Etapa 4: Relatórios em PDF em Preços (onde já moram gasto,
-     histórico, mercado mais barato e consumo) — a ordem aprovada
-     dos painéis existentes não muda; o orçamento continua por último. */
-  html+=reportsHtml();
-  html+=priceBudgetHtml();
+  html+=pricesDivisionHtml('precosBuscar','🔎 Buscar','compras antigas e conferências',
+    priceSearchHtml()+recentCheckoutsHtml());
+  html+=pricesDivisionHtml('precosHistorico','📦 Histórico','preço mais recente por produto',
+    priceProductsHtml());
+  html+=pricesDivisionHtml('precosComparar','🏪 Comparar','mercado mais barato e economia',
+    cheapestMarketHtml());
+  html+=pricesDivisionHtml('precosRelatorios','📄 Relatórios','gasto, consumo e PDFs',
+    spendingHtml()+consumptionSummaryHtml()+priceBudgetHtml()+reportsHtml());
   return html;
 }
 function renderAjustes(){
@@ -9805,7 +9877,7 @@ function reportsHtml(){
   var monthField='<div class="field report-field"><label for="reportMonthInput">Mês do relatório</label>'
     +'<input id="reportMonthInput" type="month" value="'+esc(m)+'" onchange="reportFieldChanged(\'month\',this.value)"></div>';
   var html='<section class="panel" id="reportsPanel"><h3>📄 Relatórios em PDF</h3>'
-    +'<p class="sub">Gerados no aparelho, sem internet, só com os dados que já estão no app — nada para cadastrar de novo. “Gerar PDF” salva em Documentos; “Compartilhar” abre a folha do celular. Gasto efetivo, economia estimada (com cobertura) e desperdício registrado vêm sempre separados e nomeados. Período sem dados gera relatório dizendo isso, sem número inventado.</p>'
+    +'<details class="more-details"><summary>Como funcionam os relatórios</summary><div class="more-details-body"><p class="sub">Gerados no aparelho, sem internet, só com os dados que já estão no app — nada para cadastrar de novo. “Gerar PDF” salva em Documentos; “Compartilhar” abre a folha do celular. Gasto efetivo, economia estimada (com cobertura) e desperdício registrado vêm sempre separados e nomeados. Período sem dados gera relatório dizendo isso, sem número inventado.</p></div></details>'
     +monthField
     +row('mensal','Mensal de compras e gastos','Compras do mês escolhido, gasto efetivo por tipo e itens por categoria, com conferência dos totais.')
     +row('estoque','Estoque atual e vencimentos','O que tem em casa agora, vencidos e próximos do vencimento primeiro, e o que está acabando.')
@@ -11716,6 +11788,9 @@ window.__md={
   get pricesSearch(){return pricesSearch;},set pricesSearch(v){pricesSearch=v;},
   get cheapestListType(){return cheapestListType;},set cheapestListType(v){cheapestListType=v;},
   openPriceProduct:openPriceProduct,closePriceProduct:closePriceProduct,
+  goToPricesSection:goToPricesSection,pricesNavHtml:pricesNavHtml,PRICES_SECTIONS:PRICES_SECTIONS,
+  get pricesSection(){return pricesSection;},set pricesSection(v){pricesSection=v;},
+  consumptionSummaryHtml:consumptionSummaryHtml,
   setCheapestListType:setCheapestListType,updatePriceSearch:updatePriceSearch,
   priceBudgetHtml:priceBudgetHtml,cheapestMarketHtml:cheapestMarketHtml,
   spendingHtml:spendingHtml,priceProductsHtml:priceProductsHtml,

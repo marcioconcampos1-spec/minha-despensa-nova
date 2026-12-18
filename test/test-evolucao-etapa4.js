@@ -356,9 +356,9 @@ async function main() {
         main.includes("exportReport('" + kind + "','save')")
         && main.includes("exportReport('" + kind + "','share')"));
     }
-    check('ordem aprovada preservada: relatórios depois das conferências, orçamento por último',
-      main.indexOf('Últimas conferências') < main.indexOf('id="reportsPanel"')
-      && main.indexOf('id="reportsPanel"') < main.indexOf('Orçamento do mês'));
+    check('ordem Fase 5: conferências em Buscar; orçamento-resumo antes dos PDFs, PDFs no final',
+      main.indexOf('Últimas conferências') < main.indexOf('Orçamento do mês')
+      && main.indexOf('Orçamento do mês') < main.indexOf('id="reportsPanel"'));
     check('seletores com rótulo ligado (mês, produto, mercado, período)',
       main.includes('for="reportMonthInput"') && main.includes('for="reportProductInput"')
       && main.includes('for="reportMarketInput"') && main.includes('for="reportFromInput"')
@@ -425,19 +425,19 @@ async function main() {
     check('relatório não grava nada nos dados', JSON.stringify(md.db) === before);
   }
 
-  console.log('== Versão final 2.3.5 / v37 consistente ==');
+  console.log('== Versão final 2.3.6 / v38 consistente ==');
   {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
     const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-    check('package.json 2.3.5 e npm test inclui esta suíte',
-      pkg.version === '2.3.5' && pkg.scripts.test.includes('test-evolucao-etapa4.js'));
-    check('build.gradle versionCode 37 / versionName 2.3.5',
-      /versionCode 37\b/.test(gradle) && /versionName "2\.3\.5"/.test(gradle));
-    check('rodapé e APP_VERSION 2.3.5 (v37)',
-      HTML.includes('Versão 2.3.5 (v37)') && HTML.includes("APP_VERSION='2.3.5'"));
-    check('artefato do workflow minha-despensa-nova-v2.3.5',
-      workflow.includes('name: minha-despensa-nova-v2.3.5'));
+    check('package.json 2.3.6 e npm test inclui esta suíte',
+      pkg.version === '2.3.6' && pkg.scripts.test.includes('test-evolucao-etapa4.js'));
+    check('build.gradle versionCode 38 / versionName 2.3.6',
+      /versionCode 38\b/.test(gradle) && /versionName "2\.3\.6"/.test(gradle));
+    check('rodapé e APP_VERSION 2.3.6 (v38)',
+      HTML.includes('Versão 2.3.6 (v38)') && HTML.includes("APP_VERSION='2.3.6'"));
+    check('artefato do workflow minha-despensa-nova-v2.3.6',
+      workflow.includes('name: minha-despensa-nova-v2.3.6'));
     check('sem dependência nova para PDF (gerador no próprio código)',
       !Object.keys(pkg.dependencies).some((d) => /pdf/i.test(d))
       && HTML.includes('function buildPdfBytes'));

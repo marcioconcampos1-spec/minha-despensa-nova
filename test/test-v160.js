@@ -185,7 +185,7 @@ console.log('== v1.6.0 Estoque reordenado ==');
   md.useOne('Leite', {});
   md.goPage('estoque');
   const html = mainHtml(window);
-  check('ordem (v2.3.5 Fase 4): Buscar → filtros → painel da nota compacto → cartões → Guardar à mão → Histórico',
+  check('ordem (v2.3.6 Fase 4): Buscar → filtros → painel da nota compacto → cartões → Guardar à mão → Histórico',
     ordered(html, ['🔎 Buscar no estoque', 'data-place-filter="geladeira"', '🧾 Chegou do mercado?',
       '🧾 Ler QR code da nota', 'data-stock-card', '➕ Guardar um produto à mão', '📋 Histórico de movimentações']));
   const form = window.document.getElementById('stockFormPanel');
@@ -254,10 +254,10 @@ console.log('== v1.6.0 Preços ==');
   md.closePurchase({ listType: 'mercado', realPrices: { [md.db.lists[0].id]: 30 }, receiptTotal: 30, market: 'Mercado Teste', payments: [{ method: 'pix', amount: 30 }] });
   md.goPage('precos');
   const html = mainHtml(window);
-  check('busca no topo de Preços', html.indexOf('🔎 Buscar produto ou mercado') >= 0
-    && html.indexOf('🔎 Buscar produto ou mercado') < html.indexOf('🏪 Mercado mais barato'));
-  check('ordem: Mercado mais barato → Histórico → Gasto → Conferências',
-    ordered(html, ['🏪 Mercado mais barato', '📦 Histórico por produto', '📊 Gasto do mês', '🧾 Últimas conferências no caixa']));
+  check('busca de compras antigas no topo de Preços (Fase 5)', html.indexOf('🔎 Buscar nas compras antigas') >= 0
+    && html.indexOf('🔎 Buscar nas compras antigas') < html.indexOf('🏪 Mercado mais barato'));
+  check('ordem Fase 5: Buscar/conferências → Histórico → Comparar → Gasto',
+    ordered(html, ['🔎 Buscar nas compras antigas', '🧾 Últimas conferências no caixa', '📦 Histórico por produto', '🏪 Mercado mais barato', '📊 Gasto do mês']));
   check('linha de produto com Ver detalhes no fim', html.includes('<span class="ver-mais">Ver detalhes</span>'));
   check('orçamento só linha-resumo com link para o Início',
     html.includes('Ver orçamento no Início') && html.indexOf('Ver orçamento no Início') > html.indexOf('🧾 Últimas conferências')
@@ -378,14 +378,14 @@ console.log('== v1.6.0 versão consistente ==');
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-  check('rodapé marca Versão 2.3.5 (v37)', HTML.includes('Versão 2.3.5 (v37)'));
-  check('APP_VERSION 2.3.5', /var APP_VERSION='2\.3\.5'/.test(HTML));
-  check('package.json versão 2.3.5', pkg.version === '2.3.5');
+  check('rodapé marca Versão 2.3.6 (v38)', HTML.includes('Versão 2.3.6 (v38)'));
+  check('APP_VERSION 2.3.6', /var APP_VERSION='2\.3\.6'/.test(HTML));
+  check('package.json versão 2.3.6', pkg.version === '2.3.6');
   check('npm test inclui test-v160.js', pkg.scripts.test.includes('test-v160.js'));
-  check('build.gradle versionCode 37 / versionName 2.3.5',
-    /versionCode 37/.test(gradle) && /versionName "2\.3\.5"/.test(gradle));
-  check('artefato do workflow minha-despensa-nova-v2.3.5',
-    workflow.includes('name: minha-despensa-nova-v2.3.5'));
+  check('build.gradle versionCode 38 / versionName 2.3.6',
+    /versionCode 38/.test(gradle) && /versionName "2\.3\.6"/.test(gradle));
+  check('artefato do workflow minha-despensa-nova-v2.3.6',
+    workflow.includes('name: minha-despensa-nova-v2.3.6'));
 }
 
 console.log('\nv1.6.0: ' + pass + ' passaram, ' + fail + ' falharam.');
