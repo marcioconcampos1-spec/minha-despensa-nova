@@ -198,6 +198,48 @@ body.market-mode .list-row .rowbtn{display:none}
 body.market-mode .addform{display:none}
 body.market-mode .page-head p{display:none}
 body.market-mode .action-groups{grid-template-columns:1fr}
+/* v2.3.4 (Fase 3 — linhas da Lista): leitura primeiro, edição ao
+   tocar. A linha normal mostra só desenho, nome, quantidade +
+   unidade, preço previsto, caixa de marcar e lápis evidente; a
+   classificação vai como selo discreto ao lado do nome (mesma
+   linha, sem alongar a altura). Tocar no lápis (ou no nome/detalhe)
+   expande a edição completa na própria linha — quantidade, unidade,
+   preço, classificação, subdivisão da Limpeza e as informações
+   secundárias (preço por unidade, sugestão, alternativa). Alerta
+   importante (teto, alta de preço, opcional para revisar) continua
+   visível na leitura. No Modo mercado a linha fica grande e limpa,
+   sem formulário nem lápis, com "Não tinha" visível numa segunda
+   linha menor dentro do próprio item. Alvos de toque >= 44px.
+   Só variáveis dos 4 temas. */
+.list-row.item-row{display:block;padding:2px 6px 2px 2px;margin-bottom:5px}
+.item-read{display:flex;align-items:center;gap:4px;min-height:44px}
+.item-read .check-wrap{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none}
+.item-read .lic{width:30px}
+.item-main{flex:1 1 auto;min-width:0;text-align:left;background:transparent;border:0;color:var(--text);padding:4px 2px;min-height:44px;font:inherit;cursor:pointer}
+.item-main .lname{display:inline}
+.item-detail{display:block;font-size:12.5px;color:var(--muted);font-weight:400;margin-top:1px;line-height:1.3}
+.item-main .warnline{display:block;margin-top:2px}
+.priority-seal{display:inline-block;vertical-align:2px;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:800;background:var(--notice-bg);color:var(--notice-text);border:1px solid var(--notice-border);white-space:nowrap}
+.edit-btn{flex:none;width:44px;height:44px;border:1px solid var(--accent-border);background:var(--panel);color:var(--accent2);border-radius:12px;font-size:18px;line-height:1;cursor:pointer}
+.list-row.item-row.editing{border-color:var(--accent-border)}
+.list-row.item-row.editing .edit-btn{background:var(--accent-soft)}
+.item-edit{border-top:1px solid var(--line);margin:2px 4px 6px;padding:10px 2px 2px}
+.item-edit[hidden]{display:none}
+.item-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item-edit .field label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px}
+.list-row.item-row .item-edit .mini{width:100%;min-height:44px;padding:10px 8px;font-size:15px}
+.list-row.item-row .item-edit .mini.unit,.list-row.item-row .item-edit .mini.price,.list-row.item-row .item-edit .mini.priority,.list-row.item-row .item-edit .mini.subgroup{width:100%;max-width:none}
+.item-edit .ppu,.item-edit .swapline,.item-edit .sugline{display:block;margin-top:8px}
+.item-edit .sugline{color:var(--muted);font-size:12px}
+.item-edit-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.item-edit-actions .rowbtn{min-height:44px;padding:10px 14px}
+body.market-mode .list-row.item-row{padding:8px 10px 8px 4px}
+body.market-mode .item-read{min-height:56px}
+body.market-mode .item-main{cursor:pointer}
+body.market-mode .item-detail{font-size:14.5px}
+body.market-mode .list-row .rowbtn.notfound-btn{display:inline-flex;align-items:center}
+.market-notfound{margin:0 0 4px 48px}
+.market-notfound .rowbtn{min-height:44px;padding:8px 16px;font-size:13.5px}
 /* Resumo do mês */
 .sumgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:14px}
 .sumcard{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:14px}
@@ -361,7 +403,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.3.3 (v35)</p>
+<p class="footer">Minha Despensa • Versão 2.3.4 (v36)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -407,7 +449,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.3.3';
+var APP_VERSION='2.3.4';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -1420,6 +1462,7 @@ var marketMode=false;
 var addFormOpen=false;
 var addFormDetailsOpen=false;
 var listBudgetOpen=false; /* v2.3.3 (Fase 2): orçamento recolhido lembra o estado */
+var editingListItemId=''; /* v2.3.4 (Fase 3): item com a edição expandida na linha (um de cada vez) */
 var stockFormOpen=false;
 var stockHistoryOpen=false;
 var sortByCorridor=false;
@@ -3266,6 +3309,7 @@ function setListTab(id){
 }
 function toggleMarketMode(){
   marketMode=!marketMode;
+  if(marketMode)editingListItemId=''; /* v2.3.4: no mercado não há edição expandida */
   try{document.body.classList.toggle('market-mode',marketMode);}catch(e){}
   render();
   return marketMode;
@@ -5623,6 +5667,26 @@ function setProductContentUi(enc){
 function paymentOptions(sel){
   return PAYMENT_METHODS.map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+m.label+'</option>';}).join('');
 }
+/* v2.3.4 (Fase 3 — linhas da Lista): leitura primeiro, edição ao
+   tocar. A linha normal é só leitura (desenho, nome, quantidade +
+   unidade, preço previsto, caixa de marcar, lápis evidente e selo
+   discreto da classificação ao lado do nome); tocar no lápis ou no
+   nome/detalhe expande a edição completa na própria linha, com
+   todos os campos que já existiam (quantidade, unidade, preço,
+   classificação e subdivisão da Limpeza), salvando pela mesma
+   lógica de sempre. Informações secundárias (preço por unidade,
+   sugestão de quantidade, alternativa) ficam na edição expandida;
+   alerta importante (acima do teto, alta de preço, opcional para
+   revisar) continua visível na leitura. No Modo mercado não há
+   formulário nem lápis: linha grande e limpa, toque marca/desmarca
+   e "Não tinha" fica visível numa segunda linha menor dentro do
+   próprio item (sem menu escondido e sem confundir com Remover,
+   que continua só fora do Modo mercado, dentro da edição). */
+function toggleListItemEdit(id){
+  editingListItemId=editingListItemId===id?'':id;
+  render();
+  return editingListItemId;
+}
 function listRowHtml(it,opts){
   opts=(opts&&typeof opts==='object')?opts:{};
   var warn=checkPriceWarnings(it.name,it.price);
@@ -5632,50 +5696,81 @@ function listRowHtml(it,opts){
   var nf=it.state==='nao-tinha';
   var priority=validPriority(it.priority);
   var highlight=!!opts.highlightOptional&&priority==='opcional'&&!checked&&!nf;
-  var cls='list-row'+(checked?' checked':'')+(nf?' notfound':'')+(highlight?' optional-review':'');
+  var editing=!marketMode&&editingListItemId===it.id;
+  var cls='list-row item-row'+(checked?' checked':'')+(nf?' notfound':'')+(highlight?' optional-review':'')+(editing?' editing':'');
   var meta=[];
   if(it.listType==='limpeza')meta.push(esc(limpezaSubgroupLabel(validSubgroup('limpeza',it.subgroup))));
   if(it.category)meta.push(esc(it.category));
   if(it.corridor)meta.push('Corredor '+esc(it.corridor));
-  if(sug>0)meta.push('Sugestão: '+String(sug).replace('.',',')+' '+(it.unit||'un')+' para '+num(db.settings.peopleInHouse||1)+' em casa');
   var ppu=pricePerUnitText(it);
-  /* Evolução etapa 3: sem preço previsto, a linha mostra a estimativa
-     pelo último preço registrado — ou "sem preço conhecido". */
-  var estLine='';
-  if(num(it.price)<=0&&!nf){
+  /* Linha de detalhes da leitura: quantidade + unidade e preço
+     previsto total do item (o preço de cada um fica no campo da
+     edição — repetir aqui quebrava a linha e alongava a fileira).
+     Sem preço previsto, a estimativa pelo último preço registrado
+     — ou "sem preço conhecido" (Evolução etapa 3, como já era). */
+  var detail=[esc(fmtQty(it.qty,it.unit))];
+  if(num(it.price)>0){
+    detail.push('previsto '+fmtBRL(round2(num(it.qty)*num(it.price))));
+  }else if(!nf){
     var est=estimatedItemCost(it);
-    estLine=est
-      ?'<small>estimativa: '+fmtBRL(est.cost)+' ('+esc(estimatedCostText(est))+')</small>'
-      :'<small>sem preço conhecido</small>';
+    detail.push(est
+      ?'estimativa: '+fmtBRL(est.cost)+' ('+esc(estimatedCostText(est))+')'
+      :'sem preço conhecido');
   }
-  if(highlight)estLine+='<small style="color:var(--red);font-weight:700">opcional — revisar para caber no orçamento</small>';
+  if(meta.length)detail.push(meta.join(' • '));
+  /* Alerta importante não se esconde na edição. */
   var warnHtml='';
   if(num(it.price)>0&&warn.ceilingExceeded)warnHtml+='<span class="warnline">⚠ Acima do teto de '+fmtBRL(warn.ceiling)+'.</span>';
   if(num(it.price)>0&&warn.risePct>0)warnHtml+='<span class="warnline">⚠ Subiu '+String(warn.risePct).replace('.',',')+'% desde a última compra.</span>';
-  if(swap)warnHtml+='<span class="swapline">'+esc(swap)+'</span>';
+  if(highlight)warnHtml+='<span class="warnline">opcional — revisar para caber no orçamento</span>';
   var clickAttr=marketMode?' onclick="toggleListItem(\''+it.id+'\');render();"':'';
-  return '<div class="'+cls+'" data-item-id="'+it.id+'"'+clickAttr+'>'
-    +'<input class="check" type="checkbox" '+(checked?'checked':'')+' aria-label="Marcar '+esc(it.name)+'" onchange="toggleListItem(\''+it.id+'\');render();">'
-    +'<span class="lic">'+itemIconHtml(it.name)+'</span>'
-    +'<span class="lname">'+esc(it.name)+(meta.length?'<small>'+meta.join(' • ')+'</small>':'')+estLine+'</span>'
-    +'<input class="mini" type="number" min="0" step="any" value="'+it.qty+'" aria-label="Quantidade de '+esc(it.name)+'" onchange="updateListItem(\''+it.id+'\',{qty:this.value});render();">'
-    +'<select class="mini unit" aria-label="Unidade de '+esc(it.name)+'" onchange="updateListItem(\''+it.id+'\',{unit:this.value});render();">'+unitOptions(it.unit)+'</select>'
-    +'<input class="mini price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="R$" value="'+(num(it.price)>0?it.price:'')+'" aria-label="Preço de '+esc(it.name)+'" onchange="priceChanged(\''+it.id+'\',this.value);">'
-    +(ppu?'<span class="ppu">'+ppu+'</span>':'')
-    +'<select class="mini priority" aria-label="Classificação de '+esc(it.name)+'" onchange="setItemPriorityUi(\''+it.id+'\',this.value)">'
-    +PRIORITIES.map(function(pr){return '<option value="'+pr.id+'"'+(pr.id===priority?' selected':'')+'>'+pr.label+'</option>';}).join('')
-    +'</select>'
-    +(it.listType==='limpeza'
-      ?'<select class="mini subgroup" aria-label="Subdivisão de '+esc(it.name)+'" onchange="updateListItem(\''+it.id+'\',{subgroup:this.value});render();">'
-        +LIMPEZA_SUBGROUPS.map(function(g){return '<option value="'+g.id+'"'+(validSubgroup('limpeza',it.subgroup)===g.id?' selected':'')+'>'+g.label+'</option>';}).join('')
-        +'</select>'
-      :'')
-    +warnHtml
-    +(nf
-      ?'<button type="button" class="rowbtn" onclick="unmarkNotFound(\''+it.id+'\');render();">Voltar para a lista</button>'
-      :'<button type="button" class="rowbtn warn" onclick="markNotFound(\''+it.id+'\');render();">Não tinha</button>')
-    +'<button type="button" class="rowbtn remove-btn" onclick="removeListItem(\''+it.id+'\');render();" aria-label="Remover '+esc(it.name)+'">Remover</button>'
-    +'</div>';
+  var mainInner='<span class="lname">'+esc(it.name)+'</span>'
+    +'<span class="priority-seal">'+esc(priorityLabel(priority))+'</span>'
+    +'<span class="item-detail">'+detail.join(' · ')+'</span>'
+    +warnHtml;
+  var html='<div class="'+cls+'" data-item-id="'+it.id+'"'+clickAttr+'>'
+    +'<div class="item-read">'
+    +'<span class="check-wrap"><input class="check" type="checkbox" '+(checked?'checked':'')+' aria-label="Marcar '+esc(it.name)+'" onclick="event.stopPropagation();" onchange="toggleListItem(\''+it.id+'\');render();"></span>'
+    +'<span class="lic">'+itemIconHtml(it.name)+'</span>';
+  if(marketMode){
+    html+='<span class="item-main">'+mainInner+'</span>'
+      +'</div>'
+      +'<div class="market-notfound">'
+      +(nf
+        ?'<button type="button" class="rowbtn notfound-btn" onclick="event.stopPropagation();unmarkNotFound(\''+it.id+'\');render();">Voltar para a lista</button>'
+        :'<button type="button" class="rowbtn warn notfound-btn" onclick="event.stopPropagation();markNotFound(\''+it.id+'\');render();">Não tinha</button>')
+      +'</div>';
+  }else{
+    html+='<button type="button" class="item-main" aria-expanded="'+(editing?'true':'false')+'" aria-label="Editar '+esc(it.name)+'" onclick="toggleListItemEdit(\''+it.id+'\')">'+mainInner+'</button>'
+      +'<button type="button" class="edit-btn" aria-expanded="'+(editing?'true':'false')+'" aria-label="Editar '+esc(it.name)+'" title="Editar" onclick="toggleListItemEdit(\''+it.id+'\')">✏️</button>'
+      +'</div>'
+      +'<div class="item-edit"'+(editing?'':' hidden')+'>'
+      +'<div class="item-edit-grid">'
+      +'<div class="field"><label>Quantidade</label><input class="mini" type="number" min="0" step="any" value="'+it.qty+'" aria-label="Quantidade de '+esc(it.name)+'" onchange="updateListItem(\''+it.id+'\',{qty:this.value});render();"></div>'
+      +'<div class="field"><label>Unidade</label><select class="mini unit" aria-label="Unidade de '+esc(it.name)+'" onchange="updateListItem(\''+it.id+'\',{unit:this.value});render();">'+unitOptions(it.unit)+'</select></div>'
+      +'<div class="field"><label>Preço previsto (R$)</label><input class="mini price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="R$" value="'+(num(it.price)>0?it.price:'')+'" aria-label="Preço de '+esc(it.name)+'" onchange="priceChanged(\''+it.id+'\',this.value);"></div>'
+      +'<div class="field"><label>Classificação</label><select class="mini priority" aria-label="Classificação de '+esc(it.name)+'" onchange="setItemPriorityUi(\''+it.id+'\',this.value)">'
+      +PRIORITIES.map(function(pr){return '<option value="'+pr.id+'"'+(pr.id===priority?' selected':'')+'>'+pr.label+'</option>';}).join('')
+      +'</select></div>'
+      +(it.listType==='limpeza'
+        ?'<div class="field"><label>Subdivisão da Limpeza</label><select class="mini subgroup" aria-label="Subdivisão de '+esc(it.name)+'" onchange="updateListItem(\''+it.id+'\',{subgroup:this.value});render();">'
+          +LIMPEZA_SUBGROUPS.map(function(g){return '<option value="'+g.id+'"'+(validSubgroup('limpeza',it.subgroup)===g.id?' selected':'')+'>'+g.label+'</option>';}).join('')
+          +'</select></div>'
+        :'')
+      +'</div>'
+      +(ppu?'<span class="ppu">Preço por unidade: '+ppu+'</span>':'')
+      +(sug>0?'<span class="sugline">Sugestão: '+String(sug).replace('.',',')+' '+(it.unit||'un')+' para '+num(db.settings.peopleInHouse||1)+' em casa</span>':'')
+      +(swap?'<span class="swapline">'+esc(swap)+'</span>':'')
+      +'<div class="item-edit-actions">'
+      +(nf
+        ?'<button type="button" class="rowbtn" onclick="unmarkNotFound(\''+it.id+'\');render();">Voltar para a lista</button>'
+        :'<button type="button" class="rowbtn warn" onclick="markNotFound(\''+it.id+'\');render();">Não tinha</button>')
+      +'<button type="button" class="rowbtn" onclick="toggleListItemEdit(\''+it.id+'\')">Fechar edição</button>'
+      +'<button type="button" class="rowbtn remove-btn" onclick="removeListItem(\''+it.id+'\');render();" aria-label="Remover '+esc(it.name)+'">Remover</button>'
+      +'</div></div>';
+  }
+  html+='</div>';
+  return html;
 }
 function priceChanged(id,value){
   var r=updateListItem(id,{price:value});
@@ -11429,6 +11524,8 @@ window.__md={
   get addFormOpen(){return addFormOpen;},set addFormOpen(v){addFormOpen=!!v;},
   get addFormDetailsOpen(){return addFormDetailsOpen;},set addFormDetailsOpen(v){addFormDetailsOpen=!!v;},
   get listBudgetOpen(){return listBudgetOpen;},set listBudgetOpen(v){listBudgetOpen=!!v;},
+  toggleListItemEdit:toggleListItemEdit,listRowHtml:listRowHtml,
+  get editingListItemId(){return editingListItemId;},set editingListItemId(v){editingListItemId=v||'';},
   get stockFormOpen(){return stockFormOpen;},set stockFormOpen(v){stockFormOpen=!!v;},
   get stockHistoryOpen(){return stockHistoryOpen;},set stockHistoryOpen(v){stockHistoryOpen=!!v;},
   normText:normText,num:num,fmtBRL:fmtBRL,round2:round2,monthLabel:monthLabel,prevMonthStr:prevMonthStr,
