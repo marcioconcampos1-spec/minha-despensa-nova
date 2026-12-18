@@ -336,10 +336,10 @@ async function main() {
     md.goPage('lista');
     check('sem botão de QR code na tela Lista (v1.4.1)',
       !window.document.getElementById('main').innerHTML.includes('Ler QR code da nota'));
-    check('rodapé marca Versão 2.3.4 (v36)', HTML.includes('Versão 2.3.4 (v36)'));
+    check('rodapé marca Versão 2.3.5 (v37)', HTML.includes('Versão 2.3.5 (v37)'));
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    check('package.json versão 2.3.4 + plugin ML Kit 9.x',
-      pkg.version === '2.3.4' && /^\^9\./.test(pkg.dependencies['@capacitor-mlkit/barcode-scanning'] || ''));
+    check('package.json versão 2.3.5 + plugin ML Kit 9.x',
+      pkg.version === '2.3.5' && /^\^9\./.test(pkg.dependencies['@capacitor-mlkit/barcode-scanning'] || ''));
     check('npm test inclui test-v140.js', (pkg.scripts.test || '').includes('node test/test-v140.js'));
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     check('manifesto com permissão CAMERA e meta-data do ML Kit',

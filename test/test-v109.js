@@ -252,7 +252,7 @@ function curMonth() {
     md.db.settings.monthlyBudget = 100;
     md.goPage('inicio');
     const txt = window.document.getElementById('main').textContent;
-    check('Início mostra os 6 tipos, cada um com nome e valor juntos (v2.3.4)',
+    check('Início mostra os 6 tipos, cada um com nome e valor juntos (v2.3.5)',
       ['🛒 MercadoR$ 0,00', '🥬 FeiraR$ 0,00', '💊 FarmáciaR$ 0,00',
        '🥩 AçougueR$ 60,00', '🧀 FriosR$ 20,00', '🧴 LimpezaR$ 0,00']
         .every((t) => txt.includes(t)), txt.slice(0, 400));
@@ -466,8 +466,8 @@ function curMonth() {
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 2.3.4 (v36)', HTML.includes('Versão 2.3.4 (v36)'));
-    check('APP_VERSION 2.3.4', /var APP_VERSION='2\.3\.4'/.test(HTML));
+    check('rodapé marca Versão 2.3.5 (v37)', HTML.includes('Versão 2.3.5 (v37)'));
+    check('APP_VERSION 2.3.5', /var APP_VERSION='2\.3\.5'/.test(HTML));
   }
 
   console.log('');

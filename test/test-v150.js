@@ -511,17 +511,17 @@ async function main() {
 
   console.log('== v1.6.0: versão consistente ==');
   {
-    check('rodapé marca Versão 2.3.4 (v36)', HTML.includes('Versão 2.3.4 (v36)'));
-    check('APP_VERSION 2.3.4', /var APP_VERSION='2\.3\.4'/.test(HTML));
+    check('rodapé marca Versão 2.3.5 (v37)', HTML.includes('Versão 2.3.5 (v37)'));
+    check('APP_VERSION 2.3.5', /var APP_VERSION='2\.3\.5'/.test(HTML));
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    check('package.json versão 2.3.4', pkg.version === '2.3.4');
+    check('package.json versão 2.3.5', pkg.version === '2.3.5');
     check('npm test inclui test-v150.js', (pkg.scripts.test || '').includes('node test/test-v150.js'));
     const gradle = fs.readFileSync(path.join(ROOT, 'android/app/build.gradle'), 'utf8');
-    check('build.gradle versionCode 36 / versionName 2.3.4',
-      /versionCode 36/.test(gradle) && /versionName "2\.3\.4"/.test(gradle));
+    check('build.gradle versionCode 37 / versionName 2.3.5',
+      /versionCode 37/.test(gradle) && /versionName "2\.3\.5"/.test(gradle));
     const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/build-apk.yml'), 'utf8');
-    check('artefato do workflow minha-despensa-nova-v2.3.4',
-      workflow.includes('name: minha-despensa-nova-v2.3.4'));
+    check('artefato do workflow minha-despensa-nova-v2.3.5',
+      workflow.includes('name: minha-despensa-nova-v2.3.5'));
   }
 
   console.log('\n' + pass + ' checks passaram, ' + fail + ' falharam.');

@@ -240,6 +240,47 @@ body.market-mode .item-detail{font-size:14.5px}
 body.market-mode .list-row .rowbtn.notfound-btn{display:inline-flex;align-items:center}
 .market-notfound{margin:0 0 4px 48px}
 .market-notfound .rowbtn{min-height:44px;padding:8px 16px;font-size:13.5px}
+/* v2.3.5 (Fase 4 — Estoque): resumo primeiro, detalhe ao expandir
+   no próprio cartão. Busca logo após o título, filtros por local
+   logo abaixo (fileira rolável protegida do deslize) com acesso
+   direto permanente ao "Guardar um produto à mão" ao lado; painel
+   da nota compacto quando não há compra aguardando e expandido/
+   destacado quando há itens marcados aguardando ou estoque vazio.
+   Cartão resumido curto (desenho, nome, total, local principal,
+   validade mais próxima, selo, Usei 1 e Detalhes); expandir mostra
+   lotes, previsão, mínimo, as 4 baixas, desfazer, conteúdo e
+   ajustes — nada some. Alvos >= 44px, só variáveis dos 4 temas. */
+.page-head.estoque-head{margin:0 0 10px}
+.page-head.estoque-head p{margin-top:2px}
+.stock-search{margin-bottom:8px}
+.stock-search input{width:100%;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:48px;font:inherit}
+.stock-search input:focus{border-color:var(--accent);outline:none}
+.stock-filter-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}
+.stock-filter-row .subtabs{flex:1 1 auto;min-width:0;margin-bottom:0}
+.stock-add-btn{flex:none;min-height:44px;padding:10px 12px;font-size:13.5px;white-space:nowrap}
+.nfce-panel{padding:12px 14px;margin-bottom:10px}
+.nfce-panel h3{margin:0 0 6px}
+.nfce-panel .actions{margin-top:10px}
+.nfce-panel.compact .nfce-compact-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.nfce-panel.compact .nfce-compact-txt{flex:1 1 156px;min-width:0}
+.nfce-panel.compact .nfce-compact-txt b{display:block;color:var(--secondary);white-space:nowrap;font-size:14.5px}
+.nfce-panel.compact .nfce-compact-txt small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.nfce-panel.compact .btn{flex:none;min-height:44px;padding:10px 10px;font-size:14px}
+.nfce-panel.highlight{border-color:var(--accent-border);background:linear-gradient(160deg,var(--hero1),var(--panel))}
+.stock-card{padding:8px 10px;margin-bottom:8px}
+.stock-card.expanded{border-color:var(--accent-border)}
+.stock-summary{display:grid;grid-template-columns:32px minmax(0,1fr) auto;column-gap:8px;row-gap:6px;align-items:center}
+.stock-summary .lic{grid-row:1/3;font-size:26px;line-height:1;width:32px;text-align:center}
+.stock-main{grid-row:1/3;min-width:0;text-align:left;background:transparent;border:0;color:var(--text);padding:4px 2px;min-height:44px;font:inherit;cursor:pointer}
+.stock-main .sname{font-weight:800;overflow-wrap:anywhere}
+.stock-detail-line{display:block;font-size:12.5px;color:var(--muted);margin-top:1px;line-height:1.35}
+.stock-use-btn{grid-column:3;grid-row:1;min-height:44px;padding:10px 14px;width:100%}
+.stock-expand-btn{grid-column:3;grid-row:2;min-height:44px;width:100%;padding:10px 12px;border:1px solid var(--accent-border);background:var(--panel);color:var(--accent2);border-radius:12px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+.stock-card.expanded .stock-expand-btn{background:var(--accent-soft)}
+.stock-card-detail{border-top:1px solid var(--line);margin-top:10px;padding-top:12px}
+.stock-card-detail[hidden]{display:none}
+.stock-detail-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.stock-actions .btn{min-height:44px}
 /* Resumo do mês */
 .sumgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:14px}
 .sumcard{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:14px}
@@ -403,7 +444,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.3.4 (v36)</p>
+<p class="footer">Minha Despensa • Versão 2.3.5 (v37)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -449,7 +490,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.3.4';
+var APP_VERSION='2.3.5';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -1465,6 +1506,7 @@ var listBudgetOpen=false; /* v2.3.3 (Fase 2): orçamento recolhido lembra o esta
 var editingListItemId=''; /* v2.3.4 (Fase 3): item com a edição expandida na linha (um de cada vez) */
 var stockFormOpen=false;
 var stockHistoryOpen=false;
+var expandedStockCards={}; /* v2.3.5 (Fase 4): cartões do Estoque expandidos (vários podem ficar abertos; abrir um não fecha os outros) */
 var sortByCorridor=false;
 var checkoutExtras=[];
 var checkoutPayments=[];
@@ -4529,6 +4571,34 @@ function applyStockFilter(){
   var empty=$('stockEmptyFilter');
   if(empty)empty.style.display=anyVisible?'none':'';
 }
+/* v2.3.5 (Fase 4 — Estoque): compra aguardando conferência é o que
+   o app já sabe — item marcado como pego na lista ainda não foi
+   fechado/guardado (fechar a compra ou ler a nota baixa os marcados
+   da lista). Conferência da nota aberta também conta. Sem esse
+   sinal: compacto quando já há estoque, expandido quando vazio. */
+function pendingCheckedCount(){
+  return (db.lists||[]).filter(function(it){return it.state==='pego';}).length;
+}
+function nfcePanelState(names){
+  if(!names||!names.length)return 'vazio';
+  if(pendingCheckedCount()>0||(typeof nfceReview!=='undefined'&&nfceReview))return 'aguardando';
+  return 'compacto';
+}
+function toggleStockCard(enc){
+  var name=decodeURIComponent(enc);
+  var k=normText(name);
+  if(expandedStockCards[k])delete expandedStockCards[k];
+  else expandedStockCards[k]=true;
+  render();
+}
+function openStockFormUi(){
+  stockFormOpen=true;
+  render();
+  var el=$('stockFormPanel');
+  if(el&&el.scrollIntoView){try{el.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){el.scrollIntoView();}}
+  var name=$('stockName');
+  if(name&&name.focus){try{name.focus({preventScroll:true});}catch(e){}}
+}
 function stockCardHtml(name){
   var lots=stockLotsFor(name);
   var places=[];
@@ -4543,9 +4613,38 @@ function stockCardHtml(name){
   var brandTxt=prod&&prod.brand?' · '+esc(prod.brand):'';
   var knownContent=contentOf(name,null);
   var packTxt=knownContent?' · 1 '+esc(t.unit)+' = '+esc(fmtQty(knownContent.qty,knownContent.unit)):(isPackageUnit(t.unit)?' · conteúdo da embalagem não cadastrado':'');
-  var head='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">'
-    +'<span class="lic" style="font-size:26px">'+itemIconHtml(name)+'</span>'
-    +'<span style="flex:1 1 120px;min-width:0"><b>'+esc(name)+'</b><br><span class="sub">Total: '+fmtQty(t.qty,t.unit)+brandTxt+packTxt+(belowMin?' · <span class="badge">Abaixo do mínimo</span>':'')+'</span></span>'
+  /* v2.3.5 (Fase 4): resumo curto — desenho, nome, total, local
+     principal (o do lote que vence antes, o próximo a usar),
+     validade mais próxima com destaque se vence logo, selo e
+     Usei 1 acessível sem expandir. O resto mora no detalhe. */
+  var expanded=!!expandedStockCards[normText(name)];
+  var mainLot=lots.length?lots[0]:null;
+  var mainPlace=mainLot?(STOCK_PLACES[mainLot.place]||STOCK_PLACES.despensa):null;
+  var placeTxt=mainPlace?(mainPlace.icon+' '+mainPlace.label+(places.length>1?' +'+(places.length-1)+(places.length===2?' local':' locais'):'')):'';
+  var nearest=null;
+  lots.forEach(function(l){if(l.expires&&(!nearest||l.expires<nearest))nearest=l.expires;});
+  var expiryTxt='',expiryCls='';
+  if(!nearest){expiryTxt='Sem validade';}
+  else{
+    var ndu=daysUntil(nearest);
+    var short=fmtDateBR(nearest).slice(0,5);
+    if(ndu<0){expiryTxt='Vencido há '+Math.abs(ndu)+' dia(s) ('+short+')';expiryCls='expired';}
+    else if(ndu===0){expiryTxt='Vence hoje ('+short+')';expiryCls='expiring';}
+    else if(ndu<=3){expiryTxt='Vence em '+ndu+' dia(s) ('+short+')';expiryCls='expiring';}
+    else if(ndu<=60)expiryTxt='Validade '+short+' (em '+ndu+' dias)';
+    else expiryTxt='Validade '+fmtDateBR(nearest);
+  }
+  var summary='<div class="stock-summary">'
+    +'<span class="lic">'+itemIconHtml(name)+'</span>'
+    +'<button type="button" class="stock-main" onclick="toggleStockCard(\''+enc+'\')" aria-expanded="'+(expanded?'true':'false')+'" aria-label="'+(expanded?'Fechar detalhes de ':'Ver detalhes de ')+esc(name)+'">'
+    +'<span class="sname">'+esc(name)+'</span>'+(belowMin?' <span class="badge">Abaixo do mínimo</span>':'')
+    +'<span class="stock-detail-line">Total: '+fmtQty(t.qty,t.unit)+(placeTxt?' · '+placeTxt:'')+' · <span class="'+expiryCls+'">'+esc(expiryTxt)+'</span></span>'
+    +'</button>'
+    +'<button type="button" class="btn stock-use-btn" onclick="useOneUi(\''+enc+'\')">Usei 1</button>'
+    +'<button type="button" class="stock-expand-btn" onclick="toggleStockCard(\''+enc+'\')" aria-expanded="'+(expanded?'true':'false')+'" aria-label="'+(expanded?'Fechar detalhes de ':'Ver detalhes de ')+esc(name)+'">'+(expanded?'Fechar ▴':'Detalhes ▾')+'</button>'
+    +'</div>';
+  var head='<div class="stock-detail-head">'
+    +'<span style="flex:1 1 120px;min-width:0"><span class="sub">Total: '+fmtQty(t.qty,t.unit)+brandTxt+packTxt+(belowMin?' · <span class="badge">Abaixo do mínimo</span>':'')+'</span></span>'
     +'<label class="sub" style="font-size:11px">Quantidade mínima <input class="min-stock-input" type="number" min="0" step="any" value="'+min+'" onchange="setMinStockUi(\''+enc+'\',this.value)" aria-label="Estoque mínimo de '+esc(name)+'"> '+esc(t.unit)+'</label>'
     +'</div>';
   var lotsHtml=lots.map(function(l){
@@ -4599,8 +4698,11 @@ function stockCardHtml(name){
       +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn secondary" onclick="setProductContentUi(\''+enc+'\')">Guardar conteúdo</button></div>'
       +'</div></details>'
     :'';
-  return '<div class="card" data-stock-card data-stock-name="'+esc(name)+'" data-stock-places="'+places.join(',')+'" data-stock-barcodes="'+esc(prod?prod.barcodes.join(','):'')+'" style="margin-bottom:12px">'
-    +head+lotsHtml+forecastHtml+actions+contentSettings+forecastSettings+'</div>';
+  return '<div class="card stock-card'+(expanded?' expanded':'')+'" data-stock-card data-stock-name="'+esc(name)+'" data-stock-places="'+places.join(',')+'" data-stock-barcodes="'+esc(prod?prod.barcodes.join(','):'')+'">'
+    +summary
+    +'<div class="stock-card-detail"'+(expanded?'':' hidden')+'>'
+    +head+lotsHtml+forecastHtml+actions+contentSettings+forecastSettings
+    +'</div></div>';
 }
 function movementHistoryHtml(){
   var hist=movementHistory().slice(0,60);
@@ -6461,30 +6563,60 @@ function renderLista(){
 
 function renderEstoque(){
   var names=stockProducts();
-  var html=pageHead('Estoque','O que tem em casa, por local.');
-  /* v1.6.0: ordem — QR code no topo (intocado), busca + filtros +
-     cartões, guardar à mão recolhido e histórico recolhido. */
-  html+='<section class="panel"><h3>🧾 Chegou do mercado?</h3>'
-    +'<p class="sub">Leia o QR code da nota fiscal do cupom para guardar as compras: os itens entram no estoque e a compra fecha junto, sem digitar item por item.</p>'
-    +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="openNfceImport()">🧾 Ler QR code da nota</button></div></section>';
-  if(!names.length){
-    html+=emptyPanel('📦','Seu estoque está vazio','Quando fizer a primeira compra, o que for para casa aparece aqui, com validade e local — geladeira, congelador ou despensa. Chegou do mercado? Leia o QR code da nota aqui em cima e guarde a compra toda de uma vez, ou guarde um produto agora no botão abaixo.');
-  }else{
-    html+='<section class="panel"><h3>🔎 Buscar no estoque</h3>'
-      +'<p class="sub"><b>Quantidade mínima</b> é o ponto de reposição de cada produto: quando o estoque fica abaixo dela, o produto aparece em “Está acabando” no Início para você jogar na lista. Ajuste no cartão de cada produto; o padrão para todos fica em Ajustes.</p>'
-      +'<p class="sub">Nos cartões: <b>“Acabou”</b> é consumo (usou até o fim) e <b>“Joguei fora”</b> é perda — os dois contam separado no histórico e no desperdício.</p>'
-      +'<div class="formgrid"><div class="field full"><label>Buscar por nome ou código de barras</label><input id="stockSearchInput" type="search" placeholder="Ex.: tomate" value="'+esc(stockSearch)+'" oninput="stockSearch=this.value;applyStockFilter();"></div></div>'
-      +'<div class="subtabs" style="margin-top:12px">'
+  var html=pageHead('Estoque','O que tem em casa, por local.','estoque-head');
+  /* v2.3.5 (Fase 4 — Estoque): resumo primeiro. Ordem de cima para
+     baixo: título → busca → filtros por local (fileira rolável
+     protegida) com acesso direto permanente ao guardar à mão ao
+     lado → painel da nota (compacto sem compra aguardando;
+     expandido e destacado com itens marcados aguardando
+     conferência; expandido com guardar à mão junto quando o
+     estoque está vazio) → cartões resumidos (detalhe ao expandir
+     no próprio cartão) → explicações recolhidas → guardar um
+     produto à mão (formulário depois da lista) → histórico
+     recolhido. Sem estoque não há o que buscar/filtrar, então
+     busca e filtros só aparecem quando há produto. */
+  var nfceState=nfcePanelState(names);
+  var pending=pendingCheckedCount();
+  if(names.length){
+    html+='<div class="stock-search"><input id="stockSearchInput" type="search" aria-label="Buscar no estoque" placeholder="🔎 Buscar no estoque — nome ou código" value="'+esc(stockSearch)+'" oninput="stockSearch=this.value;applyStockFilter();"></div>'
+      +'<div class="stock-filter-row"><div class="subtabs">'
       +['todos','geladeira','congelador','despensa'].map(function(p){
           var label=p==='todos'?'Todos':(STOCK_PLACES[p].icon+' '+STOCK_PLACES[p].label);
           return '<button type="button" class="subtab'+(stockPlaceFilter===p?' active':'')+'" data-place-filter="'+p+'" onclick="setStockPlaceFilter(\''+p+'\')">'+label+'</button>';
         }).join('')
       +'</div>'
-      +'<div id="stockCards">'
+      +'<button type="button" class="btn secondary stock-add-btn" onclick="openStockFormUi()" aria-label="Guardar um produto à mão">➕ Guardar à mão</button>'
+      +'</div>';
+  }
+  if(nfceState==='compacto'){
+    html+='<section class="panel nfce-panel compact" data-nfce-state="compacto"><div class="nfce-compact-row">'
+      +'<span class="nfce-compact-txt"><b>🧾 Chegou do mercado?</b><small>Pela nota, sem digitar item por item.</small></span>'
+      +'<button type="button" class="btn" onclick="openNfceImport()">🧾 Ler QR code da nota</button>'
+      +'</div></section>';
+  }else if(nfceState==='aguardando'){
+    html+='<section class="panel nfce-panel highlight" data-nfce-state="aguardando"><h3>🧾 Chegou do mercado?</h3>'
+      +'<p class="sub">Você tem <b>'+pending+(pending===1?' item marcado':' itens marcados')+' aguardando conferência</b> na lista. Leia o QR code da nota fiscal do cupom para guardar as compras: os itens entram no estoque e a compra fecha junto, sem digitar item por item.</p>'
+      +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="openNfceImport()">🧾 Ler QR code da nota</button></div></section>';
+  }else{
+    html+='<section class="panel nfce-panel highlight" data-nfce-state="vazio"><h3>🧾 Chegou do mercado?</h3>'
+      +'<p class="sub">Leia o QR code da nota fiscal do cupom para guardar as compras: os itens entram no estoque e a compra fecha junto, sem digitar item por item.'
+      +(pending>0?' Você já tem <b>'+pending+(pending===1?' item marcado':' itens marcados')+' aguardando conferência</b> na lista.':'')
+      +' Sem nota, guarde um produto à mão aqui do lado.</p>'
+      +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="openNfceImport()">🧾 Ler QR code da nota</button>'
+      +'<button type="button" class="btn secondary" onclick="openStockFormUi()">➕ Guardar um produto à mão</button></div></section>';
+  }
+  if(!names.length){
+    html+=emptyPanel('📦','Seu estoque está vazio','Quando fizer a primeira compra, o que for para casa aparece aqui, com validade e local — geladeira, congelador ou despensa. Chegou do mercado? Leia o QR code da nota aqui em cima e guarde a compra toda de uma vez, ou guarde um produto agora no botão abaixo.');
+  }else{
+    html+='<div id="stockCards">'
       +names.map(stockCardHtml).join('')
       +'</div>'
       +'<p class="sub" id="stockEmptyFilter" style="display:none">Nenhum item bate com essa busca/filtro.</p>'
-      +'</section>';
+      +'<details class="panel collapse" id="stockHelpPanel"><summary>ℹ️ Quantidade mínima, “Acabou” e “Joguei fora”</summary>'
+      +'<div class="collapse-body">'
+      +'<p class="sub"><b>Quantidade mínima</b> é o ponto de reposição de cada produto: quando o estoque fica abaixo dela, o produto aparece em “Está acabando” no Início para você jogar na lista. Ajuste no detalhe do cartão de cada produto (toque em Detalhes); o padrão para todos fica em Ajustes.</p>'
+      +'<p class="sub">Nos cartões: <b>“Acabou”</b> é consumo (usou até o fim) e <b>“Joguei fora”</b> é perda — os dois contam separado no histórico e no desperdício.</p>'
+      +'</div></details>';
   }
   html+='<details class="panel collapse" id="stockFormPanel"'+(stockFormOpen?' open':'')+'>'
     +'<summary onclick="stockFormOpen=!stockFormOpen">➕ Guardar um produto à mão</summary>'
@@ -6930,6 +7062,7 @@ function render(){
   else if(page==='precos')html=renderPrecos();
   else if(page==='ajustes')html=renderAjustes();
   main.innerHTML=html;
+  if(page==='estoque')applyStockFilter(); /* v2.3.5: busca/filtro do Estoque sobrevivem ao re-render (expandir cartão, baixar) */
   scrollActiveRowsIntoView(main);
   var activeNav=sb?sb.querySelector('.nav.active'):null;
   if(activeNav&&activeNav.scrollIntoView){try{activeNav.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}
@@ -11567,6 +11700,8 @@ window.__md={
   updateLotExpiryUi:updateLotExpiryUi,applySuggestionUi:applySuggestionUi,
   addLowStockToListUi:addLowStockToListUi,setStockPlaceFilter:setStockPlaceFilter,
   applyStockFilter:applyStockFilter,stockCardHtml:stockCardHtml,
+  pendingCheckedCount:pendingCheckedCount,nfcePanelState:nfcePanelState,toggleStockCard:toggleStockCard,openStockFormUi:openStockFormUi,
+  get expandedStockCards(){return expandedStockCards;},set expandedStockCards(v){expandedStockCards=v||{};},
   movementHistoryHtml:movementHistoryHtml,inicioStockSectionsHtml:inicioStockSectionsHtml,
   renderEstoque:renderEstoque,renderInicio:renderInicio,renderPrecos:renderPrecos,renderAjustes:renderAjustes,
   refUnitForPack:refUnitForPack,refPriceOf:refPriceOf,normalizePriceRecord:normalizePriceRecord,

@@ -185,9 +185,9 @@ console.log('== v1.6.0 Estoque reordenado ==');
   md.useOne('Leite', {});
   md.goPage('estoque');
   const html = mainHtml(window);
-  check('ordem: QR → Buscar → cartões → Guardar à mão → Histórico',
-    ordered(html, ['🧾 Chegou do mercado?', '🧾 Ler QR code da nota', '🔎 Buscar no estoque',
-      'data-stock-card', '➕ Guardar um produto à mão', '📋 Histórico de movimentações']));
+  check('ordem (v2.3.5 Fase 4): Buscar → filtros → painel da nota compacto → cartões → Guardar à mão → Histórico',
+    ordered(html, ['🔎 Buscar no estoque', 'data-place-filter="geladeira"', '🧾 Chegou do mercado?',
+      '🧾 Ler QR code da nota', 'data-stock-card', '➕ Guardar um produto à mão', '📋 Histórico de movimentações']));
   const form = window.document.getElementById('stockFormPanel');
   const hist = window.document.getElementById('stockHistoryPanel');
   check('Guardar à mão recolhido com formulário dentro', !!form && !form.open
@@ -378,14 +378,14 @@ console.log('== v1.6.0 versão consistente ==');
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-  check('rodapé marca Versão 2.3.4 (v36)', HTML.includes('Versão 2.3.4 (v36)'));
-  check('APP_VERSION 2.3.4', /var APP_VERSION='2\.3\.4'/.test(HTML));
-  check('package.json versão 2.3.4', pkg.version === '2.3.4');
+  check('rodapé marca Versão 2.3.5 (v37)', HTML.includes('Versão 2.3.5 (v37)'));
+  check('APP_VERSION 2.3.5', /var APP_VERSION='2\.3\.5'/.test(HTML));
+  check('package.json versão 2.3.5', pkg.version === '2.3.5');
   check('npm test inclui test-v160.js', pkg.scripts.test.includes('test-v160.js'));
-  check('build.gradle versionCode 36 / versionName 2.3.4',
-    /versionCode 36/.test(gradle) && /versionName "2\.3\.4"/.test(gradle));
-  check('artefato do workflow minha-despensa-nova-v2.3.4',
-    workflow.includes('name: minha-despensa-nova-v2.3.4'));
+  check('build.gradle versionCode 37 / versionName 2.3.5',
+    /versionCode 37/.test(gradle) && /versionName "2\.3\.5"/.test(gradle));
+  check('artefato do workflow minha-despensa-nova-v2.3.5',
+    workflow.includes('name: minha-despensa-nova-v2.3.5'));
 }
 
 console.log('\nv1.6.0: ' + pass + ' passaram, ' + fail + ' falharam.');
