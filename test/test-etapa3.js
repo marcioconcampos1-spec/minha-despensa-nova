@@ -266,7 +266,7 @@ function lot(md, name, extra) {
     window.document.getElementById('main').innerHTML = '';
     md.page = 'ajustes';
     md.render();
-    // v2.3.9 (Fase 7): dias por seletores — marca 2, desmarca 3 e 1 (fica 2, 0).
+    // v2.4.0 (Fase 7): dias por seletores — marca 2, desmarca 3 e 1 (fica 2, 0).
     const chip = (d) => window.document.querySelector('.expiry-day-chip[data-days="' + d + '"]');
     chip(2).click(); chip(3).click(); chip(1).click();
     window.document.getElementById('defaultMinStockInput').value = '2';

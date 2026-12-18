@@ -139,8 +139,21 @@ body.modal-open{overflow:hidden}
 /* v1.1.0 — subdivisão da Limpeza e pop-up da pré-lista */
 .subgroup-title{font-size:14px;margin:14px 0 8px;color:var(--accent2)}
 .prelist-group{margin-bottom:18px}
-.prelist-group h4{font-size:15px;margin:0 0 8px;color:var(--secondary)}
+.prelist-group h4{font-size:15px;margin:0 0 8px;color:var(--secondary);scroll-margin-top:72px}
 .prelist-group .subgroup-title{margin-top:10px}
+/* v2.4.0 (Fase 9 — janelas e pré-lista): busca no topo da janela da
+   pré-lista (mesmo desenho da busca do Estoque) e atalhos para os 6
+   tipos de compra numa fileira rolável protegida do deslize. A busca
+   só localiza: nunca apaga, desmarca, marca ou adiciona sozinha. */
+.prelist-search{display:flex;gap:8px;align-items:stretch;margin-bottom:8px}
+.prelist-search input{flex:1 1 auto;min-width:0;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:48px;font:inherit}
+.prelist-search input:focus{border-color:var(--accent);outline:none}
+.prelist-search .btn{min-height:48px;flex:none}
+.prelist-shortcuts{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:3px 2px;margin:-3px -2px 10px;min-width:0}
+.prelist-shortcuts::-webkit-scrollbar{display:none}
+.prelist-shortcut{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;padding:9px 14px;font-weight:700;min-height:44px;font-size:13.5px;flex:0 0 auto;white-space:nowrap}
+.prelist-shortcut:disabled{opacity:.45}
+.prelist-search-status{margin:0 0 10px}
 .list-row.already{opacity:.65}
 .list-row .mini.subgroup{width:auto;max-width:150px}
 .list-row .mini.priority{width:auto;max-width:132px}
@@ -186,6 +199,14 @@ body.market-mode .list-row .mini.priority{display:none}
 .stepper{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .stepper .rowbtn{font-size:18px;padding:6px 14px}
 /* v1.4.0 — importar compra pelo QR code da nota (NFC-e) */
+/* v2.4.0 (Fase 9): etapas da nota sempre visíveis no topo da janela
+   (1 ler a nota → 2 conferir os itens → 3 guardar no estoque e
+   fechar a compra); só apresentação, fluxo e gravação iguais. */
+.nfce-steps{display:flex;gap:6px;margin:0 0 14px}
+.nfce-step{flex:1 1 0;min-width:0;border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;font-size:12px;font-weight:700;color:var(--muted);background:var(--panel2)}
+.nfce-step b{display:block;font-size:15px;margin-bottom:2px}
+.nfce-step.active{border-color:var(--accent-border);background:var(--accent-soft);color:var(--accent2)}
+.nfce-step.done{color:var(--secondary)}
 .nfce-name{flex:1 1 170px;min-width:0;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 8px;font-weight:700}
 .nfce-orig{flex-basis:100%;font-size:12px;color:var(--muted)}
 .nfce-total{font-weight:800;white-space:nowrap}
@@ -528,7 +549,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.3.9 (v41)</p>
+<p class="footer">Minha Despensa • Versão 2.4.0 (v42)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -576,7 +597,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.3.9';
+var APP_VERSION='2.4.0';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -1489,7 +1510,16 @@ function openConfirm(title,bodyHtml,onYes){
   var m=$('confirmModal');if(m)m.classList.add('open');
   document.body.classList.add('modal-open');
 }
-function closeConfirm(){var m=$('confirmModal');if(m)m.classList.remove('open');document.body.classList.remove('modal-open');confirmAction=null;}
+/* v2.4.0 (Fase 9 — revisão das janelas): a confirmação abre sobre
+   outra janela (ex.: apagar da pré-lista); ao fechar, o fundo só
+   volta a rolar se nenhuma outra janela continuar aberta. */
+function syncModalOpenClass(){
+  var any=false;
+  try{any=document.querySelectorAll('.modal.open').length>0;}catch(e){}
+  if(any)document.body.classList.add('modal-open');
+  else document.body.classList.remove('modal-open');
+}
+function closeConfirm(){var m=$('confirmModal');if(m)m.classList.remove('open');syncModalOpenClass();confirmAction=null;}
 (function(){var b=$('confirmYesBtn');if(b)b.addEventListener('click',function(){var a=confirmAction;closeConfirm();if(a)a();});})();
 
 /* TOAST */
@@ -1690,7 +1720,7 @@ function goToBudgetSettings(){return goToSettingsSection('comprasPanel');}
 function startsOnHorizontalScroller(el,root){
   var n=el;
   while(n&&n!==root&&n.nodeType===1){
-    if(n.classList&&(n.classList.contains('meal-chips')||n.classList.contains('diff-chips')||n.classList.contains('subtabs')||n.classList.contains('recipe-scrollbox')||n.classList.contains('price-history-scrollbox')||n.classList.contains('prices-nav')))return true;
+    if(n.classList&&(n.classList.contains('meal-chips')||n.classList.contains('diff-chips')||n.classList.contains('subtabs')||n.classList.contains('recipe-scrollbox')||n.classList.contains('price-history-scrollbox')||n.classList.contains('prices-nav')||n.classList.contains('prelist-shortcuts')))return true;
     try{
       var ox=window.getComputedStyle?window.getComputedStyle(n).overflowX:'';
       if((ox==='auto'||ox==='scroll')&&n.scrollWidth>n.clientWidth+1)return true;
@@ -1754,10 +1784,7 @@ function handleAndroidBack(){
     var closer=MODAL_CLOSERS[top.id];
     if(closer)closer();
     else top.classList.remove('open');
-    var still=false;
-    try{still=document.querySelectorAll('.modal.open').length>0;}catch(e2){}
-    if(still)document.body.classList.add('modal-open');
-    else document.body.classList.remove('modal-open');
+    syncModalOpenClass();
     return true;
   }
   if(detailOpen())return closeDetail();
@@ -6375,9 +6402,17 @@ function listSectionHtml(listType,part,title,opts){
    "talvez naquela compra a gente não vai comprar aquele item, mas
    futuramente pode ser que a gente compre novamente"). Apagar para
    sempre só no modo "Editar pré-lista", com lixeira e confirmação. */
-var PRELIST_GROUP_ORDER=['feira','acougue','frios','mercado','limpeza','farmacia'];
+/* v2.4.0 (Fase 9): grupos na mesma ordem das sub-abas da Lista
+   (Mercado, Feira, Farmácia, Açougue, Frios, Limpeza) e busca no
+   topo da janela. A busca só localiza pelo nome (sem acento nem
+   maiúscula importar): nunca apaga, desmarca, marca ou adiciona
+   sozinha, e limpar volta à janela inteira com a seleção intacta.
+   Desmarcar continua sendo só "desta vez não"; apagar para sempre
+   só no Editar pré-lista, com confirmação. */
+var PRELIST_GROUP_ORDER=['mercado','feira','farmacia','acougue','frios','limpeza'];
 var preListSel={};
 var preListEditMode=false;
+var preListSearch='';
 function preListItems(listType,subgroup){
   return (db.preList||[]).filter(function(it){
     if(listType&&it.listType!==listType)return false;
@@ -6471,7 +6506,7 @@ function preListRowHtml(cat){
       +LIMPEZA_SUBGROUPS.map(function(g){return '<option value="'+g.id+'"'+(validSubgroup('limpeza',cat.subgroup)===g.id?' selected':'')+'>'+g.label+'</option>';}).join('')
       +'</select>';
   }
-  return '<div class="list-row'+(already?' already':'')+'" data-prelist-id="'+cat.id+'">'
+  return '<div class="list-row'+(already?' already':'')+'" data-prelist-id="'+cat.id+'" data-prelist-name="'+esc(normText(cat.name))+'" data-prelist-type="'+cat.listType+'">'
     +'<input class="check" type="checkbox" data-pre-check="'+cat.id+'" '+(checked?'checked':'')+(already?' disabled':'')
     +' aria-label="Escolher '+esc(cat.name)+'" onchange="togglePreListSel(\''+cat.id+'\',this.checked)">'
     +'<span class="lic">'+itemIconHtml(cat.name)+'</span>'
@@ -6491,26 +6526,105 @@ function preListRowHtml(cat){
 }
 function preListGroupHtml(listType){
   var t=LIST_TYPES[listType];
-  var html='<div class="prelist-group"><h4>'+t.icon+' '+t.label
+  var html='<div class="prelist-group" data-prelist-group="'+listType+'"><h4 id="preListGroup-'+listType+'">'+t.icon+' '+t.label
     +' <button type="button" class="rowbtn" style="float:right" onclick="selectPreListGroup(\''+listType+'\')">Marcar todos</button></h4>';
   if(listType==='limpeza'){
     LIMPEZA_SUBGROUPS.forEach(function(g){
       var items=preListItems('limpeza',g.id);
-      html+='<h5 class="subgroup-title">'+g.icon+' '+g.label+'</h5>';
-      html+=items.length?items.map(preListRowHtml).join(''):'<p class="sub">Nenhum item aqui ainda.</p>';
+      html+='<div class="prelist-subgroup" data-prelist-subgroup="'+g.id+'"><h5 class="subgroup-title">'+g.icon+' '+g.label+'</h5>';
+      html+=items.length?items.map(preListRowHtml).join(''):'<p class="sub" data-prelist-empty>Nenhum item aqui ainda.</p>';
+      html+='</div>';
     });
   }else{
     var items2=preListItems(listType);
     html+=items2.length?items2.map(preListRowHtml).join('')
-      :'<p class="sub">Nenhum item de '+t.label+' na pré-lista ainda — cadastre abaixo.</p>';
+      :'<p class="sub" data-prelist-empty>Nenhum item de '+t.label+' na pré-lista ainda — cadastre abaixo.</p>';
   }
   html+='</div>';
   return html;
 }
+/* v2.4.0 (Fase 9): busca da pré-lista. Filtra só a exibição (mostra/
+   esconde linhas e grupos no DOM, sem re-renderizar): o foco fica no
+   campo, a seleção de quem está fora do resultado não muda e limpar
+   volta à janela inteira. Grupos/subgrupos sem resultado somem; o
+   cabeçalho do grupo continua visível nos resultados, para a pessoa
+   saber de que tipo é cada item encontrado. */
+function preListMatchesName(name,query){
+  var q=normText(query);
+  if(!q)return true;
+  return normText(name).indexOf(q)>=0;
+}
+function preListSearchChanged(value){
+  preListSearch=String(value==null?'':value);
+  applyPreListFilter();
+}
+function clearPreListSearch(){
+  preListSearch='';
+  var inp=$('preListSearchInput');
+  if(inp)inp.value='';
+  applyPreListFilter();
+  if(inp&&inp.focus)inp.focus();
+}
+function applyPreListFilter(){
+  var q=normText(preListSearch);
+  var total=0;
+  var perGroup={};
+  document.querySelectorAll('#preListBody [data-prelist-id]').forEach(function(row){
+    var show=!q||String(row.getAttribute('data-prelist-name')||'').indexOf(q)>=0;
+    row.style.display=show?'':'none';
+    if(show){
+      total++;
+      var type=row.getAttribute('data-prelist-type');
+      perGroup[type]=(perGroup[type]||0)+1;
+    }
+  });
+  document.querySelectorAll('#preListBody [data-prelist-subgroup]').forEach(function(sub){
+    var any=false;
+    sub.querySelectorAll('[data-prelist-id]').forEach(function(row){
+      if(row.style.display!=='none')any=true;
+    });
+    sub.style.display=(!q||any)?'':'none';
+  });
+  document.querySelectorAll('#preListBody [data-prelist-group]').forEach(function(group){
+    var type=group.getAttribute('data-prelist-group');
+    group.style.display=(!q||perGroup[type])?'':'none';
+  });
+  document.querySelectorAll('#preListBody [data-prelist-shortcut]').forEach(function(chip){
+    var type=chip.getAttribute('data-prelist-shortcut');
+    var n=perGroup[type]||0;
+    chip.textContent=LIST_TYPES[type].icon+' '+LIST_TYPES[type].label+' ('+n+')';
+    chip.disabled=!!q&&!n;
+  });
+  var status=$('preListSearchStatus');
+  if(status){
+    status.style.display=q?'':'none';
+    if(q)status.textContent=total>0
+      ?total+(total===1?' item encontrado':' itens encontrados')+' para “'+preListSearch.trim()+'” — a busca só mostra; nada foi marcado, desmarcado ou apagado.'
+      :'Nenhum produto encontrado para “'+preListSearch.trim()+'”. Confira a escrita ou limpe a busca para ver a pré-lista inteira — nada foi apagado nem desmarcado.';
+  }
+  var clear=$('preListSearchClear');
+  if(clear)clear.style.display=q?'':'none';
+  return total;
+}
+function goToPreListGroup(listType){
+  var el=$('preListGroup-'+listType);
+  if(el&&el.scrollIntoView){try{el.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){el.scrollIntoView();}}
+}
+function preListSearchHtml(){
+  return '<div class="prelist-search"><input id="preListSearchInput" type="search" aria-label="Buscar produto na pré-lista" placeholder="🔎 Buscar produto" value="'+esc(preListSearch)+'" oninput="preListSearchChanged(this.value)">'
+    +'<button type="button" class="btn secondary" id="preListSearchClear" style="display:none" onclick="clearPreListSearch()">Limpar</button></div>'
+    +'<div class="prelist-shortcuts" role="group" aria-label="Atalhos para os tipos de compra">'
+    +PRELIST_GROUP_ORDER.map(function(type){
+      return '<button type="button" class="prelist-shortcut" data-prelist-shortcut="'+type+'" onclick="goToPreListGroup(\''+type+'\')">'+LIST_TYPES[type].icon+' '+LIST_TYPES[type].label+'</button>';
+    }).join('')
+    +'</div>'
+    +'<p class="sub prelist-search-status" id="preListSearchStatus" style="display:none"></p>';
+}
 function renderPreListBody(){
   var body=$('preListBody');
   if(!body)return;
-  var html=preListEditMode
+  var html=preListSearchHtml();
+  html+=preListEditMode
     ?'<p class="sub"><b>Modo de edição do catálogo.</b> Aqui a lixeira 🗑 apaga o item da pré-lista <b>para sempre</b> — ele não aparece nas próximas listas. Para tirar um item só desta compra, conclua a edição e deixe ele desmarcado: ele continua na pré-lista.</p>'
     :'<p class="sub">Marque o que você quer comprar <b>desta vez</b> e toque em “Adicionar escolhidos à lista do mês” — cada item entra na aba do seu tipo, com a quantidade daqui. O que ficar desmarcado <b>continua na pré-lista</b> para a próxima compra, nada some daqui. Ajustar quantidade ou unidade aqui muda a pré-lista para as próximas vezes.</p>';
   html+='<div class="actions" style="justify-content:flex-start;margin:0 0 14px">'
@@ -6533,6 +6647,7 @@ function renderPreListBody(){
     +'</div>'
     +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn secondary" onclick="addPreListFromForm()">Adicionar à pré-lista</button></div>';
   body.innerHTML=html;
+  applyPreListFilter();
   updatePreListAddBtn();
 }
 function updatePreListAddBtn(){
@@ -6546,6 +6661,7 @@ function updatePreListAddBtn(){
 function openPreList(){
   preListSel={};
   preListEditMode=false;
+  preListSearch='';
   renderPreListBody();
   var m=$('preListModal');if(m)m.classList.add('open');
   document.body.classList.add('modal-open');
@@ -6563,8 +6679,10 @@ function togglePreListSel(id,checked){
   updatePreListAddBtn();
 }
 function selectPreListGroup(listType){
+  /* Com a busca filtrando, "Marcar todos" marca só os itens do grupo
+     que estão no resultado — item fora da busca não muda de seleção. */
   preListItems(listType).forEach(function(cat){
-    if(!preListAlreadyInList(cat))preListSel[cat.id]=true;
+    if(!preListAlreadyInList(cat)&&preListMatchesName(cat.name,preListSearch))preListSel[cat.id]=true;
   });
   renderPreListBody();
 }
@@ -6582,6 +6700,7 @@ function addPreListFromForm(){
   });
   if(!r.ok){showToast(r.error||'Não consegui adicionar à pré-lista.');return;}
   preListSel[r.item.id]=true;
+  preListSearch=''; /* limpa a busca para o item novo aparecer marcado */
   renderPreListBody();
   showToast(itemIcon(r.item.name)+' '+r.item.name+' entrou na pré-lista de '+LIST_TYPES[r.item.listType].label+'.');
 }
@@ -11505,6 +11624,20 @@ function confirmNfceImport(review){
 }
 
 /* --- Tela: introdução, leitura, erro e conferência --- */
+/* v2.4.0 (Fase 9): etapas da nota no topo da janela, nos termos do
+   app — 1 ler a nota, 2 conferir os itens, 3 guardar no estoque e
+   fechar a compra. Só apresentação: parser, casamento, validade
+   sugerida, nome do mercado por CNPJ e gravação iguais. */
+function nfceStepsHtml(active){
+  var steps=['Ler a nota','Conferir os itens','Guardar no estoque e fechar a compra'];
+  return '<div class="nfce-steps" aria-label="Etapas da nota">'
+    +steps.map(function(label,i){
+      var n=i+1;
+      var cls=n<active?' done':(n===active?' active':'');
+      return '<div class="nfce-step'+cls+'" data-nfce-step="'+n+'"><b>'+(n<active?'✔':n)+'</b>'+label+'</div>';
+    }).join('')
+    +'</div>';
+}
 function nfceSetConfirmVisible(show){
   var b=$('nfceConfirmBtn');if(b)b.style.display=show?'':'none';
   var t=$('nfceFooterTotal');if(t&&!show){t.style.display='none';t.textContent='';}
@@ -11525,7 +11658,8 @@ function closeNfceImport(){
 function renderNfceIntro(errorMsg){
   nfceSetConfirmVisible(false);
   var b=$('nfceBody');if(!b)return;
-  b.innerHTML=(errorMsg?'<p class="notice" style="margin:0 0 12px">⚠ '+esc(errorMsg)+'</p>':'')
+  b.innerHTML=nfceStepsHtml(1)
+    +(errorMsg?'<p class="notice" style="margin:0 0 12px">⚠ '+esc(errorMsg)+'</p>':'')
     +'<p class="sub">Chegou do mercado? Leia o QR code impresso no cupom da compra para guardar tudo em casa. O app busca os itens no site oficial da SEFAZ e mostra para você conferir antes de salvar: os itens entram no estoque, a compra fecha junto e os preços ficam registrados.</p>'
     +'<p class="sub">Precisa de internet só para buscar a nota. O app só acessa o endereço da SEFAZ que está no QR code — nada mais sai do celular.</p>'
     +'<div class="actions" style="justify-content:flex-start"><button type="button" class="btn" onclick="nfceScanQr()">📷 Abrir a câmera</button></div>'
@@ -11537,7 +11671,8 @@ function renderNfceIntro(errorMsg){
 function renderNfceLoading(){
   nfceSetConfirmVisible(false);
   var b=$('nfceBody');if(!b)return;
-  b.innerHTML='<p style="text-align:center;padding:24px 0"><span style="font-size:36px">🧾</span><br><b>Buscando a nota no site da SEFAZ…</b><br><span class="sub">Isso leva alguns segundos e usa a internet.</span></p>';
+  b.innerHTML=nfceStepsHtml(1)
+    +'<p style="text-align:center;padding:24px 0"><span style="font-size:36px">🧾</span><br><b>Buscando a nota no site da SEFAZ…</b><br><span class="sub">Isso leva alguns segundos e usa a internet.</span></p>';
 }
 function nfceManualSubmit(){
   var inp=$('nfceManualInput');
@@ -11835,14 +11970,17 @@ function renderNfceReview(){
   var payWarn=Math.abs(totals.payDiff)>0.01
     ?'<p class="notice">⚠ O pagamento soma '+fmtBRL(totals.paidSum)+' e o valor a pagar é '+fmtBRL(totals.toPay)+' — ajuste os valores para fechar.</p>':'';
   var noteMarketTxt=review.noteMarket||note.market||'';
-  b.innerHTML='<p class="sub">Confira o que vai entrar no estoque. Desmarque o que não quer guardar, corrija o nome (na nota vem abreviado), a quantidade, o preço, o local e a validade. A validade é sugestão do app (não vem da nota) — confira na embalagem. Nada é salvo até você confirmar.</p>'
+  b.innerHTML=nfceStepsHtml(2)
+    +'<p class="sub">Confira o que vai entrar no estoque. Desmarque o que não quer guardar, corrija o nome (na nota vem abreviado), a quantidade, o preço, o local e a validade. A validade é sugestão do app (não vem da nota) — confira na embalagem. Nada é salvo até você confirmar.</p>'
     +'<p><b>'+esc(noteMarketTxt||'Loja sem nome na nota')+'</b>'
     +(note.cnpj?' · CNPJ '+esc(note.cnpj):'')
     +(dateTxt?' · '+dateTxt:'')+'</p>'
+    +'<h4 style="margin:16px 0 8px">Itens da nota</h4>'
     +'<div class="formgrid" style="margin-bottom:12px"><div class="field"><label>Local para todos os marcados</label><select id="nfceBulkPlace">'+barcodePlaceOptions('despensa')+'</select></div>'
     +'<div class="field"><label>&nbsp;</label><button type="button" class="btn secondary" onclick="nfceApplyPlaceAllUi()">Aplicar local aos marcados</button></div>'
     +'<div class="field"><label>&nbsp;</label><button type="button" class="btn secondary" onclick="nfceApplySuggestedExpiryAllUi()">Usar validade sugerida nos marcados</button></div></div>'
     +rows
+    +'<h4 style="margin:16px 0 8px">Loja e valores da nota</h4>'
     +'<div class="formgrid" style="margin-top:14px">'
     +'<div class="field"><label>Tipo da compra</label><select id="nfceListType" onchange="nfceReviewChanged(false)">'
     +LIST_TYPE_IDS.map(function(id){return '<option value="'+id+'"'+(review.listType===id?' selected':'')+'>'+LIST_TYPES[id].icon+' '+LIST_TYPES[id].label+'</option>';}).join('')
@@ -12248,6 +12386,11 @@ window.__md={
   togglePreListEditMode:togglePreListEditMode,repairPreListSeed:repairPreListSeed,
   get preListEditMode(){return preListEditMode;},
   get preListSel(){return preListSel;},
+  get preListSearch(){return preListSearch;},set preListSearch(v){preListSearch=String(v==null?'':v);},
+  preListMatchesName:preListMatchesName,preListSearchChanged:preListSearchChanged,
+  clearPreListSearch:clearPreListSearch,applyPreListFilter:applyPreListFilter,
+  goToPreListGroup:goToPreListGroup,preListSearchHtml:preListSearchHtml,
+  nfceStepsHtml:nfceStepsHtml,syncModalOpenClass:syncModalOpenClass,
   get listTab(){return listTab;},set listTab(v){listTab=v;},
   get marketMode(){return marketMode;},get sortByCorridor(){return sortByCorridor;},
   get addFormOpen(){return addFormOpen;},set addFormOpen(v){addFormOpen=!!v;},

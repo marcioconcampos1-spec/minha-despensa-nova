@@ -320,7 +320,7 @@ function buyOne(md, opts) {
     let md = dom.window.__md;
     let s = md.monthSummary(cur);
     check('dentro: gasto 60 de 100, sobram 40', s.spent === 60 && s.remaining === 40 && s.overBudget === false, JSON.stringify(s));
-    check('Início mostra que ainda dá para gastar (número separado, v2.3.9)', (() => { const h = md.renderInicio(); return h.includes('budget-numbers') && h.includes('Ainda dá para gastar</span><span class="bv">R$ 40,00'); })());
+    check('Início mostra que ainda dá para gastar (número separado, v2.4.0)', (() => { const h = md.renderInicio(); return h.includes('budget-numbers') && h.includes('Ainda dá para gastar</span><span class="bv">R$ 40,00'); })());
     dom.window.close();
     // Estourado.
     dom = freshDom(mkSeed(50, [pu('a', cur + '-05', cur, 80, 80, 0)]));

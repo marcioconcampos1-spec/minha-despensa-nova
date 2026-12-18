@@ -669,7 +669,7 @@ function resultModalText(window) {
     const htmlAjustes = md.renderAjustes();
     check('seção Backup e sincronização em Ajustes', htmlAjustes.indexOf('Backup e sincronização') >= 0);
     check('botão grande laranja Sincronizar com Google Drive (primário)', htmlAjustes.indexOf('<button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button>') >= 0);
-    check('Exportar nas ações principais e Importar em Mais opções (v2.3.9)', (() => {
+    check('Exportar nas ações principais e Importar em Mais opções (v2.4.0)', (() => {
       const mainIdx = htmlAjustes.indexOf('class="backup-main-actions"');
       if (mainIdx < 0) return false;
       const expIdx = htmlAjustes.indexOf('Exportar backup', mainIdx);
@@ -682,7 +682,7 @@ function resultModalText(window) {
     check('sem botão separado Enviar por e-mail', htmlAjustes.indexOf('Enviar por e-mail') < 0);
     check('sem botão separado Salvar no Google Drive', htmlAjustes.indexOf('Salvar no Google Drive') < 0);
     check('nota do destino em Documentos', htmlAjustes.indexOf('minha-despensa-backup-DD-MM-AAAA-HH-MM.json') >= 0);
-    check('linha da última cópia (v2.3.9)', htmlAjustes.indexOf('Última cópia:') >= 0);
+    check('linha da última cópia (v2.4.0)', htmlAjustes.indexOf('Última cópia:') >= 0);
     check('aviso de backup vencido em Ajustes', htmlAjustes.indexOf('dias desde o seu último backup') >= 0);
     check('Excel declarado só para consulta', htmlAjustes.indexOf('só para consulta fora do app') >= 0);
     md.db.settings.lastBackup = recent;
@@ -701,7 +701,7 @@ function resultModalText(window) {
     check('__capPlugins no HTML', HTML.indexOf('__capPlugins') >= 0);
     check('__isCapacitorApp no HTML', HTML.indexOf('__isCapacitorApp') >= 0);
     check('__blobToBase64 no HTML', HTML.indexOf('__blobToBase64') >= 0);
-    check('versão final v32 no rodapé', HTML.indexOf('Versão 2.3.9 (v41)') >= 0);
+    check('versão final v32 no rodapé', HTML.indexOf('Versão 2.4.0 (v42)') >= 0);
     const { window } = freshDom();
     check('ponte exposta em runtime', typeof window.__capSaveToDocuments === 'function' && typeof window.__capShareFile === 'function' && typeof window.__isCapacitorApp === 'function' && typeof window.__blobToBase64 === 'function');
     window.close();

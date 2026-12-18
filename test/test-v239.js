@@ -1,4 +1,4 @@
-/* Testes automatizados — Minha Despensa v2.3.9 (Fase 8 de 9 da
+/* Testes automatizados — Minha Despensa v2.4.0 (Fase 8 de 9 da
    reorganização de layout: INÍCIO E CAMADAS GERAIS). Orçamento do
    Início com números separados; avisos de validade/estoque tocáveis
    abrindo o produto no Estoque, hoje/amanhã com destaque maior e
@@ -350,7 +350,7 @@ console.log('== Rodapé, identidade e dado antigo ==');
   check('rodapé: privacidade, Criado por com nome em destaque, versão nova',
     body.includes('Seus dados ficam salvos neste aparelho.')
     && body.includes('Criado por <strong>Márcio ConCampos</strong> • 2026')
-    && body.includes('Versão 2.3.9 (v41)'));
+    && body.includes('Versão 2.4.0 (v42)'));
   check('logo interno igual ao da tela inicial (img/app-icon.png)',
     body.includes('img/app-icon.png'));
   check('atalhos do Início com nomes padronizados',
@@ -369,19 +369,19 @@ console.log('== Rodapé, identidade e dado antigo ==');
   window.close();
 }
 
-console.log('== Versão 2.3.9 / v41 consistente ==');
+console.log('== Versão 2.4.0 / v42 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android/app/build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/build-apk.yml'), 'utf8');
-  check('package.json 2.3.9 e npm test inclui esta suíte',
-    pkg.version === '2.3.9' && pkg.scripts.test.includes('test-v239.js'));
-  check('build.gradle versionCode 41 / versionName 2.3.9',
-    /versionCode 41\b/.test(gradle) && /versionName "2\.3\.9"/.test(gradle));
-  check('rodapé e APP_VERSION 2.3.9 (v41)',
-    HTML.includes('Versão 2.3.9 (v41)') && HTML.includes("APP_VERSION='2.3.9'"));
-  check('artefato do workflow minha-despensa-nova-v2.3.9',
-    workflow.includes('name: minha-despensa-nova-v2.3.9'));
+  check('package.json 2.4.0 e npm test inclui esta suíte',
+    pkg.version === '2.4.0' && pkg.scripts.test.includes('test-v239.js'));
+  check('build.gradle versionCode 42 / versionName 2.4.0',
+    /versionCode 42\b/.test(gradle) && /versionName "2\.4\.0"/.test(gradle));
+  check('rodapé e APP_VERSION 2.4.0 (v42)',
+    HTML.includes('Versão 2.4.0 (v42)') && HTML.includes("APP_VERSION='2.4.0'"));
+  check('artefato do workflow minha-despensa-nova-v2.4.0',
+    workflow.includes('name: minha-despensa-nova-v2.4.0'));
   check('6 abas, sem sétima', (HTML.match(/\{id:'(inicio|lista|estoque|receitas|precos|ajustes)'/g) || []).length === 6);
 }
 
