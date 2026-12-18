@@ -1,3 +1,54 @@
+# Minha Despensa (novo) — Entrega v2.3.3 (Fase 2 de 9 da reorganização: topo da Lista)
+
+Data: 18/12/2026. Segunda fase da reorganização de layout aprovada (9 fases em sequência, resultado final ao fim): **os produtos aparecem mais cedo na aba Lista** — antes a pessoa encontrava sub-abas + dois blocos de comandos empilhados + painel de orçamento aberto + formulário antes do primeiro item; agora a tela de compras começa mostrando a lista. Só apresentação/agrupamento: nenhuma função removida, nenhum cálculo alterado, nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") exatamente como estavam. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.2 sem perder dados. Testes automatizados (mock/fixture, **não** no aparelho real): **2.235 checks, 100% verde** (`npm test` exit 0, 32 suítes, incluindo a nova `test/test-v233.js` com 45 checks).
+
+## APK intermediário instalável (Fase 2)
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v35.apk`
+- **Tamanho:** 12.614.703 bytes (~12,0 MB) · **MD5:** `a920810755cd2726b08d4a7ac2ee9433` (conferido igual no Drive)
+- **Versão:** 2.3.3 · **versionCode:** 35 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v34; assinatura v2 conferida com androguard — não há `apksigner`/`aapt` neste ambiente), instala por cima da v2.3.2 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1FFSygSqoMv50xw5mAC1Xwfdvw2DGW6tu/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50373953244 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v2.3.3`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`, commit `b87c669`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 35, versionName 2.3.3, label "Minha Despensa"), mesma chave da v34, 6 plugins em `capacitor.plugins.json`, permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `bae83c4bd62885fc8496e5ca836eb852`, com a área compacta e o orçamento recolhido dentro), Client ID do projeto Google próprio presente 1× e igual ao da v34 (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (arquivos de ícone/`res` iguais aos da v34), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## Como ficou o topo da Lista (de cima para baixo)
+
+1. **Sub-abas de tipo** (Mercado, Feira, Farmácia, Açougue, Frios, Limpeza) em fileira rolável protegida do deslize — deslizar nelas nunca troca de aba, como antes.
+2. **Área única compacta de comandos**, com os dois grupos lado a lado também no celular (antes empilhavam em duas caixas) e rótulos visíveis: **Montar a lista** (📋 Pré-lista em destaque, Montar lista do próximo mês, Repetir compra do mês passado) e **No mercado** (🛒 Modo mercado em destaque, Compartilhar lista, Ordenar por corredor). Pré-lista e Modo mercado são o primeiro botão de cada grupo, maiores (48px), a um toque, sem esconder; os demais têm alvo de toque de 44px — o espaço veio do agrupamento, nunca de encolher botão.
+3. **Alerta de orçamento**, só quando a estimativa passa do limite: aviso vermelho visível aqui no topo ("⚠ A estimativa das listas passa do que resta do orçamento em R$ X") com botão "Ver orçamento" que abre a seção recolhida — o aviso essencial durante a compra não some sem deixar rastro. Sem estouro, nenhum alerta.
+4. **➕ Adicionar item** recolhido, logo após a área de comandos, com "Mais detalhes" como já era.
+5. **Os itens**: "Lista do mês" e "O resto deste mês" (nomes intactos, com as explicações da Fase 1). As linhas dos itens não foram mexidas — são a Fase 3.
+6. **💰 Orçamento e estimativa da lista** recolhido **depois dos itens** (fechado por padrão, estado lembrado ao re-renderizar, mesmo padrão dos outros painéis recolhidos). O resumo fechado mostra a estimativa e, se passar do limite, "⚠ acima do orçamento". Dentro, tudo igual: estimativa, Total previsto × Estimativa, classificação essencial/necessário/opcional, gasto efetivo, alternativas mais baratas, campo e botão de salvar o orçamento mensal.
+7. **Barra fixa de fechar compra** mantida (sticky embaixo, em fluxo — no fim da rolagem fica depois do último item, sem cobrir nada), com Total previsto, Estimativa e Marcados.
+
+No Modo mercado continua como era: o grupo "Montar a lista" some, ficam as ações de uso no mercado em linha, o formulário some e o Fechar compra fixo permanece; o alerta de orçamento e a seção recolhida continuam acessíveis.
+
+## Verificação visual
+
+- Capturas em `capturas-v233/` (`lista-padrao.png`, `lista-feira.png`, `lista-padrao-pagina-inteira.png`): Chromium headless em largura de celular (412×915), com 11 itens de exemplo semeados pelo próprio app, nos temas Padrão e Feira. Conferido nas imagens: grupos lado a lado com rótulos, Pré-lista e Modo mercado em destaque, nenhum botão cortado, "Adicionar item" recolhido e os primeiros itens já na primeira tela — **o 1º item inteiro e o 2º começando, sem rolar** (topo do 1º item a 646px de 915px de altura). São só 2 itens à vista porque a linha do item ainda é alta (quantidade, unidade, preço, classificação, Não tinha, Remover) — enxugar a linha é a Fase 3, não foi antecipado aqui.
+- **Limite honesto:** é renderização em navegador de computador, **não** o aparelho real — tamanho de tela, WebView e toque com o dedo só se confirmam instalando e testando (checklist abaixo).
+
+## Checks novos (45, em `test/test-v233.js`)
+
+Área única com os dois grupos rotulados e ordem dos 6 comandos; Pré-lista/Modo mercado em destaque (CSS 48px, demais 44px, grupos lado a lado sem empilhar no celular); os 6 comandos funcionando em um toque (pré-lista e próximo mês abrem, corredor liga/desliga, compartilhar ligado, repetir responde, Modo mercado liga/desliga e traz o grupo de volta); ordem do topo (sub-abas → comandos → Adicionar item → Lista do mês → item → O resto deste mês → orçamento → fechar); orçamento recolhido por padrão com estimativa no resumo, abrindo ao toque, estado lembrado, conteúdo completo (classificação, campo, salvar) e expandido continuando depois dos itens; alerta de estouro visível no topo antes dos itens com "Ver orçamento" abrindo a seção, resumo com ⚠, cálculo inalterado (estimativa/estouro nos mesmos valores) e alerta sumindo sem estouro; formulário acessível logo após os comandos com "Mais detalhes" recolhido e adicionar funcionando; gesto nas sub-abas sem trocar de aba e deslize no corpo trocando; fechamento intacto (barra fixa, totais, abre a conferência), lista vazia igual, nomes do Marcio intactos e versão 2.3.3/v35 consistente. As asserções antigas de versão foram atualizadas para 2.3.3/v35, sem afrouxar comportamento.
+
+## Limites honestos (v2.3.3)
+
+- **Nada foi testado no aparelho real nesta entrega** — os 2.235 checks são automatizados (jsdom, gesto simulado) e as capturas são de navegador. A validação que falta é instalar por cima da v2.3.2 no celular e conferir o topo da Lista com o dedo (principalmente se os botões lado a lado ficam confortáveis e se o alerta de orçamento aparece quando deve).
+- É um APK **intermediário** da Fase 2 de 9; as fases seguintes serão delegadas depois e nada delas foi antecipado aqui (a linha do item, em especial, continua como estava).
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da v2.3.2** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.3.3 (v35)".
+2. **Lista:** comandos numa área só, "Montar a lista" à esquerda e "No mercado" à direita; Pré-lista e Modo mercado grandes; primeiros itens já aparecendo sem rolar.
+3. **Orçamento:** tocar em "💰 Orçamento e estimativa da lista" depois dos itens e conferir que abre com tudo dentro; se a lista passar do orçamento, o aviso vermelho aparece no topo mesmo com a seção fechada.
+4. **Adicionar item:** botão logo abaixo dos comandos abre o formulário como antes.
+5. **Gestos e fechamento:** puxar as sub-abas de tipo para o lado sem trocar de aba; barra de Fechar compra fixa embaixo como antes.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.3.2 (Fase 1 de 9 da reorganização: nomes e textos)
 
 Data: 18/12/2026. Primeira fase da reorganização de layout aprovada (9 fases em sequência, resultado final ao fim): **só texto de tela** — nenhum cálculo, fluxo, dado ou navegação mudou, nenhuma função foi removida. Os nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") ficaram exatamente assim, agora com a diferença explicada na tela. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.1 sem perder dados; dado antigo e backup antigo abrem iguais (identificadores internos intactos — ver abaixo). Testes automatizados (mock/fixture, **não** no aparelho real): **2.190 checks, 100% verde** (`npm test` exit 0, 31 suítes, incluindo a nova `test/test-v232.js` com 41 checks).
