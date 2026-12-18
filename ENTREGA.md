@@ -1,3 +1,50 @@
+# Minha Despensa (novo) — Entrega v2.3.4 (Fase 3 de 9 da reorganização: linhas da Lista)
+
+Data: 18/12/2026. Terceira fase da reorganização de layout aprovada (9 fases em sequência, resultado final ao fim): **a linha do item virou leitura primeiro, edição ao tocar** — antes a linha era lista e formulário ao mesmo tempo (quantidade, unidade, preço, classificação, "Não tinha" e Remover sempre abertos, linha alta e campos pequenos); agora a linha normal é curta e o formulário só abre no item que a pessoa quer mexer. Só apresentação da linha: nenhuma função removida, nenhum cálculo alterado, nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") exatamente como estavam. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.3 sem perder dados. Testes automatizados (mock/fixture, **não** no aparelho real): **2.287 checks, 100% verde** (`npm test` exit 0, 33 suítes, incluindo a nova `test/test-v234.js` com 52 checks).
+
+## APK intermediário instalável (Fase 3)
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v36.apk`
+- **Tamanho:** 12.616.511 bytes (~12,0 MB) · **MD5:** `a54c482394d0b4df7d9ebc843ee7bbdc` (conferido igual no Drive)
+- **Versão:** 2.3.4 · **versionCode:** 36 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v35; assinatura v2 conferida com androguard — não há `apksigner`/`aapt` neste ambiente), instala por cima da v2.3.3 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/17w31NYflrF_TWwaBk4HzcLvibsuwtbBU/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50376038030 (workflow `build-apk.yml`, verde, incluindo a verificação dos 6 plugins dentro do APK; artefato `minha-despensa-nova-v2.3.4`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`, commit `12557b4`)
+- **Verificado dentro do APK:** badging (pacote, versionCode 36, versionName 2.3.4, label "Minha Despensa"), mesma chave da v35, 6 plugins em `capacitor.plugins.json`, permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `e577dbc0c2884ad536e720f7ab3d7179`, com a linha nova dentro), Client ID do projeto Google próprio presente 1× e igual ao da v35 (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (fora o `index.html`, o manifesto de versão e as classes, todos os arquivos do APK são idênticos aos da v35), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## Como ficou a linha do item
+
+1. **Leitura (linha normal, ~50px de altura):** caixa de marcar (alvo de 44px), desenho do próprio item, nome com **selo discreto da classificação** ao lado (Essencial/Necessário/Opcional — coube na mesma linha do nome, sem alongar a altura; foi a escolha desta fase), detalhe embaixo com quantidade + unidade e preço previsto total do item (sem preço, a estimativa pelo último preço ou "sem preço conhecido", como já era; corredor/categoria/subdivisão continuam no detalhe quando existem) e **lápis ✏️ evidente** (botão de 44px) na direita. Alerta importante (acima do teto, alta de preço, opcional para revisar quando o orçamento estoura) continua visível na leitura, sem precisar expandir.
+2. **Edição ao tocar:** tocar no lápis — ou no nome/detalhe — expande a edição **na própria linha** (um item de cada vez; abrir outro fecha o anterior), com todos os campos que já existiam, agora com rótulo e alvo de 44px: Quantidade, Unidade, Preço previsto (R$), Classificação e, na Limpeza, Subdivisão. Editar salva pela mesma lógica e validação de sempre, e a edição continua aberta depois de salvar um campo. Informações secundárias ficam aqui dentro: preço por unidade de referência, sugestão de quantidade e alternativa (troca saudável). Embaixo, as ações: **"Não tinha"** (ou "Voltar para a lista"), **Fechar edição** e **Remover** (com texto, longe do "Não tinha", como já era). Fechar — pelo botão ou pelo lápis — volta à leitura.
+3. **Modo mercado:** linha grande e limpa, sem formulário e sem lápis, toque na linha marca/desmarca como já era — e agora **"Não tinha" fica visível numa segunda linha menor dentro do próprio item** (botão de 44px, sem menu escondido e sem sair do Modo mercado); tocar nele registra a falta igual a antes, sem marcar como pego e sem confundir com Remover, que **não existe no Modo mercado** (só fora dele, dentro da edição). Item que faltou mostra "Voltar para a lista" no mesmo lugar. A caixa de marcar no mercado agora alterna uma vez só (antes o toque na caixa também disparava o toque da linha).
+4. **Comportamento idêntico:** marcar/desmarcar, marcado vai para o final da seção (desmarcar devolve à posição), "Não tinha" fica com os não marcados, ordenar por corredor vale para os abertos, sub-abas de tipo, barra fixa de fechar compra com total dos marcados e todos os cálculos — nada mudou.
+
+## Verificação visual
+
+- Capturas em `capturas-v234/` (`lista-padrao.png`, `lista-feira.png`, `lista-padrao-pagina-inteira.png`, `lista-edicao.png`, `lista-modo-mercado.png`): Chromium headless 412×915, com 14 itens de exemplo semeados pelo próprio app, nos temas Padrão e Feira. Conferido nas imagens: linha de leitura curta com desenho, nome, selo, detalhe e lápis; edição expandida com os 4 campos rotulados, preço por unidade e as três ações; Modo mercado com "Não tinha" (e "Voltar para a lista" no item que faltou) na segunda linha de cada item, sem Remover.
+- **Itens visíveis sem rolar (412×915):** a linha caiu de ~150px para ~50px. Dentro dos 915px da tela agora cabem **5 itens inteiros** (o 1º a 629px do topo), contra **1 inteiro e o 2º começando** na Fase 2. Contando só o espaço acima da barra fixa de fechar compra — que continua igual e cobre a parte de baixo da tela — são 2 itens inteiros e o 3º aparecendo, contra nenhum inteiro acima da barra na Fase 2. A barra em si não foi mexida nesta fase.
+- **Limite honesto:** é renderização em navegador de computador, **não** o aparelho real — tamanho de tela, WebView e toque com o dedo só se confirmam instalando e testando (checklist abaixo).
+
+## Checks novos (52, em `test/test-v234.js`)
+
+Linha de leitura com desenho/nome/quantidade/unidade/preço previsto/corredor/selo, caixa e lápis de 44px e nenhum campo editável fora da edição recolhida; sem preço mostrando "sem preço conhecido"; lápis expande e fecha, toque no nome/detalhe também expande, um item editando de cada vez e "Fechar edição" voltando à leitura; todos os campos editáveis salvando igual (quantidade, unidade, preço pela mesma lógica, classificação com selo e guardada no produto, subdivisão da Limpeza) com a mesma validação (quantidade 0 não apaga) e a edição continuando aberta ao salvar; alerta de teto visível na leitura e preço por unidade só na edição; marcar/desmarcar com marcado indo para o final e desmarcar devolvendo à posição, "Não tinha" ficando com os não marcados, corredor valendo para os abertos com marcado no final; Modo mercado sem formulário/lápis/Remover, "Não tinha" visível na segunda linha registrando a falta sem remover e sem sair do modo, "Voltar para a lista" desfazendo, toque na linha e na caixa alternando uma vez só, Remover voltando fora do mercado; Remover funcionando como já era; fechamento e total dos marcados intactos, cálculo inalterado; dado antigo (item marcado sem classificação, item "não tinha" no resto) abrindo igual na linha nova; versão 2.3.4/v36 consistente. As asserções antigas de versão foram atualizadas para 2.3.4/v36, sem afrouxar comportamento.
+
+## Limites honestos (v2.3.4)
+
+- **Nada foi testado no aparelho real nesta entrega** — os 2.287 checks são automatizados (jsdom) e as capturas são de navegador. A validação que falta é instalar por cima da v2.3.3 no celular e conferir a linha nova com o dedo (principalmente se o lápis e a caixa de marcar ficam confortáveis e se o "Não tinha" do Modo mercado está fácil de acertar sem marcar o item sem querer).
+- É um APK **intermediário** da Fase 3 de 9; as fases seguintes serão delegadas depois e nada delas foi antecipado aqui (a barra fixa de fechar compra, em especial, continua como estava).
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da v2.3.3** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.3.4 (v36)".
+2. **Lista:** cada item numa linha curta (desenho, nome, quantidade, preço, lápis); tocar no lápis abre a edição na própria linha e "Fechar edição" volta.
+3. **Editar:** mudar quantidade, unidade, preço e classificação de um item e conferir que salvou e o total acompanhou.
+4. **Modo mercado:** "Não tinha" visível embaixo do nome de cada item; tocar nele registra a falta sem sair do modo e sem marcar o item; Remover não aparece no mercado.
+5. **Marcar e fechar:** marcar itens (vão para o final da seção) e conferir a barra de Fechar compra com o total dos marcados, como antes.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.3.3 (Fase 2 de 9 da reorganização: topo da Lista)
 
 Data: 18/12/2026. Segunda fase da reorganização de layout aprovada (9 fases em sequência, resultado final ao fim): **os produtos aparecem mais cedo na aba Lista** — antes a pessoa encontrava sub-abas + dois blocos de comandos empilhados + painel de orçamento aberto + formulário antes do primeiro item; agora a tela de compras começa mostrando a lista. Só apresentação/agrupamento: nenhuma função removida, nenhum cálculo alterado, nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") exatamente como estavam. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.2 sem perder dados. Testes automatizados (mock/fixture, **não** no aparelho real): **2.235 checks, 100% verde** (`npm test` exit 0, 32 suítes, incluindo a nova `test/test-v233.js` com 45 checks).
