@@ -1,3 +1,47 @@
+# Minha Despensa (novo) — Entrega v2.4.3 (nota fiscal PB por janelinha WebView dentro do app)
+
+Data: 19/12/2026. O Marcio retestou a v2.4.2 no aparelho e continuou o mesmo erro: “Não reconheci os itens nessa página da SEFAZ”. A inspeção da consulta real em navegador mostrou por quê: a SEFAZ-PB é uma casca ATF com iframes, o envio é postback/AJAX dentro do iframe, o resultado inicial é o DANFE como imagem e os itens só existem como texto depois do clique JavaScript em “Exibir em abas”, um painel ativo por vez. O HTTP por fora recebia a casca e não tinha como enxergar os itens. Esta versão abre a consulta oficial numa janelinha de navegador (WebView) dentro do próprio app e faz os cliques na página real. Mesma chave `minhaDespensa_v1`, instala por cima da v2.4.2 sem perder dados. Testes automatizados (fixture/mock e página ATF simulada, **não** no aparelho real): **2.717 checks, 100% verde** (`npm test` exit 0, 42 suítes, incluindo a nova `test/test-v243.js` com 31 checks).
+
+## APK instalável (v2.4.3)
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v45.apk`
+- **Tamanho:** 12.663.347 bytes (~12,1 MB) · **MD5:** `fd943892df91981eb7721e65dd9ef91a` (conferido igual no Drive)
+- **Versão:** 2.4.3 · **versionCode:** 45 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (certificado SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v44), instala por cima da v2.4.2 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1bUDo2Ut07oz6KCAaG4EKfVZAQeVSvLVl/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50554230493 (workflow `build-apk.yml`, verde; artefato `minha-despensa-nova-v2.4.3`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`, commit `c2cb8fe`)
+- **Verificado dentro do APK:** manifesto (pacote, versionCode 45, versionName 2.4.3, label do recurso inalterado), mesma chave da v44, 6 plugins npm em `capacitor.plugins.json` e o plugin local `NfceWebViewPlugin` com `openConsulta`/`cancelConsulta` presentes no dex (plugin local não entra no JSON de plugins), permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `f606be0223298c4d3da9b9cf6e5a34ca`), Client ID do projeto Google próprio presente 1× (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (612 dos 617 arquivos idênticos aos da v44; mudaram manifesto, `index.html`, dex e baseline), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## Como ficou a janelinha
+
+1. **Caminho principal na Paraíba:** ao escanear/digitar a chave, o app abre a consulta oficial do ATF já com a chave pré-preenchida numa janela em tela cheia dentro do app (“Consulta da nota na SEFAZ”), aguarda o formulário, clica em “Consultar”, aguarda o resultado, clica em “Exibir em abas” e percorre as abas NFC-e, Emitente, Produtos e Serviços, Totais e Cobrança, extraindo o texto visível de cada painel (atravessando os iframes da mesma origem) para o leitor de abas já existente. Progresso claro na tela e na janela: “Abrindo a SEFAZ…”, “Consultando a nota…”, “Lendo os itens…”.
+2. **Cancelar e tempo limite:** botão “Cancelar consulta” sempre visível na janela, botão voltar do Android cancela, botão “Cancelar leitura” na tela do app e tempo limite generoso (150 segundos). Cancelar não cai silenciosamente no caminho reserva.
+3. **Captcha de verdade:** se a SEFAZ apresentar um desafio visível, a automação pausa, a janela mostra a página para ele resolver ali mesmo ou cancelar, e retoma quando a página avança. Nunca contorna proteção; o selo invisível do reCAPTCHA não é confundido com desafio.
+4. **Segurança:** navegação só em HTTPS `.gov.br` oficial da consulta; subrecursos só `.gov.br` e hosts do reCAPTCHA; esquemas como `intent:`, `file:`, `content:`, `javascript:` e `data:` bloqueados para navegação; erro de certificado cancela; downloads e popups bloqueados; cookies limpos antes e ao fechar; nada além da chave da nota é enviado e a chave nunca vai para log.
+5. **Reserva e resto inalterado:** se a WebView falhar por tempo, erro ou navegação bloqueada, ou o texto vier sem itens, o caminho HTTP anterior é tentado como reserva, com mensagens claras por causa. Conferência antes de salvar, estoque + fechamento da compra, duplicidade pela chave e nome do mercado lembrado por CNPJ continuam como já desenhados. Sem o plugin (por exemplo, fora do Android), o comportamento HTTP anterior continua.
+
+## Checks novos (31, em `test/test-v243.js`)
+
+Parser sobre o texto extraído painel a painel das duas notas (itens em cartões, totais sem R$, data ano-mês-dia, pagamento na Cobrança com troco descontado); WebView como caminho principal na PB com a URL oficial pré-preenchida; progresso, cancelar, tempo limite e captcha sem cair no HTTP; reserva HTTP quando a WebView falha; plugin nativo registrado na MainActivity e protegido das regras de minificação; versão 2.4.3/v45 consistente. O plugin Java também compilou limpo contra a API do Capacitor e a máquina de passos foi exercitada em página ATF simulada (formulário → resultado imagem → abas). Nenhuma chave real das notas do Marcio está no código, nas fixtures ou neste documento.
+
+## Limites honestos (v2.4.3)
+
+- **A WebView só confirma no aparelho real dele** — nada desta entrega foi testado no celular. A primeira leitura pode demorar alguns segundos por causa do site da SEFAZ.
+- Se o ATF depender de algum subrecurso fora da lista permitida, a página pode quebrar e a leitura termina em erro claro (com tentativa do caminho reserva), sem salvar nada.
+- Cartões de itens recolhidos têm leitura de reserva, mas só a nota real confirma se os itens vêm uma vez só.
+- Se aparecer captcha, ele resolve na própria janelinha; se o tempo vencer com captcha aberto, a mensagem diz isso.
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da versão atual** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.4.3 (v45)".
+2. **Nota de R$ 16,42 (17:39, dinheiro):** no Estoque, "Ler QR code da nota", escanear o QR dela. Deve abrir a janelinha da SEFAZ, consultar sozinha e chegar na conferência: pão francês 0,346 kg = 4,15 e 0,494 kg = 5,92, refrigerante 6,35, total 16,42 e pagamento em dinheiro 16,42 (troco dos 20,00 já descontado). Confirmar e ver os itens no estoque e a compra fechada.
+3. **Nota de R$ 28,72 (15:38, débito):** escanear o QR dela e conferir itens e total contra o papel (cartão de débito 28,72) antes de confirmar.
+4. **Duplicidade:** escanear de novo uma das duas já guardadas — o app deve avisar que ela já foi importada, sem duplicar.
+5. Se alguma falhar, anotar a **mensagem exata** e **em que etapa a janelinha parou** (abrindo, consultando ou lendo os itens) e mandar.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.4.2 (fluxo real da consulta NFC-e PB: formulário ATF + "Exibir em abas")
 
 Data: 19/12/2026. A v2.4.1 corrigiu cookies/redirecionamentos, mas a página real da SEFAZ-PB, observada em navegador na consulta da nota de R$ 16,42, tem outra estrutura: é **formulário + abas**, não uma página direta da nota. Esta versão reproduz esse fluxo no app. Mesma chave `minhaDespensa_v1`, instala por cima da v2.4.1 sem perder dados. Testes automatizados (fixture/mock, **não** no aparelho real): **2.686 checks, 100% verde** (`npm test` exit 0, 41 suítes, incluindo a nova `test/test-v242.js` com 49 checks).
