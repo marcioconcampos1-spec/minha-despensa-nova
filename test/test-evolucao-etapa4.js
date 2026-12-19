@@ -425,19 +425,19 @@ async function main() {
     check('relatório não grava nada nos dados', JSON.stringify(md.db) === before);
   }
 
-  console.log('== Versão final 2.4.1 / v43 consistente ==');
+  console.log('== Versão final 2.4.2 / v44 consistente ==');
   {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
     const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-    check('package.json 2.4.1 e npm test inclui esta suíte',
-      pkg.version === '2.4.1' && pkg.scripts.test.includes('test-evolucao-etapa4.js'));
-    check('build.gradle versionCode 43 / versionName 2.4.1',
-      /versionCode 43\b/.test(gradle) && /versionName "2\.4\.1"/.test(gradle));
-    check('rodapé e APP_VERSION 2.4.1 (v43)',
-      HTML.includes('Versão 2.4.1 (v43)') && HTML.includes("APP_VERSION='2.4.1'"));
-    check('artefato do workflow minha-despensa-nova-v2.4.1',
-      workflow.includes('name: minha-despensa-nova-v2.4.1'));
+    check('package.json 2.4.2 e npm test inclui esta suíte',
+      pkg.version === '2.4.2' && pkg.scripts.test.includes('test-evolucao-etapa4.js'));
+    check('build.gradle versionCode 44 / versionName 2.4.2',
+      /versionCode 44\b/.test(gradle) && /versionName "2\.4\.2"/.test(gradle));
+    check('rodapé e APP_VERSION 2.4.2 (v44)',
+      HTML.includes('Versão 2.4.2 (v44)') && HTML.includes("APP_VERSION='2.4.2'"));
+    check('artefato do workflow minha-despensa-nova-v2.4.2',
+      workflow.includes('name: minha-despensa-nova-v2.4.2'));
     check('sem dependência nova para PDF (gerador no próprio código)',
       !Object.keys(pkg.dependencies).some((d) => /pdf/i.test(d))
       && HTML.includes('function buildPdfBytes'));

@@ -549,7 +549,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.4.1 (v43)</p>
+<p class="footer">Minha Despensa • Versão 2.4.2 (v44)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -597,7 +597,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.4.1';
+var APP_VERSION='2.4.2';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -11330,6 +11330,122 @@ function nfceParsePayments(text){
   return out.map(function(f){return {method:f.method,label:f.label,amount:round2(f.amount)};})
     .filter(function(f){return f.amount>0;});
 }
+/* v2.4.2 — página "Exibir em abas" do ATF (observada em navegador
+   em 19/12/2026): itens em cartões recolhíveis com rótulos repetidos
+   (Num. / Descrição / Qtd. / Unidade Tributável / Valor (R$)), sem
+   preço unitário recolhido; totais sem "R$"; data ISO; pagamento na
+   aba Cobrança como "Forma de Pagamento: 01-Dinheiro" +
+   "Valor do Pagamento: 20,00". Rótulo e valor podem vir na mesma
+   linha ou em linhas separadas, com ou sem dois-pontos — por isso a
+   leitura é sobre o texto achatado, cortando um cartão por "Num.". */
+function nfceParseItemsFromTabs(text){
+  var flat=String(text||'').replace(/\s*\|\s*/g,' ').replace(/\s+/g,' ');
+  /* Rótulo e valor podem vir colados no DOM ("Num.1", "Qtd.0,346",
+     "DescriçãoPAO...") quando são spans vizinhos sem espaço. */
+  flat=flat.replace(/(Num\.|Descri[cç][aã]o|Qtd\.|Unidade Tribut[aá]vel|Valor \(R\$\))(?=[0-9A-Za-zÀ-ÿ])/gi,'$1 ')
+    .replace(/([0-9])(Descri[cç][aã]o|Qtd\.|Unidade Tribut[aá]vel|Valor \(R\$\))/gi,'$1 $2');
+  var starts=[],re=/(?:^|\s)Num\.?\s*:?\s*(\d{1,4})\s+(?=Descri[cç][aã]o\b)/gi,m;
+  while((m=re.exec(flat))!==null)starts.push({index:m.index,num:parseInt(m[1],10)});
+  var items=[];
+  for(var i=0;i<starts.length;i++){
+    var seg=flat.slice(starts[i].index,i+1<starts.length?starts[i+1].index:flat.length);
+    var dm=seg.match(/Descri[cç][aã]o\.?\s*:?\s*(.+?)(?=\s+(?:Qtd\.?|Quantidade|Unidade|Valor|C[oó]digo|Vl\.?)\b|$)/i);
+    var qm=seg.match(/(?:Qtd\.?|Quantidade)\s*:?\s*([\d.,]+)/i);
+    var um=seg.match(/Unidade(?:\s+Tribut[aá]vel|\s+Comercial)?\.?\s*:?\s*([A-Za-zÀ-ÿ]{1,12})/i);
+    var vm=seg.match(/Valor\s*\(R\$\)\s*:?\s*R?\$?\s*([\d.,]+)/i)
+      ||seg.match(/Valor\s+Total(?:\s+do\s+Item)?\s*:?\s*R?\$?\s*([\d.,]+)/i);
+    var pm=seg.match(/(?:Valor|Vl\.?|Pre[cç]o)\s+Unit[aá]rio\s*:?\s*R?\$?\s*([\d.,]+)/i);
+    if(!dm||!qm||!vm)continue;
+    var qty=nfceParseNumber(qm[1]),total=nfceParseNumber(vm[1]);
+    if(qty<=0||total<=0)continue;
+    var unitPrice=pm?nfceParseNumber(pm[1]):0;
+    if(!unitPrice){
+      /* Sem preço unitário recolhido: valor ÷ quantidade. Arredonda
+         para centavos quando isso reproduz o total (pão a 11,99/kg);
+         senão guarda 4 casas para a conferência fechar no total. */
+      var perCent=round2(total/qty);
+      unitPrice=(Math.abs(round2(qty*perCent)-total)<=0.01)?perCent:Math.round((total/qty)*10000)/10000;
+    }
+    var codeM=seg.match(/C[oó]digo(?:\s+de\s+Barras)?\s*:?\s*([0-9]{8,14})\b/i);
+    var it=nfceItemFromParts(dm[1],qty,um?um[1]:'UN',unitPrice,total,codeM?codeM[1]:'');
+    if(it&&/[A-Za-zÀ-ÿ]{2,}/.test(it.name))items.push(it);
+  }
+  return items;
+}
+/* Códigos tPag da NF-e/NFC-e (tabela fiscal usual): 01 dinheiro,
+   02 cheque, 03 cartão de crédito, 04 cartão de débito, 05 crédito
+   loja, 10 vale alimentação, 11 vale refeição, 12 vale presente,
+   13 vale combustível, 14 duplicata mercantil, 15 boleto bancário,
+   16 depósito bancário, 17 Pix (dinâmico), 18 transferência
+   bancária/carteira digital, 19 programa de fidelidade/cashback,
+   20 Pix (estático), 21 crédito em loja, 22 pagamento eletrônico
+   não informado, 90 sem pagamento, 99 outros. Só os que o app sabe
+   lançar ganham method; os demais vêm com method null e rótulo
+   claro — a conferência pede ajuste, nada é inventado. */
+var NFCE_PAY_CODES={
+  '01':{method:'dinheiro',label:'Dinheiro'},
+  '02':{method:null,label:'Cheque'},
+  '03':{method:'cartao',label:'Cartão de crédito'},
+  '04':{method:'cartao',label:'Cartão de débito'},
+  '05':{method:null,label:'Crédito loja'},
+  '10':{method:'vale-alimentacao',label:'Vale alimentação'},
+  '11':{method:'vale-refeicao',label:'Vale refeição'},
+  '12':{method:null,label:'Vale presente'},
+  '13':{method:null,label:'Vale combustível'},
+  '14':{method:null,label:'Duplicata mercantil'},
+  '15':{method:null,label:'Boleto'},
+  '16':{method:null,label:'Depósito bancário'},
+  '17':{method:'pix',label:'Pix'},
+  '18':{method:null,label:'Transferência bancária / carteira digital'},
+  '19':{method:null,label:'Programa de fidelidade / cashback'},
+  '20':{method:'pix',label:'Pix'},
+  '21':{method:null,label:'Crédito em loja'},
+  '22':{method:null,label:'Pagamento eletrônico não informado'},
+  '90':{method:null,label:'Sem pagamento'},
+  '99':{method:null,label:'Outros'}
+};
+/* Pagamento da aba Cobrança: pares "Forma de Pagamento: 01-Dinheiro"
+   + "Valor do Pagamento: 20,00". O "Forma de Pagamento: -" da aba
+   NFC-e não casa (exige o código de 2 números). */
+function nfceParsePaymentsTabs(text){
+  var flat=String(text||'').replace(/\s*\|\s*/g,' ').replace(/\s+/g,' ');
+  var out=[],m;
+  var re=/Forma de Pagamento\s*:?\s*(\d{2})\s*[-–—]\s*(.+?)\s+Valor do Pagamento\s*:?\s*R?\$?\s*([\d.,]+)/gi;
+  while((m=re.exec(flat))!==null){
+    var def=NFCE_PAY_CODES[m[1]]||{method:null,label:nfceCleanName(m[2])||('Forma '+m[1])};
+    var amount=nfceParseNumber(m[3]);
+    if(amount>0&&m[1]!=='90')out.push({method:def.method,label:def.label,amount:round2(amount),code:m[1]});
+  }
+  if(out.length)return out;
+  /* Variante: valor antes da forma no cartão. */
+  var re2=/Valor do Pagamento\s*:?\s*R?\$?\s*([\d.,]+)\s+Forma de Pagamento\s*:?\s*(\d{2})\s*[-–—]\s*([^\d]{2,60}?)(?=\s+Forma de Pagamento|\s+Troco|\s*$)/gi;
+  while((m=re2.exec(flat))!==null){
+    var def2=NFCE_PAY_CODES[m[2]]||{method:null,label:nfceCleanName(m[3])};
+    var amount2=nfceParseNumber(m[1]);
+    if(amount2>0&&m[2]!=='90')out.push({method:def2.method,label:def2.label,amount:round2(amount2),code:m[2]});
+  }
+  return out;
+}
+/* Emitente na página em abas: cartões rótulo/valor ("Nome" /
+   "Razão Social" / "Emitente"), valor na mesma linha ou na seguinte.
+   O título da aba "Emitente" (seguido de "Destinatário") e os outros
+   rótulos não podem virar nome da loja. */
+function nfceParseMarketFromTabs(lines){
+  var tabNames={'nfc e':1,'emitente':1,'destinatario':1,'produtos e servicos':1,'totais':1,'transporte':1,'cobranca':1,'informacoes adicionais':1,'consulta completa da nfc e':1};
+  var labelRe=/^(Nome(?:\s*\/\s*Raz[aã]o Social)?|Raz[aã]o Social|Nome do Emitente|Emitente)\s*:?\s*(.*)$/i;
+  for(var i=0;i<lines.length;i++){
+    var m=lines[i].match(labelRe);
+    if(!m)continue;
+    var value=nfceCleanName(m[2]||'');
+    if(!value&&i+1<lines.length)value=nfceCleanName(lines[i+1]);
+    if(!value||value.length<3)continue;
+    if(tabNames[normText(value)])continue;
+    if(/^(cnpj|cpf|ie|inscri[cç][aã]o|endere[cç]o|munic[ií]pio|uf|nome|raz[aã]o social|emitente|destinat[aá]rio)\b/i.test(value))continue;
+    if(/consulta completa/i.test(value))continue;
+    return value.replace(/,?\s*CNPJ.*$/i,'');
+  }
+  return '';
+}
 function nfceParseHtml(html,key){
   var raw=String(html||'');
   if(!raw.trim())return {ok:false,error:'empty-page',message:'A página da SEFAZ veio vazia. Tente de novo daqui a pouco.'};
@@ -11337,8 +11453,10 @@ function nfceParseHtml(html,key){
   try{doc=new DOMParser().parseFromString(raw,'text/html');}catch(e){doc=null;}
   var text=doc?nfceDocText(doc):raw.replace(/<[^>]+>/g,' ');
   var flat=text.replace(/\s+/g,' ');
-  var items=[];
-  if(doc){
+  /* v2.4.2: página em abas primeiro (rótulos repetidos); os leitores
+     antigos (linhas DANFE, tabela genérica, texto) ficam de reserva. */
+  var items=nfceParseItemsFromTabs(text);
+  if(!items.length&&doc){
     items=nfceParseItemsFromRows(doc);
     if(!items.length)items=nfceParseItemsFromGenericTable(doc);
   }
@@ -11347,7 +11465,9 @@ function nfceParseHtml(html,key){
     if(/dispositivos m[oó]veis|navegador n[aã]o [eé] suportado|moved permanently|document has moved/i.test(flat)){
       return {ok:false,error:'portal-unsupported',message:'O site da SEFAZ devolveu uma página de aviso/redirecionamento em vez da nota. Tente de novo — se repetir, abra o link do QR code no navegador para ver a nota e me avise. Nada foi salvo.'};
     }
-    if(/captcha|recaptcha|n[aã]o sou um rob[oô]|c[oó]digo de seguran[cç]a|digite os caracteres/i.test(flat)){
+    /* "reCAPTCHA" sozinho não é bloqueio: na consulta da PB ele vem
+       oculto ("excedendo a cota gratuita") e não impede o envio. */
+    if(/\bcaptcha\b|n[aã]o sou um rob[oô]|c[oó]digo de seguran[cç]a|digite os caracteres/i.test(flat)){
       return {ok:false,error:'captcha',message:'O site da SEFAZ pediu uma conferência de segurança (captcha) e não mostrou a nota para o app. Abra o link do QR code no navegador para ver a nota, ou tente de novo mais tarde. Nada foi salvo.'};
     }
     if(/cancelad/i.test(flat)){
@@ -11358,7 +11478,7 @@ function nfceParseHtml(html,key){
     }
     return {ok:false,error:'layout',message:'Não reconheci os itens nessa página da SEFAZ. Pode ser um formato diferente do esperado — nada foi salvo. Se o cupom for da Paraíba e isso repetir, me avise para ajustar a leitura.'};
   }
-  if(/\bnota (fiscal )?(de consumidor )?cancelada\b|nfce cancelada|situacao:?\s*cancelada/i.test(flat)){
+  if(/\bnota (fiscal )?(de consumidor )?cancelada\b|nfc-?e cancelada|documento cancelado|situa[cç][aã]o\s*:?\s*cancelada/i.test(flat)){
     return {ok:false,error:'cancelled',message:'Essa nota consta como cancelada na SEFAZ, então não importei nada. Se você pagou essa compra, confira com a loja.'};
   }
   /* Loja: linha seguinte ao título do DANFE, ou a linha antes do CNPJ. */
@@ -11372,8 +11492,9 @@ function nfceParseHtml(html,key){
       break;
     }
   }
+  if(!market)market=nfceParseMarketFromTabs(lines);
   if(!market){
-    var mm=flat.match(/(?:Raz[aã]o Social|Emitente|Nome do emitente):?\s*([^|]{3,80}?)(?=\s*CNPJ|\s*Endere[cç]o|\s*\|)/i);
+    var mm=flat.match(/(?:Raz[aã]o Social|Nome do emitente):?\s*([^|]{3,80}?)(?=\s*CNPJ|\s*Endere[cç]o|\s*\|)/i);
     if(mm)market=nfceCleanName(mm[1]);
   }
   var cnpjMatch=flat.match(/CNPJ:?\s*(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})/i);
@@ -11389,18 +11510,53 @@ function nfceParseHtml(html,key){
   }
   market=nfceCleanName(String(market||'').replace(/,?\s*CNPJ.*$/i,''));
   var dateISO='',timeText='';
-  var dm=flat.match(/(?:Data de Emiss[aã]o|Data\/Hora de Emiss[aã]o|Emiss[aã]o):?\s*(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}:\d{2}(?::\d{2})?))?/i);
-  if(dm){dateISO=dm[3]+'-'+dm[2]+'-'+dm[1];timeText=dm[4]||'';}
+  /* v2.4.2: na página em abas a data vem ISO ("Data de emissão:
+     2026-12-19 17:39:29"); o dd/mm/aaaa antigo continua valendo. */
+  var dmIso=flat.match(/(?:Data(?:\/Hora| e hora)? de Emiss[aã]o|Emiss[aã]o)\s*:?\s*(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}(?::\d{2})?))?/i);
+  if(dmIso){dateISO=dmIso[1]+'-'+dmIso[2]+'-'+dmIso[3];timeText=dmIso[4]||'';}
+  else{
+    var dm=flat.match(/(?:Data(?:\/Hora| e hora)? de Emiss[aã]o|Emiss[aã]o):?\s*(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}:\d{2}(?::\d{2})?))?/i);
+    if(dm){dateISO=dm[3]+'-'+dm[2]+'-'+dm[1];timeText=dm[4]||'';}
+  }
   var itemsSum=round2(items.reduce(function(a,it){return a+it.total;},0));
-  var discount=nfceMoneyAfter(flat,[/Descontos?\s*R\$:?\s*([\d.,]+)/i,/Valor do desconto:?\s*R?\$?\s*([\d.,]+)/i]);
-  var surcharge=nfceMoneyAfter(flat,[/Acr[eé]scimos?\s*R\$:?\s*([\d.,]+)/i,/Valor do acr[eé]scimo:?\s*R?\$?\s*([\d.,]+)/i]);
-  var totalValue=nfceMoneyAfter(flat,[/Valor total(?: da nota)?\s*R\$:?\s*([\d.,]+)/i,/Total geral\s*R\$:?\s*([\d.,]+)/i]);
-  var valueToPay=nfceMoneyAfter(flat,[/Valor a pagar\s*R\$:?\s*([\d.,]+)/i,/Total a pagar\s*R\$:?\s*([\d.,]+)/i]);
+  var discount=nfceMoneyAfter(flat,[/Valor do desconto\s*:?\s*(?:R\$)?\s*:?\s*([\d.,]+)/i,/Descontos?\s*R\$:?\s*([\d.,]+)/i,/Desconto\s*:\s*R?\$?\s*([\d.,]+)/i]);
+  var surcharge=nfceMoneyAfter(flat,[/Valor do acr[eé]scimo\s*:?\s*(?:R\$)?\s*:?\s*([\d.,]+)/i,/Acr[eé]scimos?\s*R\$:?\s*([\d.,]+)/i,/Acr[eé]scimo\s*:\s*R?\$?\s*([\d.,]+)/i]);
+  /* v2.4.2: totais da página em abas vêm sem "R$" ("Valor Total dos
+     Produtos: 16,42", "Valor Total da NFC-e: 16,42", "Valor Total:
+     16,42" na aba NFC-e). Produtos é o bruto; o da NFC-e/a pagar é
+     quem manda na conferência. */
+  var totalValue=nfceMoneyAfter(flat,[
+    /Valor Total dos Produtos\s*:?\s*(?:R\$)?\s*:?\s*([\d.,]+)/i,
+    /Valor total(?: da nota)?\s*R\$:?\s*([\d.,]+)/i,
+    /Valor Total da NFC-e\s*:?\s*(?:R\$)?\s*:?\s*([\d.,]+)/i,
+    /Valor Total(?!\s+dos Produtos|\s+da NFC-e)\s*:?\s*(?:R\$)?\s*:?\s*([\d.,]+)/i,
+    /Total geral\s*R\$:?\s*([\d.,]+)/i]);
+  var valueToPay=nfceMoneyAfter(flat,[
+    /Valor a pagar\s*:?\s*(?:R\$)?\s*:?\s*([\d.,]+)/i,
+    /Total a pagar\s*:?\s*(?:R\$)?\s*:?\s*([\d.,]+)/i,
+    /Valor Total da NFC-e\s*:?\s*(?:R\$)?\s*:?\s*([\d.,]+)/i,
+    /Valor Total(?!\s+dos Produtos|\s+da NFC-e)\s*:?\s*(?:R\$)?\s*:?\s*([\d.,]+)/i]);
   if(discount==null)discount=0;
   if(surcharge==null)surcharge=0;
   if(valueToPay==null)valueToPay=round2(itemsSum-discount+surcharge);
-  var troco=nfceMoneyAfter(flat,[/Troco:?\s*R?\$?\s*([\d.,]+)/i])||0;
-  var payments=nfceParsePayments(text);
+  /* Desconto/acréscimo implícitos: bruto dos produtos diferente do
+     valor da nota, sem linha própria de desconto/acréscimo. */
+  if(!discount&&!surcharge&&totalValue!=null&&Math.abs(itemsSum-totalValue)<=0.02){
+    var diffTotal=round2(totalValue-valueToPay);
+    if(diffTotal>0.01)discount=diffTotal;
+    else if(diffTotal<-0.01)surcharge=-diffTotal;
+  }
+  var troco=nfceMoneyAfter(flat,[/Troco\s*:?\s*(?:R\$)?\s*:?\s*([\d.,]+)/i])||0;
+  /* v2.4.2: pagamento da aba Cobrança (código fiscal) primeiro; o
+     leitor antigo (nome + valor) fica de reserva. */
+  var payments=nfceParsePaymentsTabs(text);
+  if(!payments.length)payments=nfceParsePayments(text);
+  /* Troco que não aparece na página em abas: pago maior que o total
+     implica troco (dinheiro 20,00 numa nota de 16,42 = 3,58). */
+  if(!troco&&payments.length&&valueToPay>0){
+    var paidAll=round2(payments.reduce(function(a,pay){return a+pay.amount;},0));
+    if(paidAll>round2(valueToPay)+0.01)troco=round2(paidAll-valueToPay);
+  }
   /* v2.4.1 (nota real em dinheiro): a forma de pagamento pode trazer
      o valor entregue (ex.: Dinheiro 20,00) e o troco à parte (3,58)
      para um total de 16,42. Sem descontar o troco, a conferência
@@ -11501,7 +11657,7 @@ function nfceBase64ToBytes(b64){
    endereço oficial .gov.br, cookies guardados e reenviados, página
    de redirecionamento nunca é tratada como nota, e uma falha de rede
    transitória ganha uma segunda tentativa. */
-var NFCE_UA='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 MinhaDespensa/2.4.1';
+var NFCE_UA='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 MinhaDespensa/2.4.2';
 function nfceHostOf(url){
   var m=String(url||'').match(/^https?:\/\/([^\/:?#]+)/i);
   return m?m[1].toLowerCase():'';
@@ -11548,6 +11704,10 @@ function nfceCookieHeader(jar,url){
 function nfceEmbeddedRedirect(html,baseUrl){
   var raw=String(html||'');
   if(/Qtde|Vl\.?\s*Unit|Descri[cç][aã]o/i.test(raw))return '';
+  /* v2.4.2: página do formulário de consulta ou com "Exibir em abas"
+     é etapa do fluxo (o driver trata), não redirecionamento — o
+     iframe vazio do PDF nessa página não deve ser seguido. */
+  if(/exibir em abas|chave de acesso|chnfe/i.test(raw))return '';
   var m=raw.match(/<meta[^>]+http-equiv=["']?refresh["']?[^>]*content=["'][^"']*?url=([^"'>\s]+)/i)
     ||raw.match(/<meta[^>]+content=["'][^"']*?url=([^"'>\s]+)["'][^>]*http-equiv=["']?refresh/i)
     ||raw.match(/<iframe[^>]+src=["']([^"']+)["']/i);
@@ -11555,16 +11715,49 @@ function nfceEmbeddedRedirect(html,baseUrl){
   var target=nfceResolveUrl(baseUrl,m[1].replace(/&amp;/g,'&'));
   return /\.gov\.br$/.test(nfceHostOf(target))?target:'';
 }
-async function nfceHttpGet(url,opts){
+function nfceIsGovUrl(url){
+  return /\.gov\.br$/.test(nfceHostOf(url));
+}
+/* v2.4.2 — requisição genérica da consulta (GET do endereço inicial,
+   POST do formulário ATF, acionamento de "Exibir em abas"). Só
+   endereço .gov.br chega aqui (a cadeia confere antes de enviar):
+   a chave nunca é mandada para fora do site oficial. Nos testes,
+   nfceFetchImpl(url,opts) recebe method/body/contentType/fields/
+   cookie/referer/headers. No app, CapacitorHttp get/post com
+   disableRedirects (quem segue os saltos é a cadeia, guardando os
+   cookies) e responseType arraybuffer para decodificar o charset
+   certo (a página da PB pode vir em ISO-8859-1). */
+async function nfceHttpRequest(url,opts){
   opts=opts||{};
-  if(nfceFetchImpl)return nfceFetchImpl(url,opts);
+  var method=String(opts.method||'GET').toUpperCase();
+  var req={method:method,body:opts.body||'',data:opts.data,
+    contentType:opts.contentType||'',fields:opts.fields||null,
+    cookie:opts.cookie||'',referer:opts.referer||'',headers:opts.headers||{}};
+  if(nfceFetchImpl)return nfceFetchImpl(url,req);
   var headers={'Accept':'text/html,application/xhtml+xml','Accept-Language':'pt-BR,pt;q=0.9','User-Agent':NFCE_UA};
-  if(opts.cookie)headers['Cookie']=opts.cookie;
-  if(opts.referer)headers['Referer']=opts.referer;
+  Object.keys(req.headers).forEach(function(k){headers[k]=req.headers[k];});
+  if(req.cookie)headers['Cookie']=req.cookie;
+  if(req.referer)headers['Referer']=req.referer;
+  if(req.contentType)headers['Content-Type']=req.contentType;
   var P=null;
   try{P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorHttp;}catch(e){}
-  if(P&&P.get){
-    var r=await P.get({url:url,responseType:'arraybuffer',disableRedirects:true,connectTimeout:20000,readTimeout:45000,headers:headers});
+  if(P&&(method==='GET'?P.get:P.post)){
+    var capOpts={url:url,responseType:'arraybuffer',disableRedirects:true,connectTimeout:20000,readTimeout:45000,headers:headers};
+    if(method!=='GET'){
+      if(/multipart\/form-data/i.test(req.contentType)&&req.fields){
+        /* O plugin monta o multipart a partir das entradas
+           (dataType formData, com boundary próprio); o corpo em
+           texto fica para os testes e para o fetch comum. */
+        capOpts.data=req.fields.map(function(f){return {type:'string',key:f[0],value:String(f[1])};});
+        capOpts.dataType='formData';
+        headers['Content-Type']='multipart/form-data';
+      }else{
+        /* urlencoded: o corpo já formatado vai como texto e o
+           plugin grava a string como veio (não é JSON). */
+        capOpts.data=req.body;
+      }
+    }
+    var r=method==='GET'?await P.get(capOpts):await P.post(capOpts);
     var data=r?r.data:'';
     var respHeaders=(r&&r.headers)||{};
     var contentType=nfceHeaderGet(respHeaders,'content-type');
@@ -11576,28 +11769,62 @@ async function nfceHttpGet(url,opts){
     }
     return {status:r?r.status:0,html:html,url:r?r.url:url,headers:respHeaders};
   }
-  /* Fora do app (navegador de teste): fetch comum. O site da SEFAZ
-     normalmente bloqueia essa leitura (CORS) — o erro é explicado. */
-  var resp=await fetch(url,{headers:{'Accept':'text/html'},redirect:'manual'});
+  /* Fora do app (navegador de teste): fetch comum, redirect manual
+     para a cadeia enxergar cada salto. Cookie/Referer/User-Agent
+     são cabeçalhos proibidos no fetch do navegador — quem manda
+     neles de verdade é o HTTP nativo do app. */
+  var fetchOpts={method:method,headers:{'Accept':'text/html'},redirect:'manual'};
+  if(req.contentType)fetchOpts.headers['Content-Type']=req.contentType;
+  if(method!=='GET'&&method!=='HEAD')fetchOpts.body=req.body;
+  var resp=await fetch(url,fetchOpts);
   var fh={};
   try{resp.headers.forEach(function(v,k){fh[k]=v;});}catch(e){}
   return {status:resp.status,html:await resp.text(),url:resp.url||url,headers:fh};
 }
-async function nfceFetchChain(startUrl){
-  var jar=[],url=startUrl,referer='',visited={};
-  for(var hop=0;hop<8;hop++){
-    if(visited[url])break;
-    visited[url]=true;
+function nfceHttpGet(url,opts){
+  opts=opts||{};opts.method='GET';
+  return nfceHttpRequest(url,opts);
+}
+/* Segue redirects/meta refresh/iframe só dentro de .gov.br,
+   guardando e reenviando cookies. Aceita endereço (GET) ou
+   requisição {url,method,body,contentType,fields} e um jar de
+   cookies vindo da etapa anterior do fluxo (formulário/abas), que
+   devolve atualizado. Semântica de navegador nos saltos: 303 vira
+   GET; 301/302 em POST também vira GET (corpo não reenviado);
+   307/308 preservam método e corpo. */
+async function nfceFetchChain(start,chainOpts){
+  chainOpts=chainOpts||{};
+  var jar=(chainOpts.jar||[]).slice();
+  var req=(typeof start==='string')
+    ?{url:start,method:'GET',body:'',contentType:'',fields:null,headers:{}}
+    :{url:start.url,method:String(start.method||'GET').toUpperCase(),
+      body:start.body||'',contentType:start.contentType||'',
+      fields:start.fields||null,headers:start.headers||{}};
+  var referer=chainOpts.referer||(typeof start==='object'&&start?start.referer||'':'');
+  var visited={};
+  for(var hop=0;hop<10;hop++){
+    if(!nfceIsGovUrl(req.url)){
+      return {status:0,html:'',url:req.url,redirectRefused:true,jar:jar};
+    }
+    var visitKey=req.method+' '+req.url+' '+(req.body||'');
+    if(visited[visitKey])break;
+    visited[visitKey]=true;
     var r=null,lastErr=null;
-    for(var attempt=0;attempt<2;attempt++){
+    /* Segunda tentativa só em leitura (GET): repetir um POST sem
+       saber se o primeiro chegou poderia enviar o formulário duas
+       vezes. A consulta é só leitura, mas não há por que arriscar. */
+    var attempts=(req.method==='GET')?2:1;
+    for(var attempt=0;attempt<attempts;attempt++){
       try{
-        r=await nfceHttpGet(url,{cookie:nfceCookieHeader(jar,url),referer:referer});
+        r=await nfceHttpRequest(req.url,{method:req.method,body:req.body,
+          contentType:req.contentType,fields:req.fields,headers:req.headers,
+          cookie:nfceCookieHeader(jar,req.url),referer:referer});
         lastErr=null;
         break;
       }catch(e){
         lastErr=e;
         var em=String((e&&e.message)||e||'');
-        if(attempt===0&&/failed to fetch|network|unable to resolve|no address|timeout|timed out|connection|reset|eof/i.test(em)){
+        if(attempt+1<attempts&&/failed to fetch|network|unable to resolve|no address|timeout|timed out|connection|reset|eof/i.test(em)){
           await new Promise(function(res){setTimeout(res,600);});
           continue;
         }
@@ -11605,29 +11832,453 @@ async function nfceFetchChain(startUrl){
       }
     }
     if(lastErr)throw lastErr;
-    jar=nfceStoreCookies(jar,r&&r.headers,url);
+    jar=nfceStoreCookies(jar,r&&r.headers,req.url);
     var status=r?r.status:0;
-    if(status===403||status===429)return {blocked:true,status:status,url:url};
+    if(status===403||status===429)return {blocked:true,status:status,url:req.url,jar:jar};
     if(status>=300&&status<400){
       var loc=nfceHeaderGet(r.headers,'location');
-      var target=loc?nfceResolveUrl(url,loc):'';
-      if(!target||!/\.gov\.br$/.test(nfceHostOf(target))){
-        return {status:status,html:'',url:url,redirectRefused:true};
+      var target=loc?nfceResolveUrl(req.url,loc):'';
+      if(!target||!nfceIsGovUrl(target)){
+        return {status:status,html:'',url:req.url,redirectRefused:true,jar:jar};
       }
-      referer=url;url=target;
+      var next={url:target,method:req.method,body:req.body,
+        contentType:req.contentType,fields:req.fields,headers:req.headers};
+      if(status===303||((status===301||status===302)&&req.method==='POST')){
+        next.method='GET';next.body='';next.contentType='';next.fields=null;
+      }
+      referer=req.url;req=next;
       continue;
     }
     if(status>=200&&status<300&&r.html){
-      var embedded=nfceEmbeddedRedirect(r.html,url);
-      if(embedded&&!visited[embedded]){
-        referer=url;url=embedded;
+      var embedded=nfceEmbeddedRedirect(r.html,req.url);
+      if(embedded&&!visited['GET '+embedded+' ']){
+        referer=req.url;
+        req={url:embedded,method:'GET',body:'',contentType:'',fields:null,headers:{}};
         continue;
       }
-      return {status:status,html:r.html,url:url};
+      return {status:status,html:r.html,url:req.url,jar:jar};
     }
-    return {status:status,html:(r&&r.html)||'',url:url};
+    return {status:status,html:(r&&r.html)||'',url:req.url,jar:jar};
   }
-  return {status:0,html:'',url:url,tooManyRedirects:true};
+  return {status:0,html:'',url:req.url,tooManyRedirects:true,jar:jar};
+}
+
+/* --- v2.4.2: formulário de consulta e "Exibir em abas" ---
+   Fluxo real observado em navegador (19/12/2026): /nfce/?p=...
+   redireciona para o formulário ATF (Função FIS_1410, sessão de
+   visitante, URL sem a chave); enviar a chave (durante o envio
+   aparece "Processando a operação solicitada") devolve a Função
+   FIS_1417 com os botões "Exibir em abas" e "Nova Consulta" e a
+   área da nota vazia; só "Exibir em abas" traz o HTML completo da
+   nota em abas. O driver reproduz esse caminho sem executar
+   JavaScript da página: escolhe o formulário certo pelos campos,
+   preserva os campos escondidos, preenche a chave, aciona "Exibir
+   em abas" (link, formulário/botão ou endereço literal no onclick)
+   e lê a página em abas. Tudo só em .gov.br. */
+function nfceParseDoc(html){
+  try{return new DOMParser().parseFromString(String(html||''),'text/html');}
+  catch(e){return null;}
+}
+function nfceElText(el){
+  return String((el&&(el.textContent||el.value))||'').replace(/\s+/g,' ').trim();
+}
+function nfceElHidden(el){
+  var node=el;
+  while(node&&node.nodeType===1){
+    if(node.hasAttribute&&node.hasAttribute('hidden'))return true;
+    var style=String((node.getAttribute&&node.getAttribute('style'))||'').replace(/\s/g,'').toLowerCase();
+    if(style.indexOf('display:none')>=0||style.indexOf('visibility:hidden')>=0)return true;
+    node=node.parentNode;
+  }
+  return false;
+}
+/* Captcha de verdade: desafio visível pedindo para resolver. O
+   reCAPTCHA oculto da PB ("excedendo a cota gratuita", script ou
+   widget escondido/invisível) NÃO bloqueia — o formulário é enviado
+   normalmente, como no navegador. Nada de contornar captcha: se ele
+   aparecer, erro claro e nada salvo. */
+function nfceDetectCaptcha(doc){
+  if(!doc)return false;
+  var text=nfceDocText(doc);
+  if(/n[aã]o sou um rob[oô]|digite os caracteres|c[oó]digo de seguran[cç]a|c[oó]digo da imagem|confirme que voc[eê] n[aã]o [eé] um rob[oô]/i.test(text))return true;
+  var inputs=doc.querySelectorAll('input');
+  for(var i=0;i<inputs.length;i++){
+    var type=String(inputs[i].getAttribute('type')||'text').toLowerCase();
+    var nameId=String(inputs[i].getAttribute('name')||'')+' '+String(inputs[i].getAttribute('id')||'');
+    if(type!=='hidden'&&/captcha|codigo.*seguranca|seguranca.*codigo/i.test(nameId)&&!nfceElHidden(inputs[i]))return true;
+  }
+  var widgets=doc.querySelectorAll('.g-recaptcha,[data-sitekey],iframe[src*="recaptcha"]');
+  for(var j=0;j<widgets.length;j++){
+    var w=widgets[j];
+    if(String(w.getAttribute('data-size')||'').toLowerCase()==='invisible')continue;
+    if(nfceElHidden(w))continue;
+    return true;
+  }
+  return false;
+}
+function nfceDetectSessionExpired(doc,html){
+  var text=doc?nfceDocText(doc):String(html||'');
+  if(/sess[aã]o expirada|sess[aã]o foi encerrada|login expirado|acesso expirado|tempo de sess[aã]o esgotado|fa[cç]a (o )?login novamente|efetue o login|usu[aá]rio n[aã]o autenticado|n[aã]o autenticado|autentica[cç][aã]o necess[aá]ria/i.test(text))return true;
+  /* Tela de login com senha no lugar da consulta (sem a sessão de
+     visitante) também é sessão caída. O "Login: visitante" com hora
+     de expiração da página normal não entra aqui. */
+  if(doc&&doc.querySelector('input[type="password"]')&&/login|usu[aá]rio|senha/i.test(text)&&!/visitante/i.test(text))return true;
+  return false;
+}
+function nfceSubmitterText(el){
+  return nfceElText(el)+' '+String(el.getAttribute('value')||'')+' '+String(el.getAttribute('title')||'');
+}
+function nfceFindSubmitter(form,preferredRe){
+  var els=form.querySelectorAll('input[type="submit"],input[type="image"],input[type="button"],button');
+  var first=null,fallback=null;
+  for(var i=0;i<els.length;i++){
+    var el=els[i];
+    if(el.disabled)continue;
+    var tag=(el.tagName||'').toLowerCase();
+    var type=String(el.getAttribute('type')||(tag==='button'?'submit':'')).toLowerCase();
+    var isSubmit=(tag==='button'&&type==='submit')||type==='submit'||type==='image';
+    if(!isSubmit){
+      /* Botão comum que envia pelo onclick (comum em sistema antigo):
+         só entra como reserva se o texto for o esperado. */
+      if(!fallback&&preferredRe&&preferredRe.test(nfceSubmitterText(el)))fallback=el;
+      continue;
+    }
+    if(!first)first=el;
+    if(preferredRe&&preferredRe.test(nfceSubmitterText(el)))return el;
+  }
+  return first||fallback;
+}
+/* Expande, só para leitura, as funções inline chamadas por um
+   onclick/onsubmit: se o botão chama exibirAbas() e a função está
+   num <script> da própria página, o corpo dela entra no texto
+   analisado (endereço literal, document.forms[...].submit() e
+   atribuições simples). Nenhum JavaScript da página é executado. */
+function nfceExpandInlineHandlers(doc,code){
+  var out=String(code||'');
+  if(!doc||!out)return out;
+  var scripts=doc.querySelectorAll('script'),scriptText='';
+  for(var i=0;i<scripts.length;i++)scriptText+='\n'+String(scripts[i].textContent||'');
+  if(!scriptText)return out;
+  var calls=out.match(/[A-Za-z_$][A-Za-z0-9_$]*(?=\s*\()/g)||[],seen={};
+  calls.forEach(function(name){
+    if(seen[name]||/^(if|for|while|return|alert|confirm)$/.test(name))return;
+    seen[name]=true;
+    var re=new RegExp('function\\s+'+name+'\\s*\\([^)]*\\)\\s*\\{');
+    var m=re.exec(scriptText);
+    if(m)out+='\n'+scriptText.slice(m.index,m.index+3000);
+  });
+  return out;
+}
+/* Atribuições literais simples que o onclick/onsubmit faria antes de
+   enviar (campo escondido de modo/função, action do formulário):
+   aplicadas no DOM parseado, sem executar o script. O campo da
+   chave nunca é sobrescrito por aqui. */
+function nfceApplyInlineAssignments(form,submitter,keyField){
+  if(!form)return;
+  var doc=form.ownerDocument;
+  var code=nfceExpandInlineHandlers(doc,
+    String((submitter&&submitter.getAttribute('onclick'))||'')+'\n'
+    +String(form.getAttribute('onsubmit')||''));
+  if(!code.trim())return;
+  var am=code.match(/\.action\s*=\s*['"]([^'"]+)['"]/);
+  if(am)form.setAttribute('action',am[1]);
+  var re=/([A-Za-z0-9_$.\[\]'"-]+)\.value\s*=\s*['"]([^'"]*)['"]/g,m;
+  while((m=re.exec(code))!==null){
+    var lhs=m[1];
+    var idMatch=lhs.match(/getElementById\(['"]([^'"]+)['"]\)$/);
+    var bracket=lhs.match(/\[['"]([^'"]+)['"]\]$/);
+    var dotted=lhs.match(/\.([A-Za-z0-9_]+)$/);
+    var fieldName=idMatch?idMatch[1]:(bracket?bracket[1]:(dotted?dotted[1]:''));
+    if(!fieldName)continue;
+    var els=form.querySelectorAll('input,select,textarea');
+    for(var i=0;i<els.length;i++){
+      if(els[i]===keyField)continue;
+      if(els[i].getAttribute('name')===fieldName||els[i].getAttribute('id')===fieldName){
+        els[i].value=m[2];
+        break;
+      }
+    }
+  }
+}
+/* Quanto um campo parece ser o campo da chave da nota. */
+function nfceKeyFieldScore(el,form){
+  var type=String(el.getAttribute('type')||'text').toLowerCase();
+  if(['text','search','number','tel','hidden',''].indexOf(type)<0)return -1;
+  if(!el.getAttribute('name'))return -1;
+  var nameId=(String(el.getAttribute('name')||'')+' '+String(el.getAttribute('id')||'')).toLowerCase();
+  var hint=String(el.getAttribute('placeholder')||'')+' '+String(el.getAttribute('title')||'')+' '+String(el.getAttribute('aria-label')||'');
+  var score=0;
+  if(/chnfe|chaveacesso/.test(nameId.replace(/[^a-z]/g,'')))score+=60;
+  else if(/chave/.test(nameId))score+=55;
+  else if(/(^|\s)p(\s|$)/.test(nameId))score+=30;
+  else if(/nfe|nota|consulta/.test(nameId))score+=15;
+  if(/chave/i.test(hint))score+=35;
+  if(String(el.getAttribute('maxlength')||'')==='44')score+=15;
+  if(type==='hidden')score-=10;
+  var id=el.getAttribute('id');
+  if(id&&form&&form.ownerDocument){
+    var lab=form.ownerDocument.querySelector('label[for="'+String(id).replace(/"/g,'')+'"]');
+    if(lab&&/chave/i.test(nfceElText(lab)))score+=35;
+  }
+  if(el.parentNode&&/chave de acesso|chave da nota/i.test(nfceElText(el.parentNode)))score+=10;
+  return score;
+}
+/* Campos "bem-sucedidos" do formulário, como o navegador enviaria:
+   escondidos preservados, checkbox/radio só marcados, select com a
+   opção escolhida, só o botão acionado entra. Arquivo não entra
+   (consulta não tem upload). O campo da chave, quando indicado,
+   vai preenchido com a chave extraída do QR/campo digitado. */
+function nfceFormFields(form,submitter,keyField,key){
+  var fields=[];
+  var els=form.querySelectorAll('input,select,textarea,button');
+  for(var i=0;i<els.length;i++){
+    var el=els[i];
+    if(el.disabled)continue;
+    var name=el.getAttribute('name')||'';
+    var tag=(el.tagName||'').toLowerCase();
+    if(tag==='button'){
+      if(el===submitter&&name)fields.push([name,el.getAttribute('value')||'']);
+      continue;
+    }
+    if(tag==='select'){
+      if(!name)continue;
+      var opts=el.querySelectorAll('option'),chosen=[];
+      for(var o=0;o<opts.length;o++)if(opts[o].selected)chosen.push(opts[o]);
+      if(!chosen.length&&opts.length)chosen=[opts[0]];
+      chosen.forEach(function(op){
+        fields.push([name,op.getAttribute('value')!=null?op.getAttribute('value'):nfceElText(op)]);
+      });
+      continue;
+    }
+    if(tag==='textarea'){
+      if(name)fields.push([name,el===keyField?key:String(el.value||'')]);
+      continue;
+    }
+    var type=String(el.getAttribute('type')||'text').toLowerCase();
+    if(type==='submit'||type==='image'){
+      if(el===submitter&&name)fields.push([name,el.getAttribute('value')||'']);
+      continue;
+    }
+    if(type==='button'||type==='reset'||type==='file')continue;
+    if(!name)continue;
+    if((type==='checkbox'||type==='radio')&&!el.checked)continue;
+    fields.push([name,el===keyField?key:String(el.value!=null?el.value:'')]);
+  }
+  return fields;
+}
+function nfceEncodeFormComponent(s){
+  return encodeURIComponent(String(s)).replace(/%20/g,'+')
+    .replace(/!/g,'%21').replace(/'/g,'%27').replace(/\(/g,'%28')
+    .replace(/\)/g,'%29').replace(/\*/g,'%2A');
+}
+/* Monta a requisição de envio de um formulário respeitando
+   method/action/enctype (e formmethod/formaction/formenctype do
+   botão, quando houver). Ação relativa resolve contra a página;
+   ação fora de .gov.br é recusada (null). */
+function nfceBuildFormRequest(form,pageUrl,submitter,keyField,key){
+  nfceApplyInlineAssignments(form,submitter,keyField);
+  var methodRaw=(submitter&&submitter.getAttribute('formmethod'))||form.getAttribute('method')||'get';
+  var method=String(methodRaw).toLowerCase()==='post'?'POST':'GET';
+  var actionRaw=(submitter&&submitter.getAttribute('formaction'))||form.getAttribute('action')||'';
+  var action=actionRaw?nfceResolveUrl(pageUrl,String(actionRaw).replace(/&amp;/g,'&')):pageUrl;
+  if(!action||!nfceIsGovUrl(action))return null;
+  var fields=nfceFormFields(form,submitter,keyField,key);
+  if(submitter&&submitter.getAttribute('name')&&form.contains&&!form.contains(submitter)){
+    fields.push([submitter.getAttribute('name'),submitter.getAttribute('value')||'']);
+  }
+  if(method==='GET'){
+    var qs=fields.map(function(f){return nfceEncodeFormComponent(f[0])+'='+nfceEncodeFormComponent(f[1]);}).join('&');
+    var base=action.split('#')[0].split('?')[0];
+    return {url:base+(qs?'?'+qs:''),method:'GET',body:'',contentType:'',fields:fields};
+  }
+  var enctype=String((submitter&&submitter.getAttribute('formenctype'))||form.getAttribute('enctype')||'application/x-www-form-urlencoded').toLowerCase();
+  if(enctype.indexOf('multipart/form-data')>=0){
+    var boundary='----MinhaDespensaBoundary'+Math.random().toString(36).slice(2,12);
+    var mbody=fields.map(function(f){
+      return '--'+boundary+'\r\nContent-Disposition: form-data; name="'+String(f[0]).replace(/"/g,'')+'"\r\n\r\n'+f[1]+'\r\n';
+    }).join('')+'--'+boundary+'--\r\n';
+    return {url:action,method:'POST',body:mbody,contentType:'multipart/form-data; boundary='+boundary,fields:fields};
+  }
+  if(enctype.indexOf('text/plain')>=0){
+    return {url:action,method:'POST',
+      body:fields.map(function(f){return f[0]+'='+f[1];}).join('\r\n'),
+      contentType:'text/plain',fields:fields};
+  }
+  return {url:action,method:'POST',
+    body:fields.map(function(f){return nfceEncodeFormComponent(f[0])+'='+nfceEncodeFormComponent(f[1]);}).join('&'),
+    contentType:'application/x-www-form-urlencoded',fields:fields};
+}
+/* Escolhe genericamente o formulário de consulta da página: campo
+   de chave (chNFe/chaveAcesso/chave/p, rótulo ou placeholder de
+   chave), ação FIS_1410/consulta e botão consultar/pesquisar pesam
+   a favor. Devolve a requisição pronta ou null. */
+function nfceFindConsultaForm(doc,pageUrl,key){
+  if(!doc)return null;
+  var forms=doc.querySelectorAll('form'),best=null;
+  for(var i=0;i<forms.length;i++){
+    var form=forms[i];
+    var action=String(form.getAttribute('action')||'');
+    var inputs=form.querySelectorAll('input,textarea');
+    var keyField=null,keyScore=0;
+    for(var j=0;j<inputs.length;j++){
+      var s=nfceKeyFieldScore(inputs[j],form);
+      if(s>keyScore){keyScore=s;keyField=inputs[j];}
+    }
+    if(!keyField||keyScore<15)continue;
+    var score=keyScore;
+    if(/FIS_1410/i.test(action))score+=30;
+    if(/consulta|nfce|nfc-e/i.test(action))score+=15;
+    var submitter=nfceFindSubmitter(form,/consultar|pesquisar|buscar|enviar/i);
+    if(submitter&&/consultar|pesquisar|buscar/i.test(nfceSubmitterText(submitter)))score+=20;
+    if(/chave de acesso/i.test(nfceElText(form)))score+=10;
+    if(!best||score>best.score)best={form:form,keyField:keyField,submitter:submitter,score:score};
+  }
+  if(!best)return null;
+  var req=nfceBuildFormRequest(best.form,pageUrl,best.submitter,best.keyField,key);
+  if(req)req.formScore=best.score;
+  return req;
+}
+/* Aciona "Exibir em abas" sem executar JS da página: link comum,
+   botão/formulário de envio, botão ligado a um formulário pelo
+   onclick (document.forms[...].submit()) ou endereço literal dentro
+   do onclick (location.href='...'). Se as abas já estiverem no DOM
+   (ocultas), o driver nem chega aqui — o parser lê direto. */
+function nfceFindAbasAction(doc,pageUrl,key){
+  if(!doc)return null;
+  var els=doc.querySelectorAll('a,button,input[type="submit"],input[type="button"],input[type="image"]');
+  for(var i=0;i<els.length;i++){
+    var el=els[i];
+    if(!/exibir em abas/i.test(nfceSubmitterText(el)))continue;
+    var tag=(el.tagName||'').toLowerCase();
+    var dataUrl=String(el.getAttribute('data-url')||el.getAttribute('data-href')
+      ||el.getAttribute('data-action')||el.getAttribute('data-target')||'').trim();
+    if(dataUrl&&!/^javascript:/i.test(dataUrl)&&dataUrl!=='#'){
+      var dataTarget=nfceResolveUrl(pageUrl,dataUrl.replace(/&amp;/g,'&'));
+      if(dataTarget&&nfceIsGovUrl(dataTarget))return {url:dataTarget,method:'GET',body:'',contentType:'',fields:null};
+    }
+    if(tag==='a'){
+      var href=String(el.getAttribute('href')||'').trim();
+      if(href&&!/^javascript:/i.test(href)&&href!=='#'){
+        var target=nfceResolveUrl(pageUrl,href.replace(/&amp;/g,'&'));
+        if(target&&nfceIsGovUrl(target))return {url:target,method:'GET',body:'',contentType:'',fields:null};
+      }
+    }
+    var form=null;
+    if(el.form)form=el.form;
+    else if(el.getAttribute('form'))form=doc.getElementById(el.getAttribute('form'));
+    var onclick=nfceExpandInlineHandlers(doc,String(el.getAttribute('onclick')||''));
+    if(!form&&onclick){
+      var fm=onclick.match(/(?:document\.forms\[['"]([^'"]+)['"]\]|document\.forms\.([A-Za-z0-9_]+)|getElementById\(['"]([^'"]+)['"]\))\s*\.\s*submit\s*\(/);
+      if(fm){
+        var fid=fm[1]||fm[2]||fm[3];
+        form=doc.getElementById(fid)||doc.querySelector('form[name="'+String(fid).replace(/"/g,'')+'"]');
+      }
+    }
+    if(form){
+      /* Campo de chave vazio no formulário das abas é preenchido com
+         a chave já conhecida; campo já preenchido fica como está. */
+      var keyField=null,inputs=form.querySelectorAll('input,textarea');
+      for(var j=0;j<inputs.length;j++){
+        if(nfceKeyFieldScore(inputs[j],form)>=30&&!String(inputs[j].value||'').replace(/\D/g,'')){keyField=inputs[j];break;}
+      }
+      var req=nfceBuildFormRequest(form,pageUrl,el,keyField,keyField?key:'');
+      if(req)return req;
+      continue;
+    }
+    if(onclick){
+      var urls=onclick.match(/['"]([^'"]+)['"]/g)||[];
+      for(var u=0;u<urls.length;u++){
+        var raw=urls[u].slice(1,-1).replace(/&amp;/g,'&');
+        if(!/^(https?:\/\/|\/|\.\.?\/|[A-Za-z0-9_-]+\.(jsp|php|asp|aspx|html?)([?#]|$))/i.test(raw))continue;
+        var t2=nfceResolveUrl(pageUrl,raw);
+        if(t2&&nfceIsGovUrl(t2))return {url:t2,method:'GET',body:'',contentType:'',fields:null};
+      }
+    }
+  }
+  return null;
+}
+/* Driver do fluxo completo a partir de um endereço inicial: segue a
+   cadeia, e a cada página decide — já é a nota? sessão expirada
+   (recomeça uma vez, cookies novos)? captcha de verdade? depois do
+   envio, "Exibir em abas" antes de qualquer formulário (a página
+   traz também "Nova Consulta"); antes do envio, o formulário de
+   consulta. QR que já cai numa etapa adiantada entra no mesmo fluxo
+   sem reenviar o que já foi feito. */
+async function nfceDriveConsulta(startUrl,key){
+  var jar=[],request={url:startUrl,method:'GET'},referer='';
+  var submitted=false,abasClicked=false,restarted=false,lastParsed=null;
+  var processingRetried=false;
+  for(var step=0;step<7;step++){
+    var r=await nfceFetchChain(request,{jar:jar,referer:referer});
+    jar=r.jar||jar;
+    if(r.blocked){
+      return {ok:false,error:'blocked',status:r.status,submitted:submitted,
+        message:'O site da SEFAZ recusou a consulta agora (pode ser proteção contra consultas automáticas). Tente de novo mais tarde, ou abra o link do QR code no navegador para ver a nota. Nada foi salvo.'};
+    }
+    if(r.redirectRefused){
+      return {ok:false,error:'redirect-refused',submitted:submitted,
+        message:'O site da SEFAZ tentou mandar a consulta para um endereço fora do .gov.br, então parei por segurança. Nada foi salvo.'};
+    }
+    if(r.tooManyRedirects){
+      return {ok:false,error:'too-many-redirects',submitted:submitted,
+        message:'O site da SEFAZ ficou redirecionando a consulta sem chegar na nota. Tente de novo daqui a pouco. Nada foi salvo.'};
+    }
+    if(!(r.status>=200&&r.status<300&&r.html)){
+      return {ok:false,error:'portal-status',status:r.status,submitted:submitted,
+        message:'O site da SEFAZ respondeu com erro ('+(r.status||'sem resposta')+') ao buscar a nota. Tente de novo daqui a pouco. Nada foi salvo.'};
+    }
+    var parsed=nfceParseHtml(r.html,key);
+    if(parsed.ok)return {ok:true,html:r.html,status:r.status,url:r.url,submitted:submitted};
+    lastParsed=parsed;
+    var doc=nfceParseDoc(r.html);
+    if(nfceDetectSessionExpired(doc,r.html)){
+      if(!restarted){
+        restarted=true;jar=[];submitted=false;abasClicked=false;
+        request={url:startUrl,method:'GET'};referer='';
+        continue;
+      }
+      return {ok:false,error:'session-expired',submitted:submitted,
+        message:'A sessão de consulta no site da SEFAZ expirou e não consegui recomeçar. Tente de novo daqui a pouco. Nada foi salvo.'};
+    }
+    if(nfceDetectCaptcha(doc)){
+      return {ok:false,error:'captcha',submitted:submitted,
+        message:'O site da SEFAZ pediu uma conferência de segurança (captcha) e não mostrou a nota para o app. Abra o link do QR code no navegador para ver a nota, ou tente de novo mais tarde. Nada foi salvo.'};
+    }
+    if(submitted&&!abasClicked){
+      var abas=nfceFindAbasAction(doc,r.url,key);
+      if(abas){abasClicked=true;referer=r.url;request=abas;continue;}
+    }
+    if(!submitted){
+      var formReq=nfceFindConsultaForm(doc,r.url,key);
+      if(formReq){submitted=true;referer=r.url;request=formReq;continue;}
+      if(!abasClicked){
+        var abas2=nfceFindAbasAction(doc,r.url,key);
+        if(abas2){abasClicked=true;referer=r.url;request=abas2;continue;}
+      }
+    }
+    /* Página intermediária "Processando a operação solicitada" sem
+       formulário/abas/nota: espera e relê o mesmo endereço uma vez
+       (GET, sem reenviar o formulário). */
+    if(!processingRetried&&/processando a opera[cç][aã]o solicitada/i.test(r.html)){
+      processingRetried=true;
+      await new Promise(function(res){setTimeout(res,1500);});
+      referer=r.url;
+      request={url:r.url,method:'GET'};
+      continue;
+    }
+    break;
+  }
+  if(lastParsed&&!lastParsed.ok){
+    var message=lastParsed.message;
+    if(lastParsed.error==='layout'&&abasClicked){
+      message='Abri a nota em abas no site da SEFAZ, mas não reconheci os itens nela. Pode ser um formato diferente do esperado — nada foi salvo. Se o cupom for da Paraíba e isso repetir, me avise para ajustar a leitura.';
+    }else if(lastParsed.error==='layout'&&submitted){
+      message='Enviei a chave, mas o site da SEFAZ não mostrou a nota (voltou para a tela de consulta ou veio uma página diferente). Tente de novo daqui a pouco. Nada foi salvo.';
+    }
+    return {ok:false,error:lastParsed.error,message:message,submitted:submitted};
+  }
+  return {ok:false,error:'portal',submitted:submitted,
+    message:'O site da SEFAZ não respondeu direito agora. Tente de novo daqui a pouco. Nada foi salvo.'};
 }
 async function nfceFetchNote(extracted){
   var candidates=[];
@@ -11637,17 +12288,22 @@ async function nfceFetchNote(extracted){
   var lastError=null;
   for(var i=0;i<candidates.length;i++){
     try{
-      var r=await nfceFetchChain(candidates[i]);
-      if(r&&r.blocked){
-        return {ok:false,error:'blocked',message:'O site da SEFAZ recusou a consulta agora (pode ser proteção contra consultas automáticas). Tente de novo mais tarde, ou abra o link do QR code no navegador para ver a nota. Nada foi salvo.'};
+      var r=await nfceDriveConsulta(candidates[i],extracted.key);
+      if(r.ok)return {ok:true,html:r.html,status:r.status,url:r.url||candidates[i]};
+      /* Erro definitivo da página (cancelada, captcha, formato...)
+         não melhora trocando https por http — e depois de enviar o
+         formulário não reenviamos a consulta por outro endereço.
+         Só falha de rede/status antes do envio tenta o próximo. */
+      if(r.submitted||['blocked','cancelled','not-found','captcha','layout','portal-unsupported','session-expired','redirect-refused','too-many-redirects'].indexOf(r.error)>=0){
+        return {ok:false,error:r.error,message:r.message};
       }
-      if(r&&r.status>=200&&r.status<300&&r.html){
-        return {ok:true,html:r.html,status:r.status,url:r.url||candidates[i]};
-      }
-      lastError={status:r?r.status:0};
+      lastError=r;
     }catch(e){
       lastError=e;
     }
+  }
+  if(lastError&&lastError.error&&lastError.message){
+    return {ok:false,error:lastError.error,message:lastError.message};
   }
   var msg=String((lastError&&lastError.message)||lastError||'');
   if(/timeout|timed out/i.test(msg)){
@@ -12789,6 +13445,11 @@ window.__md={
   nfceParseHtml:nfceParseHtml,nfceParsePayments:nfceParsePayments,
   nfceNameTokens:nfceNameTokens,nfceMatchScore:nfceMatchScore,nfceMatchItem:nfceMatchItem,
   nfceDecodeBytes:nfceDecodeBytes,nfceFetchNote:nfceFetchNote,nfceFetchChain:nfceFetchChain,nfceEmbeddedRedirect:nfceEmbeddedRedirect,
+  /* v2.4.2 — formulário ATF + página em abas */
+  nfceHttpRequest:nfceHttpRequest,nfceDriveConsulta:nfceDriveConsulta,
+  nfceFindConsultaForm:nfceFindConsultaForm,nfceFindAbasAction:nfceFindAbasAction,
+  nfceDetectCaptcha:nfceDetectCaptcha,nfceDetectSessionExpired:nfceDetectSessionExpired,
+  nfceParseItemsFromTabs:nfceParseItemsFromTabs,nfceParsePaymentsTabs:nfceParsePaymentsTabs,
   nfceBuildReview:nfceBuildReview,nfceReviewTotals:nfceReviewTotals,
   confirmNfceImport:confirmNfceImport,openNfceImport:openNfceImport,
   closeNfceImport:closeNfceImport,renderNfceIntro:renderNfceIntro,

@@ -307,11 +307,11 @@ console.log('== Dado antigo, nomes do Marcio e versão final ==');
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-  check('versão final 2.4.1 / v43 consistente',
-    pkg.version === '2.4.1' && /versionCode 43\b/.test(gradle)
-    && /versionName "2\.4\.1"/.test(gradle)
-    && HTML.includes('Versão 2.4.1 (v43)') && HTML.includes("APP_VERSION='2.4.1'")
-    && workflow.includes('name: minha-despensa-nova-v2.4.1')
+  check('versão final 2.4.2 / v44 consistente',
+    pkg.version === '2.4.2' && /versionCode 44\b/.test(gradle)
+    && /versionName "2\.4\.2"/.test(gradle)
+    && HTML.includes('Versão 2.4.2 (v44)') && HTML.includes("APP_VERSION='2.4.2'")
+    && workflow.includes('name: minha-despensa-nova-v2.4.2')
     && pkg.scripts.test.includes('test-v240.js'));
   check('6 abas principais, sem sétima aba',
     (HTML.match(/\{id:'(inicio|lista|estoque|receitas|precos|ajustes)'/g) || []).length === 6);

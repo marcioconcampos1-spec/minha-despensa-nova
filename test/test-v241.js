@@ -55,7 +55,7 @@ const QR1 = 'http://www.sefaz.pb.gov.br/nfce?p=' + KEY1 + '|2|1|1|ABCDEF01234567
 const FIXTURE_NOTA1_ATF = `<!DOCTYPE html><html><head><meta charset="ISO-8859-1"><title>Consulta NFC-e</title></head><body>
 <table>
 <tr><td colspan="6">DOCUMENTO AUXILIAR DA NOTA FISCAL DE CONSUMIDOR ELETRÔNICA</td></tr>
-<tr><td colspan="6">EDILYCYA FERNANDES DE MELO SANTANA LTDA</td></tr>
+<tr><td colspan="6">EDILICYA FERNANDES DE MELO SANTANA LTDA</td></tr>
 <tr><td colspan="6">CNPJ: 31.027.224/0001-10</td></tr>
 <tr><th>Código</th><th>Descrição</th><th>Quantidade</th><th>Unidade</th><th>Valor Unitário</th><th>Valor Total</th></tr>
 <tr><td>001</td><td>PÃO FRANCÊS KG C/QUEIJO RALADO</td><td>0,346</td><td>KG</td><td>11,99</td><td>4,15</td></tr>
@@ -75,7 +75,7 @@ const FIXTURE_NOTA1_ATF = `<!DOCTYPE html><html><head><meta charset="ISO-8859-1"
    linhas visíveis na foto, em linhas DANFE sem "(Código: x)". */
 const FIXTURE_NOTA2_DANFE = `<!DOCTYPE html><html><body>
 <h4>DOCUMENTO AUXILIAR DA NOTA FISCAL DE CONSUMIDOR ELETRÔNICA</h4>
-<div>EDILYCYA FERNANDES DE MELO SANTANA LTDA</div>
+<div>EDILICYA FERNANDES DE MELO SANTANA LTDA</div>
 <div>CNPJ: 31.027.224/0001-10</div>
 <table>
 <tr><td>PIPPOS 30G CHURRASCO<br>Qtde.: 1 UN: UN Vl. Unit.: 2,15</td><td>Vl. Total<br>2,15</td></tr>
@@ -126,7 +126,7 @@ async function main() {
       n.items[0].unitPrice === 11.99 && n.items[0].total === 4.15
       && n.items[1].total === 5.92 && n.items[2].total === 6.35);
     check('total a pagar 16,42 e soma dos itens fecha', n.valueToPay === 16.42 && n.itemsSum === 16.42);
-    check('loja, CNPJ e data/hora da nota', /EDILYCYA/.test(n.market)
+    check('loja, CNPJ e data/hora da nota', /EDILICYA/.test(n.market)
       && n.cnpj === '31.027.224/0001-10' && n.date === '2026-12-19' && n.time === '17:39:00');
     check('dinheiro com troco: pagamento vira 16,42 (20,00 - 3,58)',
       n.troco === 3.58 && n.payments.length === 1
@@ -245,19 +245,19 @@ REFRI DORE ZERO 2LT COLA | 1 | UN | 6,35 | 6,35</pre>
     window.close();
   }
 
-  console.log('== v2.4.1: versão consistente ==');
+  console.log('== v2.4.2: versão consistente ==');
   {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
     const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-    check('package.json 2.4.1 e npm test inclui esta suíte',
-      pkg.version === '2.4.1' && pkg.scripts.test.includes('test-v241.js'));
-    check('build.gradle versionCode 43 / versionName 2.4.1',
-      /versionCode 43\b/.test(gradle) && /versionName "2\.4\.1"/.test(gradle));
-    check('rodapé e APP_VERSION 2.4.1 (v43)',
-      HTML.includes('Versão 2.4.1 (v43)') && HTML.includes("APP_VERSION='2.4.1'"));
-    check('artefato do workflow minha-despensa-nova-v2.4.1',
-      workflow.includes('name: minha-despensa-nova-v2.4.1'));
+    check('package.json 2.4.2 e npm test inclui esta suíte',
+      pkg.version === '2.4.2' && pkg.scripts.test.includes('test-v241.js'));
+    check('build.gradle versionCode 44 / versionName 2.4.2',
+      /versionCode 44\b/.test(gradle) && /versionName "2\.4\.2"/.test(gradle));
+    check('rodapé e APP_VERSION 2.4.2 (v44)',
+      HTML.includes('Versão 2.4.2 (v44)') && HTML.includes("APP_VERSION='2.4.2'"));
+    check('artefato do workflow minha-despensa-nova-v2.4.2',
+      workflow.includes('name: minha-despensa-nova-v2.4.2'));
   }
 
   console.log('\n' + pass + ' passaram, ' + fail + ' falharam');

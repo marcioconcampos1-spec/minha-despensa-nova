@@ -33,8 +33,8 @@ android {
     defaultConfig {
         applicationId "com.marcioconcampos.minhadespensa2"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 43
-        versionName "2.4.1"
+        versionCode 44
+        versionName "2.4.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Evolução etapa 1 — tamanho do APK: o leitor de QR code (ML Kit)
         // traz bibliotecas nativas para 4 arquiteturas; x86/x86_64 só
