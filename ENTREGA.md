@@ -1,3 +1,51 @@
+# Minha Despensa (novo) — Entrega v2.4.1 (correção da leitura da nota fiscal NFC-e a partir de duas notas reais)
+
+Data: 19/12/2026. O Marcio escaneou duas notas reais (loja em Tibiri, Santa Rita-PB; 19/12/2026 15:38, R$ 28,72 no cartão de débito, e 17:39, R$ 16,42 em dinheiro) e o app não conseguiu ler nenhuma. Esta versão corrige a busca e a leitura da nota. Mesma chave `minhaDespensa_v1`, instala por cima da v2.4.0 sem perder dados. Testes automatizados (fixture/mock, **não** no aparelho real): **2.637 checks, 100% verde** (`npm test` exit 0, 40 suítes, incluindo a nova `test/test-v241.js` com 33 checks).
+
+## APK instalável (v2.4.1)
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v43.apk`
+- **Tamanho:** 12.634.815 bytes (~12,0 MB) · **MD5:** `cadfc235fbf295a4d4824b6c46784bb8` (conferido igual no Drive)
+- **Versão:** 2.4.1 · **versionCode:** 43 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (certificado SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v42 e da v41), instala por cima da v2.4.0 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1wjhVPmtsLsEPb8JlPsyxUWyOZ977Ac_3/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50540790020 (workflow `build-apk.yml`, verde; artefato `minha-despensa-nova-v2.4.1`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`, commit `5a914a9`)
+- **Verificado dentro do APK:** manifesto (pacote, versionCode 43, versionName 2.4.1, label do recurso inalterado), mesma chave da v42, 6 plugins em `capacitor.plugins.json` (nenhum plugin novo), permissão CAMERA, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `609056a6db665bd4556680809b463341`, com a nova busca da nota dentro), Client ID do projeto Google próprio presente 1× (nenhum outro Client ID no arquivo), 102 ícones SVG e logo inalterado (fora o `index.html` e o manifesto de versão, todos os arquivos do APK são idênticos aos da v42), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## Diagnóstico (com as duas notas reais, daqui)
+
+- A consulta da Paraíba **não é uma página só**: `https://www.sefaz.pb.gov.br/nfce?p=<chave>` responde **301** para `/nfce/?p=<chave>` e depois **302** para o sistema ATF, `https://www4.sefaz.pb.gov.br/atf/seg/SEGf_AcessarFuncao.jsp?cdFuncao=FIS_1410&p=<chave>`, que trabalha com **cookie de sessão** (a página oficial de consulta por chave embute esse mesmo ATF num iframe). A página do portal ainda avisa que os serviços do ATF "ainda não estão disponíveis em dispositivos móveis" e que navegador não suportado "pode se comportar de forma inesperada".
+- Daqui, o host final `www4.sefaz.pb.gov.br` **fechou a conexão sem responder** (empty reply) nas consultas de diagnóstico e a página final da nota **não pôde ser capturada neste ambiente** — por isso não há fixture capturada da página real nesta entrega (ver limites). As consultas foram poucas, sem martelar o site.
+- No código, a busca antiga deixava o HTTP nativo seguir os redirecionamentos sozinho, **sem guardar cookie nenhum entre os saltos**, sem User-Agent de navegador, com timeout de leitura de 25s e **aceitando qualquer status <400 como sucesso** — uma página de redirecionamento/aviso do portal virava "não reconheci os itens". O parser só conhecia linhas DANFE com "(Código: x)" e tabela com cabeçalho na primeira linha. E, na nota em dinheiro, a forma de pagamento pode trazer o valor entregue (20,00) com o troco à parte (3,58): sem descontar o troco, a conferência de uma nota de 16,42 nunca fecha.
+
+## O que foi corrigido
+
+1. **Busca seguindo os saltos no app:** redirecionamentos seguidos um a um (só endereço oficial `.gov.br`; salto para fora é recusado), **cookies guardados e reenviados** entre portal e ATF, Referer do salto, User-Agent de navegador Android identificando o app, timeouts maiores (conexão 20s, leitura 45s) e **uma segunda tentativa** em falha de rede transitória. Página de redirecionamento/aviso nunca é tratada como nota; iframe/meta-refresh oficial dentro do portal é seguido.
+2. **Endereço direto da PB:** QR `/nfce?p=...` e chave digitada já pedem `https://www.sefaz.pb.gov.br/nfce/?p=...`, sem o salto 301 inicial.
+3. **Parser para o layout real possível:** tabela em colunas do ATF (cabeçalho fora da primeira linha, código em coluna própria, "Quantidade/Unidade/Valor Unitário/Valor Total"), linhas DANFE **sem** "(Código: x)", texto em colunas `nome | qtd | un | preço | total` (só aceita se qtd × preço fecha com o total da linha), loja por "Razão Social/Emitente", CNPJ sem formatação, totais "Total a pagar/Valor total da nota". Item repetido e kg fracionado (0,346 kg) preservados como linhas separadas.
+4. **Troco:** pagamento em dinheiro com valor entregue maior que o total é ajustado pelo troco da nota (20,00 − 3,58 = 16,42) para a conferência fechar.
+5. **Erros claros:** timeout com mensagem própria ("o site da SEFAZ demorou demais… a consulta da Paraíba costuma ser lenta"), aviso do ATF/redirecionamento com mensagem própria, captcha/cancelada/não encontrada como já eram. Nada é salvo em erro; duplicidade pela chave, conferência, estoque + fechamento e nome do mercado por CNPJ como já desenhados.
+
+## Checks novos (33, em `test/test-v241.js`)
+
+Endereço da PB normalizado (QR, chave digitada e domínio antigo); nota 1 real reconstruída (itens/valores da foto, chave trocada por sintética válida) em tabela de colunas do ATF — 3 itens, pão repetido, kg fracionado, total 16,42, loja/CNPJ/data, troco ajustado, conferência fechando, confirmação alimentando estoque e duplicidade ao reler; nota 2 real (linhas visíveis da foto) sem "(Código: x)" — repetidos, chocolate 3 un = 4,35, total 28,72 no cartão de débito; texto em colunas; aviso do ATF e página 301 como erro claro; cadeia 302 portal→ATF com cookie e Referer reenviados; 301 sem destino e salto para fora do `.gov.br` recusados; 2ª tentativa em falha de rede; timeout com mensagem própria; iframe do ATF seguido; versão 2.4.1/v43 consistente. As asserções antigas de versão foram atualizadas para 2.4.1/v43, sem afrouxar comportamento.
+
+## Limites honestos (v2.4.1)
+
+- **A página final da SEFAZ-PB não foi capturada daqui** (o host `www4` fechou a conexão neste ambiente): as fixtures são reconstruídas com os itens/valores reais das duas notas nos layouts que a página pode ter, **não** HTML capturado da consulta. A validação de verdade é no celular, com as mesmas duas notas (checklist abaixo).
+- **Nada foi testado no aparelho real nesta entrega** — os 2.637 checks são automatizados (jsdom/mock). Se a SEFAZ exigir captcha na consulta pelo app, a mensagem agora diz isso claramente e nada é salvo; nesse caso o caminho é abrir o link do QR no navegador e me avisar com a mensagem exata que aparecer.
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da versão atual** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.4.1 (v43)".
+2. **Nota de R$ 16,42 (17:39, dinheiro):** no Estoque, "Ler QR code da nota", escanear o QR dela e conferir na tela: pão francês 0,346 kg = 4,15 e 0,494 kg = 5,92, refrigerante 6,35, total 16,42 e pagamento em dinheiro 16,42. Confirmar e ver os itens no estoque e a compra fechada.
+3. **Nota de R$ 28,72 (15:38, débito):** escanear o QR dela e conferir itens e total contra o papel (10 itens, cartão de débito 28,72) antes de confirmar.
+4. **Duplicidade:** escanear de novo uma das duas já guardadas — o app deve avisar que ela já foi importada, sem duplicar.
+5. Se alguma falhar, anotar a **mensagem exata** que aparecer e me mandar — é ela que diz o próximo ajuste.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.4.0 (Fase 9 de 9 da reorganização: janelas e pré-lista — FECHAMENTO da sequência)
 
 Data: 18/12/2026. Última fase da reorganização de layout aprovada (9 fases em sequência, resultado final): **busca no topo da janela da pré-lista, grupos na ordem das sub-abas da Lista com atalhos para os 6 tipos, etapas claras na conferência da nota e revisão das outras janelas longas**. Esta é a **versão final que o Marcio vai instalar**, acumulando as 9 fases. Só apresentação/navegação: nenhuma função removida, nenhum cálculo alterado, nomes do Marcio ("Lista do mês", "O resto deste mês", "Não tinha") exatamente como estavam. Mesma chave `minhaDespensa_v1`, instala por cima da v2.3.9 (e de qualquer intermediária) sem perder dados. Testes automatizados (mock/fixture, **não** no aparelho real): **2.604 checks, 100% verde** (`npm test` exit 0, 39 suítes, incluindo a nova `test/test-v240.js` com 50 checks; suíte completa rodada duas vezes, verde nas duas).
