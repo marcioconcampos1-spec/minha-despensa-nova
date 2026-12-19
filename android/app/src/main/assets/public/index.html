@@ -549,7 +549,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.4.2 (v44)</p>
+<p class="footer">Minha Despensa • Versão 2.4.3 (v45)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -597,7 +597,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.4.2';
+var APP_VERSION='2.4.3';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -10921,6 +10921,9 @@ var NFCE_UF={11:'RO',12:'AC',13:'AM',14:'RR',15:'PA',16:'AP',17:'TO',21:'MA',22:
 var nfceReview=null;
 var nfceBusy=false;
 var nfceFetchImpl=null;
+var nfceWebViewImpl=null;
+var nfceWebViewListener=null;
+var nfceWebViewActive=false;
 var nfceScanListener=null;
 var nfceScanning=false;
 
@@ -11657,7 +11660,7 @@ function nfceBase64ToBytes(b64){
    endereço oficial .gov.br, cookies guardados e reenviados, página
    de redirecionamento nunca é tratada como nota, e uma falha de rede
    transitória ganha uma segunda tentativa. */
-var NFCE_UA='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 MinhaDespensa/2.4.2';
+var NFCE_UA='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 MinhaDespensa/2.4.3';
 function nfceHostOf(url){
   var m=String(url||'').match(/^https?:\/\/([^\/:?#]+)/i);
   return m?m[1].toLowerCase():'';
@@ -12280,7 +12283,88 @@ async function nfceDriveConsulta(startUrl,key){
   return {ok:false,error:'portal',submitted:submitted,
     message:'O site da SEFAZ não respondeu direito agora. Tente de novo daqui a pouco. Nada foi salvo.'};
 }
-async function nfceFetchNote(extracted){
+/* v2.4.3 — janelinha de navegador (WebView) para a consulta da PB.
+   A inspeção da página real mostrou casca ATF com iframes: o envio
+   é postback/AJAX, o resultado inicial é DANFE como imagem e os
+   itens só nascem como texto depois do clique JavaScript em
+   "Exibir em abas", com um painel ativo por vez. Por isso o HTTP
+   por fora (v2.4.1/v2.4.2) não tinha como enxergar os itens: ele
+   recebia a casca/formulário, nunca as abas montadas. O plugin
+   nativo NfceWebView abre a consulta oficial numa WebView visível,
+   preenche/clica Consultar, clica "Exibir em abas", percorre as
+   abas e devolve o texto visível de cada painel para o leitor de
+   abas já existente. O HTTP continua como reserva. */
+function nfceWebViewPlugin(){
+  if(nfceWebViewImpl)return nfceWebViewImpl;
+  try{return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.NfceWebView;}
+  catch(e){return null;}
+}
+function nfceConsultaWebViewUrl(key){
+  return 'https://www4.sefaz.pb.gov.br/atf/seg/SEGf_AcessarFuncao.jsp?cdFuncao=FIS_1410&chNFe='+encodeURIComponent(String(key||'').replace(/\D/g,''));
+}
+function nfceWebViewProgress(stage,message){
+  var title=$('nfceLoadingTitle'),text=$('nfceLoadingText');
+  var titles={opening:'Abrindo a SEFAZ…',consulting:'Consultando a nota…',reading:'Lendo os itens…',captcha:'A SEFAZ pediu uma conferência'};
+  if(title)title.textContent=titles[stage]||'Buscando a nota no site da SEFAZ…';
+  if(text&&message)text.textContent=message;
+}
+async function nfceRemoveWebViewListener(){
+  try{if(nfceWebViewListener&&nfceWebViewListener.remove)await nfceWebViewListener.remove();}catch(e){}
+  nfceWebViewListener=null;
+}
+async function nfceCancelWebViewUi(){
+  var P=nfceWebViewPlugin();
+  nfceWebViewProgress('opening','Cancelando a leitura da nota…');
+  try{if(P&&P.cancelConsulta)await P.cancelConsulta({});}catch(e){}
+}
+function nfceWebViewFailure(e){
+  var code=String((e&&e.code)||'').toUpperCase();
+  var msg=String((e&&e.message)||e||'');
+  if(code==='CANCELLED'||/cancelad/i.test(msg)){
+    return {ok:false,error:'cancelled',fallback:false,message:'Leitura da nota cancelada. Nada foi salvo.'};
+  }
+  if(code==='CAPTCHA_TIMEOUT'||code==='CAPTCHA'){
+    return {ok:false,error:'captcha',fallback:false,message:'A SEFAZ pediu uma conferência de segurança (captcha) na janelinha e a nota não foi mostrada. Tente de novo e resolva a conferência se ela aparecer, ou cancele. Nada foi salvo.'};
+  }
+  if(code==='TIMEOUT'||/timeout|timed out|tempo esgotado/i.test(msg)){
+    return {ok:false,error:'webview-timeout',fallback:true,message:'A janelinha da SEFAZ demorou demais para mostrar a nota. Confira a internet e tente de novo daqui a pouco. Nada foi salvo.'};
+  }
+  if(code==='BLOCKED_NAVIGATION'){
+    return {ok:false,error:'blocked-navigation',fallback:true,message:'A consulta tentou sair do endereço oficial da SEFAZ, então parei por segurança. Nada foi salvo.'};
+  }
+  if(code==='BUSY'){
+    return {ok:false,error:'busy',fallback:false,message:'Já existe uma leitura de nota em andamento. Aguarde ela terminar ou cancele.'};
+  }
+  return {ok:false,error:'webview-error',fallback:true,message:'Não consegui ler a nota na janelinha da SEFAZ agora. Confira a internet e tente de novo daqui a pouco. Nada foi salvo.'};
+}
+async function nfceFetchNoteWebView(extracted){
+  var P=nfceWebViewPlugin();
+  if(!P||typeof P.openConsulta!=='function'){
+    return {ok:false,error:'webview-unavailable',fallback:true,message:'A janelinha da SEFAZ não está disponível neste aparelho.'};
+  }
+  nfceWebViewActive=true;
+  nfceWebViewProgress('opening','Abrindo a consulta oficial da Paraíba. Isso pode levar alguns segundos.');
+  try{
+    if(typeof P.addListener==='function'){
+      nfceWebViewListener=await P.addListener('progress',function(ev){
+        ev=ev||{};
+        nfceWebViewProgress(String(ev.stage||''),String(ev.message||''));
+      });
+    }
+    var r=await P.openConsulta({key:extracted.key,url:nfceConsultaWebViewUrl(extracted.key),timeoutMs:150000});
+    var html=String((r&&(r.html||r.text))||'');
+    if(!html.trim()){
+      return {ok:false,error:'webview-empty',fallback:true,message:'A janelinha da SEFAZ abriu, mas não devolveu os itens da nota. Tente de novo daqui a pouco. Nada foi salvo.'};
+    }
+    return {ok:true,html:html,text:String((r&&r.text)||html),status:200,url:String((r&&r.url)||extracted.url),source:'webview'};
+  }catch(e){
+    return nfceWebViewFailure(e);
+  }finally{
+    nfceWebViewActive=false;
+    await nfceRemoveWebViewListener();
+  }
+}
+async function nfceFetchNoteHttp(extracted){
   var candidates=[];
   var url=extracted.url;
   if(/^http:\/\//i.test(url))candidates.push(url.replace(/^http:\/\//i,'https://'));
@@ -12313,6 +12397,30 @@ async function nfceFetchNote(extracted){
     return {ok:false,error:'offline',message:'Não consegui falar com o site da SEFAZ. Confira se o celular está com internet (Wi-Fi ou dados móveis) e tente de novo. Nada foi salvo.'};
   }
   return {ok:false,error:'portal',message:'O site da SEFAZ não respondeu direito agora. Tente de novo daqui a pouco. Nada foi salvo.'};
+}
+
+async function nfceFetchNote(extracted){
+  var isPb=extracted&&(extracted.uf==='PB'||String(extracted.key||'').slice(0,2)==='25');
+  if(isPb){
+    var web=await nfceFetchNoteWebView(extracted);
+    if(web.ok){
+      var parsed=nfceParseHtml(web.html,extracted.key);
+      if(parsed.ok)return web;
+      /* A janelinha abriu a página, mas o texto não fechou como
+         nota: tenta o HTTP de reserva antes de desistir. Se a
+         reserva também falhar, vale a mensagem da página real. */
+      var httpAfterWeb=await nfceFetchNoteHttp(extracted);
+      if(httpAfterWeb.ok)return httpAfterWeb;
+      return {ok:false,error:parsed.error,message:parsed.message};
+    }
+    if(!web.fallback)return web;
+    if(web.error!=='webview-unavailable'){
+      var http=await nfceFetchNoteHttp(extracted);
+      if(http.ok)return http;
+      return web;
+    }
+  }
+  return nfceFetchNoteHttp(extracted);
 }
 
 /* --- Conferência e confirmação --- */
@@ -12503,6 +12611,7 @@ function openNfceImport(){
   document.body.classList.add('modal-open');
 }
 function closeNfceImport(){
+  if(nfceWebViewActive)nfceCancelWebViewUi();
   if(nfceScanning)nfceCancelScan();
   nfceSetConfirmVisible(false);
   var m=$('nfceModal');if(m)m.classList.remove('open');
@@ -12526,7 +12635,8 @@ function renderNfceLoading(){
   nfceSetConfirmVisible(false);
   var b=$('nfceBody');if(!b)return;
   b.innerHTML=nfceStepsHtml(1)
-    +'<p style="text-align:center;padding:24px 0"><span style="font-size:36px">🧾</span><br><b>Buscando a nota no site da SEFAZ…</b><br><span class="sub">Isso leva alguns segundos e usa a internet.</span></p>';
+    +'<p style="text-align:center;padding:24px 0"><span style="font-size:36px">🧾</span><br><b id="nfceLoadingTitle">Abrindo a SEFAZ…</b><br><span class="sub" id="nfceLoadingText">Abrindo a consulta oficial da Paraíba. Isso pode levar alguns segundos e usa a internet.</span></p>'
+    +(nfceWebViewPlugin()?'<div class="actions" style="justify-content:center"><button type="button" class="btn secondary" onclick="nfceCancelWebViewUi()">Cancelar leitura</button></div>':'');
 }
 function nfceManualSubmit(){
   var inp=$('nfceManualInput');
@@ -13444,7 +13554,7 @@ window.__md={
   nfceParseNumber:nfceParseNumber,nfceMapUnit:nfceMapUnit,
   nfceParseHtml:nfceParseHtml,nfceParsePayments:nfceParsePayments,
   nfceNameTokens:nfceNameTokens,nfceMatchScore:nfceMatchScore,nfceMatchItem:nfceMatchItem,
-  nfceDecodeBytes:nfceDecodeBytes,nfceFetchNote:nfceFetchNote,nfceFetchChain:nfceFetchChain,nfceEmbeddedRedirect:nfceEmbeddedRedirect,
+  nfceDecodeBytes:nfceDecodeBytes,nfceFetchNote:nfceFetchNote,nfceFetchNoteHttp:nfceFetchNoteHttp,nfceFetchNoteWebView:nfceFetchNoteWebView,nfceConsultaWebViewUrl:nfceConsultaWebViewUrl,nfceWebViewFailure:nfceWebViewFailure,nfceCancelWebViewUi:nfceCancelWebViewUi,nfceFetchChain:nfceFetchChain,nfceEmbeddedRedirect:nfceEmbeddedRedirect,
   /* v2.4.2 — formulário ATF + página em abas */
   nfceHttpRequest:nfceHttpRequest,nfceDriveConsulta:nfceDriveConsulta,
   nfceFindConsultaForm:nfceFindConsultaForm,nfceFindAbasAction:nfceFindAbasAction,
@@ -13458,7 +13568,7 @@ window.__md={
   nfceReviewChanged:nfceReviewChanged,nfceAddPayment:nfceAddPayment,
   nfceRemovePayment:nfceRemovePayment,nfceManualSubmit:nfceManualSubmit,
   get nfceReview(){return nfceReview;},set nfceReview(v){nfceReview=v;},
-  __setNfceFetch:function(fn){nfceFetchImpl=fn;},
+  __setNfceFetch:function(fn){nfceFetchImpl=fn;},__setNfceWebView:function(fn){nfceWebViewImpl=fn;},
   /* v1.5.0 — nome bonito do mercado + montar lista do próximo mês */
   marketNameKey:marketNameKey,normalizeMarketNames:normalizeMarketNames,
   rememberedMarketName:rememberedMarketName,rememberMarketName:rememberMarketName,

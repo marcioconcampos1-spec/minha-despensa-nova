@@ -79,10 +79,21 @@ jobs:
             unzip -p "$APK" assets/capacitor.plugins.json | grep -q "$PLUGIN" || { echo "FALHOU: plugin $PLUGIN ausente do APK"; exit 1; }
           done
           echo 'OK: APK contém capacitor.plugins.json com os 6 plugins e capacitor.config.json'
+          # Plugin local NfceWebView (consulta NFC-e na WebView): é
+          # manual, registrado no MainActivity, e NÃO entra no
+          # capacitor.plugins.json que o cap sync regenera (só lista
+          # plugins npm). A prova de que ele foi no APK é a classe
+          # estar no dex, com o nome do plugin e o método principal.
+          # grep -c (não -q) para consumir o dex inteiro: com -q o
+          # grep fecha o pipe cedo, o unzip toma SIGPIPE e o
+          # pipefail do Actions derruba o step mesmo com match.
+          test "$(unzip -p "$APK" 'classes*.dex' | grep -a -c 'Lcom/marcioconcampos/minhadespensa2/NfceWebViewPlugin;')" -gt 0 || { echo 'FALHOU: classe local NfceWebViewPlugin ausente do dex do APK'; exit 1; }
+          test "$(unzip -p "$APK" 'classes*.dex' | grep -a -c 'openConsulta')" -gt 0 || { echo 'FALHOU: método openConsulta do NfceWebView ausente do dex do APK'; exit 1; }
+          echo 'OK: APK contém a classe local NfceWebViewPlugin (plugin NfceWebView) no dex'
 
       - name: Guardar APK gerado
         uses: actions/upload-artifact@v4
         with:
-          name: minha-despensa-nova-v2.4.2
+          name: minha-despensa-nova-v2.4.3
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

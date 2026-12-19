@@ -46,6 +46,12 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Plugin local da consulta NFC-e (WebView da SEFAZ-PB): é
+        // manual, não vem de pacote npm e por isso não entra no
+        // capacitor.plugins.json que o "cap sync" regenera. Precisa
+        // ser registrado ANTES do super.onCreate, que é quando a
+        // ponte do Capacitor monta a lista de plugins.
+        registerPlugin(NfceWebViewPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         registerBackHandler();
