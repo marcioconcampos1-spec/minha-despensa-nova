@@ -1,4 +1,4 @@
-/* Testes automatizados — Minha Despensa v2.4.0 (Fase 9 de 9 da
+/* Testes automatizados — Minha Despensa v2.4.1 (Fase 9 de 9 da
    reorganização de layout: JANELAS E PRÉ-LISTA, fechamento da
    sequência). Busca no topo da janela da pré-lista (só localiza:
    nunca apaga, desmarca, marca ou adiciona sozinha), grupos na ordem
@@ -307,11 +307,11 @@ console.log('== Dado antigo, nomes do Marcio e versão final ==');
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-  check('versão final 2.4.0 / v42 consistente',
-    pkg.version === '2.4.0' && /versionCode 42\b/.test(gradle)
-    && /versionName "2\.4\.0"/.test(gradle)
-    && HTML.includes('Versão 2.4.0 (v42)') && HTML.includes("APP_VERSION='2.4.0'")
-    && workflow.includes('name: minha-despensa-nova-v2.4.0')
+  check('versão final 2.4.1 / v43 consistente',
+    pkg.version === '2.4.1' && /versionCode 43\b/.test(gradle)
+    && /versionName "2\.4\.1"/.test(gradle)
+    && HTML.includes('Versão 2.4.1 (v43)') && HTML.includes("APP_VERSION='2.4.1'")
+    && workflow.includes('name: minha-despensa-nova-v2.4.1')
     && pkg.scripts.test.includes('test-v240.js'));
   check('6 abas principais, sem sétima aba',
     (HTML.match(/\{id:'(inicio|lista|estoque|receitas|precos|ajustes)'/g) || []).length === 6);
@@ -320,5 +320,5 @@ console.log('== Dado antigo, nomes do Marcio e versão final ==');
 
 console.log('\nResultado: ' + pass + ' passaram, ' + fail + ' falharam.');
 if (fail) { console.log('Falhas: ' + failures.join(' | ')); process.exit(1); }
-console.log('v2.4.0 — TODOS OS TESTES PASSARAM');
+console.log('v2.4.1 — TODOS OS TESTES PASSARAM');
 })();

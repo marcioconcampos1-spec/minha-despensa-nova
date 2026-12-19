@@ -1,4 +1,4 @@
-/* Testes automatizados — Minha Despensa v2.4.0 (Fase 5 de 9 da
+/* Testes automatizados — Minha Despensa v2.4.1 (Fase 5 de 9 da
    reorganização de layout: PREÇOS — divisões internas Buscar /
    Comparar / Histórico / Relatórios, sem sétima aba).
    Acessos no topo rolam até a seção (nada escondido: filtros, mês e
@@ -354,19 +354,19 @@ console.log('== Sem dados e dado antigo abrem igual ==');
   window.close();
 }
 
-console.log('== Versão 2.4.0 / v42 consistente ==');
+console.log('== Versão 2.4.1 / v43 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-  check('package.json 2.4.0 e npm test inclui esta suíte',
-    pkg.version === '2.4.0' && pkg.scripts.test.includes('test-v236.js'));
-  check('build.gradle versionCode 42 / versionName 2.4.0',
-    /versionCode 42\b/.test(gradle) && /versionName "2\.4\.0"/.test(gradle));
-  check('rodapé e APP_VERSION 2.4.0 (v42)',
-    HTML.includes('Versão 2.4.0 (v42)') && HTML.includes("APP_VERSION='2.4.0'"));
-  check('artefato do workflow minha-despensa-nova-v2.4.0',
-    workflow.includes('name: minha-despensa-nova-v2.4.0'));
+  check('package.json 2.4.1 e npm test inclui esta suíte',
+    pkg.version === '2.4.1' && pkg.scripts.test.includes('test-v236.js'));
+  check('build.gradle versionCode 43 / versionName 2.4.1',
+    /versionCode 43\b/.test(gradle) && /versionName "2\.4\.1"/.test(gradle));
+  check('rodapé e APP_VERSION 2.4.1 (v43)',
+    HTML.includes('Versão 2.4.1 (v43)') && HTML.includes("APP_VERSION='2.4.1'"));
+  check('artefato do workflow minha-despensa-nova-v2.4.1',
+    workflow.includes('name: minha-despensa-nova-v2.4.1'));
   check('nomes do Marcio intactos', HTML.includes('Lista do mês')
     && HTML.includes('O resto deste mês') && HTML.includes('Não tinha'));
 }

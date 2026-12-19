@@ -52,7 +52,7 @@ console.log('== v1.6.0 cabeçalho: logo, menu e mês discreto ==');
 {
   check('logo do cabeçalho intacto', HTML.includes('img/app-icon.png'));
   check('menu de abas continua no layout (sidebar)', HTML.includes('id="sidebar"'));
-  check('seletor de mês identificado como controle (v2.4.0: rótulo + 44px)', /\.month\{[^}]*min-height:44px/.test(HTML) && HTML.includes('Mês consultado'));
+  check('seletor de mês identificado como controle (v2.4.1: rótulo + 44px)', /\.month\{[^}]*min-height:44px/.test(HTML) && HTML.includes('Mês consultado'));
   check('seletor de mês continua existindo', HTML.includes('id="monthFilter"'));
 }
 
@@ -185,7 +185,7 @@ console.log('== v1.6.0 Estoque reordenado ==');
   md.useOne('Leite', {});
   md.goPage('estoque');
   const html = mainHtml(window);
-  check('ordem (v2.4.0 Fase 4): Buscar → filtros → painel da nota compacto → cartões → Guardar à mão → Histórico',
+  check('ordem (v2.4.1 Fase 4): Buscar → filtros → painel da nota compacto → cartões → Guardar à mão → Histórico',
     ordered(html, ['🔎 Buscar no estoque', 'data-place-filter="geladeira"', '🧾 Chegou do mercado?',
       '🧾 Ler QR code da nota', 'data-stock-card', '➕ Guardar um produto à mão', '📋 Histórico de movimentações']));
   const form = window.document.getElementById('stockFormPanel');
@@ -259,7 +259,7 @@ console.log('== v1.6.0 Preços ==');
   check('ordem Fase 5: Buscar/conferências → Histórico → Comparar → Gasto',
     ordered(html, ['🔎 Buscar nas compras antigas', '🧾 Últimas conferências no caixa', '📦 Histórico por produto', '🏪 Mercado mais barato', '📊 Gasto do mês']));
   check('linha de produto com Ver detalhes no fim', html.includes('<span class="ver-mais">Ver detalhes</span>'));
-  check('orçamento só resumo com link para o Início (v2.4.0: título, período e números separados, sem formulário)',
+  check('orçamento só resumo com link para o Início (v2.4.1: título, período e números separados, sem formulário)',
     html.includes('Ver orçamento no Início') && html.indexOf('Ver orçamento no Início') > html.indexOf('🧾 Últimas conferências')
     && html.includes('<h3>💰 Orçamento do mês</h3>') && html.includes('budget-numbers')
     && !html.includes('id="budgetInput"'));
@@ -283,11 +283,11 @@ console.log('== v1.6.0 Ajustes ==');
   md.db.settings.driveAccount = { email: 'teste@gmail.com', name: 'Teste' };
   md.goPage('ajustes');
   const html = mainHtml(window);
-  check('ordem dos painéis de Ajustes (v2.4.0: backup no topo)', ordered(html, ['💾 Backup e sincronização',
+  check('ordem dos painéis de Ajustes (v2.4.1: backup no topo)', ordered(html, ['💾 Backup e sincronização',
     '🛒 Compras', '⏰ Validade e alertas', '🎨 Tema e nome', '🔒 Bloqueio do aplicativo', '⚠️ Zona de perigo']));
   check('Sincronizar com Google Drive em destaque',
     html.includes('<button class="btn" type="button" onclick="syncBackup()">☁️ Sincronizar com Google Drive</button>'));
-  check('Exportar nas ações principais; Importar em Mais opções (v2.4.0)',
+  check('Exportar nas ações principais; Importar em Mais opções (v2.4.1)',
     html.includes('class="backup-main-actions"') && html.includes('btn secondary" type="button" onclick="exportBackup()">⬇️ Exportar backup')
     && html.includes('for="backupFileInput" class="btn secondary"')
     && html.indexOf('Importar backup') > html.indexOf('Mais opções de backup'));
@@ -380,14 +380,14 @@ console.log('== v1.6.0 versão consistente ==');
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-  check('rodapé marca Versão 2.4.0 (v42)', HTML.includes('Versão 2.4.0 (v42)'));
-  check('APP_VERSION 2.4.0', /var APP_VERSION='2\.4\.0'/.test(HTML));
-  check('package.json versão 2.4.0', pkg.version === '2.4.0');
+  check('rodapé marca Versão 2.4.1 (v43)', HTML.includes('Versão 2.4.1 (v43)'));
+  check('APP_VERSION 2.4.1', /var APP_VERSION='2\.4\.1'/.test(HTML));
+  check('package.json versão 2.4.1', pkg.version === '2.4.1');
   check('npm test inclui test-v160.js', pkg.scripts.test.includes('test-v160.js'));
-  check('build.gradle versionCode 42 / versionName 2.4.0',
-    /versionCode 42/.test(gradle) && /versionName "2\.4\.0"/.test(gradle));
-  check('artefato do workflow minha-despensa-nova-v2.4.0',
-    workflow.includes('name: minha-despensa-nova-v2.4.0'));
+  check('build.gradle versionCode 43 / versionName 2.4.1',
+    /versionCode 43/.test(gradle) && /versionName "2\.4\.1"/.test(gradle));
+  check('artefato do workflow minha-despensa-nova-v2.4.1',
+    workflow.includes('name: minha-despensa-nova-v2.4.1'));
 }
 
 console.log('\nv1.6.0: ' + pass + ' passaram, ' + fail + ' falharam.');

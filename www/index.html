@@ -549,7 +549,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.4.0 (v42)</p>
+<p class="footer">Minha Despensa • Versão 2.4.1 (v43)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -597,7 +597,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.4.0';
+var APP_VERSION='2.4.1';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -11034,7 +11034,10 @@ function nfceExtract(text){
     if(v.uf!=='PB'){
       return {ok:false,error:'other-uf-key',message:'Essa chave é de outro estado ('+v.uf+'). Pela chave digitada eu só consigo montar a consulta da Paraíba — para outro estado, leia o QR code do cupom ou cole o link dele.'};
     }
-    return {ok:true,key:v.key,uf:v.uf,url:'http://www.sefaz.pb.gov.br/nfce?p='+v.key,manualKey:true};
+    /* v2.4.1: endereço direto com https e barra final — o /nfce sem
+       barra responde 301 para /nfce/ e depois 302 para o sistema ATF
+       (www4.sefaz.pb.gov.br); cada salto é uma chance de falhar. */
+    return {ok:true,key:v.key,uf:v.uf,url:'https://www.sefaz.pb.gov.br/nfce/?p='+v.key,manualKey:true};
   }
   var urlText=raw;
   if(!/^https?:\/\//i.test(urlText)){
@@ -11073,6 +11076,12 @@ function nfceExtract(text){
   var url=urlText;
   if(host==='www.receita.pb.gov.br'||host==='receita.pb.gov.br'){
     url=url.replace(/^(https?:\/\/)(www\.)?receita\.pb\.gov\.br/i,'$1www.sefaz.pb.gov.br');
+    host='www.sefaz.pb.gov.br';
+  }
+  /* v2.4.1: o QR da PB traz /nfce?p=... e o servidor responde 301
+     para /nfce/?p=... — já pedimos o endereço final, sem o salto. */
+  if(host==='www.sefaz.pb.gov.br'||host==='sefaz.pb.gov.br'){
+    url=url.replace(/^(https?:\/\/[^\/?#]+\/nfce)(\?)/i,'$1/$2');
   }
   return {ok:true,key:key,uf:v2.uf,url:url,host:host};
 }
@@ -11157,7 +11166,10 @@ function nfceDocText(doc){
   walk(doc&&doc.body?doc.body:doc);
   return out.join('').replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n');
 }
-var NFCE_ITEM_RE=/^(.+?)\s*\(C[oó]digo:\s*([^)]*)\)\s*Qtde\.?:?\s*([\d.,]+)\s*UN:?\s*([A-Za-zÀ-ÿ]+)\s*Vl\.?\s*Unit\.?:?\s*([\d.,]+)(?:\s*\|\s*Vl\.?\s*Total\s*:?\s*([\d.,]+)|\s+([\d.,]+))?/i;
+var NFCE_ITEM_RE=/^(.+?)\s*\(C[oó]digo:\s*([^)]*)\)\s*(?:Qtde|Qtd|Quantidade)\.?:?\s*([\d.,]+)\s*(?:UN|Unidade)\.?:?\s*([A-Za-zÀ-ÿ]+)\s*(?:Vl\.?|Valor|Pre[cç]o)\s*(?:Unit[aá]rio|Unit)\.?:?\s*R?\$?\s*([\d.,]+)(?:\s*\|\s*(?:Vl\.?|Valor)\s*Total\s*:?\s*R?\$?\s*([\d.,]+)|\s+([\d.,]+))?/i;
+/* v2.4.1: mesmo padrão sem o "(Código: x)" (layout em que o código
+   vem em coluna própria ou não vem). */
+var NFCE_ITEM_RE_NOCODE=/^(.+?)\s*(?:Qtde|Qtd|Quantidade)\.?:?\s*([\d.,]+)\s*(?:UN|Unidade)\.?:?\s*([A-Za-zÀ-ÿ]+)\s*(?:Vl\.?|Valor|Pre[cç]o)\s*(?:Unit[aá]rio|Unit)\.?:?\s*R?\$?\s*([\d.,]+)(?:\s*\|\s*(?:Vl\.?|Valor)\s*Total\s*:?\s*R?\$?\s*([\d.,]+)|\s+([\d.,]+))?/i;
 function nfceParseItemsFromRows(doc){
   var items=[];
   var rows=doc.querySelectorAll?doc.querySelectorAll('tr'):[];
@@ -11177,6 +11189,12 @@ function nfceParseItemsFromRows(doc){
     if(m){
       var it=nfceItemFromParts(m[1],m[3],m[4],m[5],m[6]||m[7],m[2]);
       if(it)items.push(it);
+    }else{
+      var m2=txt.match(NFCE_ITEM_RE_NOCODE);
+      if(m2){
+        var it2=nfceItemFromParts(m2[1],m2[2],m2[3],m2[4],m2[5]||m2[6],'');
+        if(it2)items.push(it2);
+      }
     }
   }
   return items;
@@ -11189,6 +11207,30 @@ function nfceParseItemsFromText(text){
     var it=nfceItemFromParts(m[1],m[3],m[4],m[5],m[6],m[2]);
     if(it)items.push(it);
   }
+  if(items.length)return items;
+  /* v2.4.1: linha corrida sem "(Código: x)". */
+  var re2=/(?:^|\n)\s*([^\n|]{2,120}?)\s*(?:Qtde|Qtd|Quantidade)\.?:?\s*([\d.,]+)\s*(?:UN|Unidade)\.?:?\s*([A-Za-zÀ-ÿ]+)\s*(?:Vl\.?|Valor|Pre[cç]o)\s*(?:Unit[aá]rio|Unit)\.?:?\s*R?\$?\s*([\d.,]+)(?:\s*\|\s*(?:Vl\.?|Valor)\s*Total\s*:?\s*R?\$?\s*([\d.,]+))?/gi;
+  while((m=re2.exec(text))!==null){
+    var it2=nfceItemFromParts(m[1],m[2],m[3],m[4],m[5],'');
+    if(it2)items.push(it2);
+  }
+  if(items.length)return items;
+  /* v2.4.1: linha em colunas "NOME | qtd | UN | preço | total" (tabela
+     do ATF sem cabeçalho reconhecível). Só aceita se qtd x preço fecha
+     com o total da linha — linha de total/rodapé não entra. */
+  text.split('\n').forEach(function(line){
+    var cells=line.split('|').map(function(c){return c.trim();}).filter(Boolean);
+    if(cells.length<5)return;
+    var nums=cells.slice(-4);
+    var qty=nfceParseNumber(nums[0]),unit=nums[1],price=nfceParseNumber(nums[2]),total=nfceParseNumber(nums[3]);
+    if(!/^[A-Za-zÀ-ÿ]{1,10}$/.test(unit)||qty<=0||price<=0||total<=0)return;
+    if(Math.abs(round2(qty*price)-total)>0.02)return;
+    var name=cells.slice(0,cells.length-4).join(' ');
+    if(/^\d+$/.test(name))return;
+    name=name.replace(/^\d{1,3}\s+/,'');
+    var it3=nfceItemFromParts(name,qty,unit,price,total,'');
+    if(it3&&/[A-Za-zÀ-ÿ]{2,}/.test(it3.name))items.push(it3);
+  });
   return items;
 }
 function nfceParseItemsFromGenericTable(doc){
@@ -11196,28 +11238,39 @@ function nfceParseItemsFromGenericTable(doc){
   for(var t=0;t<tables.length;t++){
     var rows=tables[t].querySelectorAll('tr');
     if(rows.length<2)continue;
-    var headCells=rows[0].querySelectorAll('td,th');
-    var heads=[];
-    for(var h=0;h<headCells.length;h++)heads.push(normText(headCells[h].textContent||''));
+    /* v2.4.1: o cabeçalho nem sempre é a primeira linha (tabela do
+       ATF traz título/emitente antes) — procura a linha de cabeçalho
+       nas primeiras linhas e lê os itens a partir dela. */
+    var headRow=-1,heads=[];
+    for(var hr=0;hr<Math.min(rows.length,8)&&headRow<0;hr++){
+      var hc=rows[hr].querySelectorAll('td,th');
+      var hh=[];
+      for(var h=0;h<hc.length;h++)hh.push(normText(hc[h].textContent||''));
+      var joined=hh.join(' ');
+      if(/(descricao|produto)/.test(joined)&&/(quantidade|qtde|qtd)/.test(joined)){headRow=hr;heads=hh;}
+    }
+    if(headRow<0)continue;
     function col(words){
       for(var i=0;i<heads.length;i++)for(var w=0;w<words.length;w++)if(heads[i].indexOf(words[w])>=0)return i;
       return -1;
     }
     var cName=col(['descricao','produto','item']);
     var cQty=col(['quantidade','qtde','qtd']);
-    var cUnit=col(['unidade','un']);
-    var cPrice=col(['vl unit','valor unitario','preco unitario','unitario']);
-    var cTotal=col(['vl total','valor total','total']);
-    var cCode=col(['ean','codigo de barras','cod barras','gtin']);
+    var cUnit=col(['unidade','unid','un']);
+    var cPrice=col(['vl unit','valor unitario','preco unitario','unitario','vl. unit']);
+    var cTotal=col(['vl total','valor total','vl. total','total']);
+    var cCode=col(['ean','codigo de barras','cod barras','gtin','codigo','cod']);
+    if(cCode===cName)cCode=-1;
     if(cName<0||cQty<0||(cPrice<0&&cTotal<0))continue;
     if(cTotal===cPrice)cTotal=-1;
     var items=[];
-    for(var r=1;r<rows.length;r++){
+    for(var r=headRow+1;r<rows.length;r++){
       var cells=rows[r].querySelectorAll('td,th');
       if(cells.length<=Math.max(cName,cQty))continue;
       function cellText(idx){return idx>=0&&cells[idx]?String(cells[idx].textContent||'').replace(/\s+/g,' ').trim():'';}
       var codeMatch=cellText(cName).match(/\(C[oó]digo:\s*([^)]*)\)/i);
       var name=cellText(cName).replace(/\s*\(C[oó]digo:[^)]*\)\s*/i,'');
+      if(!name||/^(total|subtotal|desconto|acrescimo|valor a pagar)/i.test(normText(name)))continue;
       var qty=nfceParseNumber(cellText(cQty));
       var price=cPrice>=0?nfceParseNumber(cellText(cPrice)):0;
       var total=cTotal>=0?nfceParseNumber(cellText(cTotal)):null;
@@ -11291,6 +11344,9 @@ function nfceParseHtml(html,key){
   }
   if(!items.length)items=nfceParseItemsFromText(text);
   if(!items.length){
+    if(/dispositivos m[oó]veis|navegador n[aã]o [eé] suportado|moved permanently|document has moved/i.test(flat)){
+      return {ok:false,error:'portal-unsupported',message:'O site da SEFAZ devolveu uma página de aviso/redirecionamento em vez da nota. Tente de novo — se repetir, abra o link do QR code no navegador para ver a nota e me avise. Nada foi salvo.'};
+    }
     if(/captcha|recaptcha|n[aã]o sou um rob[oô]|c[oó]digo de seguran[cç]a|digite os caracteres/i.test(flat)){
       return {ok:false,error:'captcha',message:'O site da SEFAZ pediu uma conferência de segurança (captcha) e não mostrou a nota para o app. Abra o link do QR code no navegador para ver a nota, ou tente de novo mais tarde. Nada foi salvo.'};
     }
@@ -11316,7 +11372,15 @@ function nfceParseHtml(html,key){
       break;
     }
   }
+  if(!market){
+    var mm=flat.match(/(?:Raz[aã]o Social|Emitente|Nome do emitente):?\s*([^|]{3,80}?)(?=\s*CNPJ|\s*Endere[cç]o|\s*\|)/i);
+    if(mm)market=nfceCleanName(mm[1]);
+  }
   var cnpjMatch=flat.match(/CNPJ:?\s*(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})/i);
+  if(!cnpjMatch){
+    var cm2=flat.match(/CNPJ:?\s*(\d{14})/i);
+    if(cm2)cnpjMatch=[cm2[0],cm2[1].replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,'$1.$2.$3/$4-$5')];
+  }
   if(!market&&cnpjMatch){
     var before=flat.slice(0,flat.indexOf(cnpjMatch[0]));
     var parts=before.split(/ELETR[OÔ]NICA/i);
@@ -11330,17 +11394,31 @@ function nfceParseHtml(html,key){
   var itemsSum=round2(items.reduce(function(a,it){return a+it.total;},0));
   var discount=nfceMoneyAfter(flat,[/Descontos?\s*R\$:?\s*([\d.,]+)/i,/Valor do desconto:?\s*R?\$?\s*([\d.,]+)/i]);
   var surcharge=nfceMoneyAfter(flat,[/Acr[eé]scimos?\s*R\$:?\s*([\d.,]+)/i,/Valor do acr[eé]scimo:?\s*R?\$?\s*([\d.,]+)/i]);
-  var totalValue=nfceMoneyAfter(flat,[/Valor total\s*R\$:?\s*([\d.,]+)/i]);
-  var valueToPay=nfceMoneyAfter(flat,[/Valor a pagar\s*R\$:?\s*([\d.,]+)/i]);
+  var totalValue=nfceMoneyAfter(flat,[/Valor total(?: da nota)?\s*R\$:?\s*([\d.,]+)/i,/Total geral\s*R\$:?\s*([\d.,]+)/i]);
+  var valueToPay=nfceMoneyAfter(flat,[/Valor a pagar\s*R\$:?\s*([\d.,]+)/i,/Total a pagar\s*R\$:?\s*([\d.,]+)/i]);
   if(discount==null)discount=0;
   if(surcharge==null)surcharge=0;
   if(valueToPay==null)valueToPay=round2(itemsSum-discount+surcharge);
+  var troco=nfceMoneyAfter(flat,[/Troco:?\s*R?\$?\s*([\d.,]+)/i])||0;
   var payments=nfceParsePayments(text);
+  /* v2.4.1 (nota real em dinheiro): a forma de pagamento pode trazer
+     o valor entregue (ex.: Dinheiro 20,00) e o troco à parte (3,58)
+     para um total de 16,42. Sem descontar o troco, a conferência
+     nunca fecha. Desconta do dinheiro (ou do maior pagamento). */
+  if(troco>0&&payments.length){
+    var paidSum=round2(payments.reduce(function(a,pay){return a+pay.amount;},0));
+    if(Math.abs(round2(paidSum-troco)-round2(valueToPay))<=0.01){
+      var idx=payments.findIndex(function(pay){return pay.method==='dinheiro';});
+      if(idx<0)idx=payments.reduce(function(best,pay,i){return pay.amount>payments[best].amount?i:best;},0);
+      payments[idx].amount=round2(payments[idx].amount-troco);
+      payments=payments.filter(function(pay){return pay.amount>0;});
+    }
+  }
   return {ok:true,note:{
     key:key||'',market:market,cnpj:cnpjMatch?cnpjMatch[1]:'',
     date:dateISO,time:timeText,items:items,itemsSum:itemsSum,
     totalValue:totalValue,discount:round2(discount),surcharge:round2(surcharge),
-    valueToPay:round2(valueToPay),payments:payments
+    valueToPay:round2(valueToPay),troco:round2(troco),payments:payments
   }};
 }
 
@@ -11412,50 +11490,170 @@ function nfceBase64ToBytes(b64){
   for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
   return bytes;
 }
-async function nfceHttpGet(url){
-  if(nfceFetchImpl)return nfceFetchImpl(url);
+/* v2.4.1 — a consulta da PB não é uma página só: /nfce/?p=... responde
+   302 para o sistema ATF (www4.sefaz.pb.gov.br/atf/seg/
+   SEGf_AcessarFuncao.jsp?cdFuncao=FIS_1410&p=...), que trabalha com
+   cookie de sessão. Antes o app deixava o HTTP nativo seguir os
+   redirecionamentos sozinho, sem guardar cookie nenhum entre os
+   saltos, sem User-Agent de navegador e aceitando qualquer status
+   <400 como sucesso — uma página de redirecionamento/aviso virava
+   "não reconheci os itens". Agora seguimos os saltos aqui: só
+   endereço oficial .gov.br, cookies guardados e reenviados, página
+   de redirecionamento nunca é tratada como nota, e uma falha de rede
+   transitória ganha uma segunda tentativa. */
+var NFCE_UA='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 MinhaDespensa/2.4.1';
+function nfceHostOf(url){
+  var m=String(url||'').match(/^https?:\/\/([^\/:?#]+)/i);
+  return m?m[1].toLowerCase():'';
+}
+function nfceResolveUrl(base,loc){
+  try{return new URL(String(loc||'').trim(),base).href;}catch(e){return '';}
+}
+function nfceHeaderGet(headers,name){
+  if(!headers)return '';
+  var lower=name.toLowerCase();
+  for(var k in headers){
+    if(Object.prototype.hasOwnProperty.call(headers,k)&&k.toLowerCase()===lower)return String(headers[k]||'');
+  }
+  return '';
+}
+function nfceStoreCookies(jar,headers,url){
+  var raw=nfceHeaderGet(headers,'set-cookie');
+  if(!raw)return jar;
+  var host=nfceHostOf(url);
+  /* O plugin junta vários Set-Cookie com ", " — separa só onde começa
+     um novo nome=valor (a vírgula do Expires não separa). */
+  raw.split(/,(?=\s*[A-Za-z0-9!#$%&'*+\-.^_`|~]+=)/).forEach(function(part){
+    var seg=part.split(';');
+    var nv=seg[0].trim();
+    var eq=nv.indexOf('=');
+    if(eq<=0)return;
+    var name=nv.slice(0,eq).trim(),value=nv.slice(eq+1).trim();
+    var domain=host;
+    seg.slice(1).forEach(function(attr){
+      var am=attr.trim().match(/^domain=(.+)$/i);
+      if(am)domain=am[1].trim().replace(/^\./,'').toLowerCase();
+    });
+    jar=jar.filter(function(c){return !(c.name===name&&c.domain===domain);});
+    if(value)jar.push({name:name,value:value,domain:domain});
+  });
+  return jar;
+}
+function nfceCookieHeader(jar,url){
+  var host=nfceHostOf(url);
+  return jar.filter(function(c){
+    return host===c.domain||host.slice(-(c.domain.length+1))==='.'+c.domain;
+  }).map(function(c){return c.name+'='+c.value;}).join('; ');
+}
+function nfceEmbeddedRedirect(html,baseUrl){
+  var raw=String(html||'');
+  if(/Qtde|Vl\.?\s*Unit|Descri[cç][aã]o/i.test(raw))return '';
+  var m=raw.match(/<meta[^>]+http-equiv=["']?refresh["']?[^>]*content=["'][^"']*?url=([^"'>\s]+)/i)
+    ||raw.match(/<meta[^>]+content=["'][^"']*?url=([^"'>\s]+)["'][^>]*http-equiv=["']?refresh/i)
+    ||raw.match(/<iframe[^>]+src=["']([^"']+)["']/i);
+  if(!m)return '';
+  var target=nfceResolveUrl(baseUrl,m[1].replace(/&amp;/g,'&'));
+  return /\.gov\.br$/.test(nfceHostOf(target))?target:'';
+}
+async function nfceHttpGet(url,opts){
+  opts=opts||{};
+  if(nfceFetchImpl)return nfceFetchImpl(url,opts);
+  var headers={'Accept':'text/html,application/xhtml+xml','Accept-Language':'pt-BR,pt;q=0.9','User-Agent':NFCE_UA};
+  if(opts.cookie)headers['Cookie']=opts.cookie;
+  if(opts.referer)headers['Referer']=opts.referer;
   var P=null;
   try{P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorHttp;}catch(e){}
   if(P&&P.get){
-    var r=await P.get({url:url,responseType:'arraybuffer',connectTimeout:15000,readTimeout:25000,headers:{'Accept':'text/html,application/xhtml+xml'}});
+    var r=await P.get({url:url,responseType:'arraybuffer',disableRedirects:true,connectTimeout:20000,readTimeout:45000,headers:headers});
     var data=r?r.data:'';
-    var headers=(r&&r.headers)||{};
-    var contentType=headers['Content-Type']||headers['content-type']||'';
+    var respHeaders=(r&&r.headers)||{};
+    var contentType=nfceHeaderGet(respHeaders,'content-type');
     var html='';
     if(typeof data==='string'&&data.indexOf('<')>=0&&/html|body|table|div/i.test(data.slice(0,400))){
       html=data; /* resposta de erro do plugin vem como texto */
     }else if(typeof data==='string'&&data){
       html=nfceDecodeBytes(nfceBase64ToBytes(data),contentType);
     }
-    return {status:r?r.status:0,html:html,url:r?r.url:url};
+    return {status:r?r.status:0,html:html,url:r?r.url:url,headers:respHeaders};
   }
   /* Fora do app (navegador de teste): fetch comum. O site da SEFAZ
      normalmente bloqueia essa leitura (CORS) — o erro é explicado. */
-  var resp=await fetch(url,{headers:{'Accept':'text/html'}});
-  return {status:resp.status,html:await resp.text(),url:resp.url||url};
+  var resp=await fetch(url,{headers:{'Accept':'text/html'},redirect:'manual'});
+  var fh={};
+  try{resp.headers.forEach(function(v,k){fh[k]=v;});}catch(e){}
+  return {status:resp.status,html:await resp.text(),url:resp.url||url,headers:fh};
+}
+async function nfceFetchChain(startUrl){
+  var jar=[],url=startUrl,referer='',visited={};
+  for(var hop=0;hop<8;hop++){
+    if(visited[url])break;
+    visited[url]=true;
+    var r=null,lastErr=null;
+    for(var attempt=0;attempt<2;attempt++){
+      try{
+        r=await nfceHttpGet(url,{cookie:nfceCookieHeader(jar,url),referer:referer});
+        lastErr=null;
+        break;
+      }catch(e){
+        lastErr=e;
+        var em=String((e&&e.message)||e||'');
+        if(attempt===0&&/failed to fetch|network|unable to resolve|no address|timeout|timed out|connection|reset|eof/i.test(em)){
+          await new Promise(function(res){setTimeout(res,600);});
+          continue;
+        }
+        throw e;
+      }
+    }
+    if(lastErr)throw lastErr;
+    jar=nfceStoreCookies(jar,r&&r.headers,url);
+    var status=r?r.status:0;
+    if(status===403||status===429)return {blocked:true,status:status,url:url};
+    if(status>=300&&status<400){
+      var loc=nfceHeaderGet(r.headers,'location');
+      var target=loc?nfceResolveUrl(url,loc):'';
+      if(!target||!/\.gov\.br$/.test(nfceHostOf(target))){
+        return {status:status,html:'',url:url,redirectRefused:true};
+      }
+      referer=url;url=target;
+      continue;
+    }
+    if(status>=200&&status<300&&r.html){
+      var embedded=nfceEmbeddedRedirect(r.html,url);
+      if(embedded&&!visited[embedded]){
+        referer=url;url=embedded;
+        continue;
+      }
+      return {status:status,html:r.html,url:url};
+    }
+    return {status:status,html:(r&&r.html)||'',url:url};
+  }
+  return {status:0,html:'',url:url,tooManyRedirects:true};
 }
 async function nfceFetchNote(extracted){
   var candidates=[];
   var url=extracted.url;
   if(/^http:\/\//i.test(url))candidates.push(url.replace(/^http:\/\//i,'https://'));
-  candidates.push(url);
+  if(candidates.indexOf(url)<0)candidates.push(url);
   var lastError=null;
   for(var i=0;i<candidates.length;i++){
     try{
-      var r=await nfceHttpGet(candidates[i]);
-      if(r&&r.status>=200&&r.status<400&&r.html){
-        return {ok:true,html:r.html,status:r.status,url:candidates[i]};
-      }
-      lastError={status:r?r.status:0};
-      if(r&&(r.status===403||r.status===429)){
+      var r=await nfceFetchChain(candidates[i]);
+      if(r&&r.blocked){
         return {ok:false,error:'blocked',message:'O site da SEFAZ recusou a consulta agora (pode ser proteção contra consultas automáticas). Tente de novo mais tarde, ou abra o link do QR code no navegador para ver a nota. Nada foi salvo.'};
       }
+      if(r&&r.status>=200&&r.status<300&&r.html){
+        return {ok:true,html:r.html,status:r.status,url:r.url||candidates[i]};
+      }
+      lastError={status:r?r.status:0};
     }catch(e){
       lastError=e;
     }
   }
   var msg=String((lastError&&lastError.message)||lastError||'');
-  if(/failed to fetch|network|unable to resolve|no address|timeout|timed out|connection/i.test(msg)||!navigator.onLine){
+  if(/timeout|timed out/i.test(msg)){
+    return {ok:false,error:'timeout',message:'O site da SEFAZ demorou demais para responder. Confira a internet e tente de novo daqui a pouco — a consulta da Paraíba costuma ser lenta. Nada foi salvo.'};
+  }
+  if(/failed to fetch|network|unable to resolve|no address|connection|reset|eof/i.test(msg)||!navigator.onLine){
     return {ok:false,error:'offline',message:'Não consegui falar com o site da SEFAZ. Confira se o celular está com internet (Wi-Fi ou dados móveis) e tente de novo. Nada foi salvo.'};
   }
   return {ok:false,error:'portal',message:'O site da SEFAZ não respondeu direito agora. Tente de novo daqui a pouco. Nada foi salvo.'};
@@ -12590,7 +12788,7 @@ window.__md={
   nfceParseNumber:nfceParseNumber,nfceMapUnit:nfceMapUnit,
   nfceParseHtml:nfceParseHtml,nfceParsePayments:nfceParsePayments,
   nfceNameTokens:nfceNameTokens,nfceMatchScore:nfceMatchScore,nfceMatchItem:nfceMatchItem,
-  nfceDecodeBytes:nfceDecodeBytes,nfceFetchNote:nfceFetchNote,
+  nfceDecodeBytes:nfceDecodeBytes,nfceFetchNote:nfceFetchNote,nfceFetchChain:nfceFetchChain,nfceEmbeddedRedirect:nfceEmbeddedRedirect,
   nfceBuildReview:nfceBuildReview,nfceReviewTotals:nfceReviewTotals,
   confirmNfceImport:confirmNfceImport,openNfceImport:openNfceImport,
   closeNfceImport:closeNfceImport,renderNfceIntro:renderNfceIntro,

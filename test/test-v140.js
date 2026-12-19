@@ -45,7 +45,7 @@ function makeKey(uf, model) {
 const KEY_PB = makeKey('25', '65');
 const KEY_PE = makeKey('26', '65');
 const KEY_55 = makeKey('25', '55');
-const QR_PB = 'http://www.sefaz.pb.gov.br/nfce?p=' + KEY_PB + '|2|1|1|ABCDEF0123456789ABCDEF0123456789ABCDEF01';
+const QR_PB = 'http://www.sefaz.pb.gov.br/nfce/?p=' + KEY_PB + '|2|1|1|ABCDEF0123456789ABCDEF0123456789ABCDEF01';
 const QR_OLD = 'http://www.receita.pb.gov.br/nfce?p=' + KEY_PB + '|2|1|3|ABCDEF0123456789ABCDEF0123456789ABCDEF01';
 const QR_PE = 'https://nfce.sefaz.pe.gov.br/nfce/consulta?p=' + KEY_PE + '|2|1|1|ABCDEF0123456789ABCDEF0123456789ABCDEF01';
 
@@ -111,7 +111,7 @@ async function main() {
     const f = md.nfceExtract('WIFI:T:WPA;S:Casa;;');
     check('QR de Wi-Fi recusado', !f.ok && f.error === 'not-nfce');
     const g = md.nfceExtract(KEY_PB.replace(/(\d{4})(?=\d)/g, '$1 '));
-    check('chave digitada PB (com espaços) monta consulta', g.ok && g.manualKey && g.url.includes('sefaz.pb.gov.br/nfce?p=' + KEY_PB), JSON.stringify(g));
+    check('chave digitada PB (com espaços) monta consulta', g.ok && g.manualKey && g.url.includes('sefaz.pb.gov.br/nfce/?p=' + KEY_PB), JSON.stringify(g));
     const h = md.nfceExtract(KEY_PE);
     check('chave digitada de outro estado explica o limite', !h.ok && h.error === 'other-uf-key');
     const bad = KEY_PB.slice(0, 43) + String((Number(KEY_PB[43]) + 1) % 10);
@@ -336,10 +336,10 @@ async function main() {
     md.goPage('lista');
     check('sem botão de QR code na tela Lista (v1.4.1)',
       !window.document.getElementById('main').innerHTML.includes('Ler QR code da nota'));
-    check('rodapé marca Versão 2.4.0 (v42)', HTML.includes('Versão 2.4.0 (v42)'));
+    check('rodapé marca Versão 2.4.1 (v43)', HTML.includes('Versão 2.4.1 (v43)'));
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    check('package.json versão 2.4.0 + plugin ML Kit 9.x',
-      pkg.version === '2.4.0' && /^\^9\./.test(pkg.dependencies['@capacitor-mlkit/barcode-scanning'] || ''));
+    check('package.json versão 2.4.1 + plugin ML Kit 9.x',
+      pkg.version === '2.4.1' && /^\^9\./.test(pkg.dependencies['@capacitor-mlkit/barcode-scanning'] || ''));
     check('npm test inclui test-v140.js', (pkg.scripts.test || '').includes('node test/test-v140.js'));
     const manifest = fs.readFileSync(path.join(ROOT, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
     check('manifesto com permissão CAMERA e meta-data do ML Kit',
