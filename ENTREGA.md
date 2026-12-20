@@ -1,3 +1,54 @@
+# Minha Despensa (novo) — Entrega v2.4.7 (organização do Drive: subpasta APK com todas as versões e backup em Minha Despensa › Backup)
+
+Data: 20/12/2026. Pedido do Marcio: dentro da pasta "Minha Despensa" do Drive, uma pasta **APK** com todas as versões juntas (sem pasta por versão; recente/antiga pelo nome do arquivo, toda versão nova com cópia salva lá) e uma pasta **Backup** onde cai todo backup do Drive, sempre na mesma pasta. Mesma chave `minhaDespensa_v1`, instala por cima da v2.4.6 sem perder dados. Testes automatizados (Drive simulado/mock com estado, **não** no aparelho real nem na conta real): **2.890 checks, 100% verde** (`npm test` exit 0, 46 suítes, incluindo a nova `test/test-v247.js` com 42 checks).
+
+## Organização do Drive (como ficou)
+
+Existem **duas** pastas "Minha Despensa" no Drive dele, e o escopo `drive.file` não permite ao app enxergar/mexer na pasta dos APKs — cada uma foi organizada no desenho pedido, sem prometer unificação:
+
+1. **Pasta dos APKs** (a que ele abre para baixar as versões): "Minha Despensa", ID `1Mk2qqOAicT5vXT_ouxcWlD4ytrw8Ioy1`. Dentro dela foi criada a subpasta **APK**, ID `1r1Kt8J7xxD6Gne8OJltLPvQ0LEgVH6YM` (https://drive.google.com/drive/folders/1r1Kt8J7xxD6Gne8OJltLPvQ0LEgVH6YM), e **35 APKs já enviados foram movidos para dentro dela** (v14 a v48, `minha-despensa-nova-release-vNN.apk`, todos juntos, sem pasta por versão; mover não muda ID nem link de nenhum). A v49 já subiu direto para a subpasta APK (36 versões no total). Na raiz da pasta ficaram só a subpasta APK e dois PDFs de análise (`analise-completa-minha-despensa.pdf` e `analise-profunda-layout-minha-despensa.pdf`), que não são APK nem documento de versão e não foram movidos. Nada foi apagado.
+   - **Regra daqui para frente: todo APK de versão nova vai para a subpasta APK (ID `1r1Kt8J7xxD6Gne8OJltLPvQ0LEgVH6YM`), nunca solto na raiz da pasta Minha Despensa.**
+2. **Pasta do app** (a que o próprio app cria na conta dele, só com backup): a partir da v2.4.7 o app cria/usa a subpasta **Backup** dentro dela e todo backup novo cai em **Minha Despensa › Backup**, sempre na mesma pasta. Backups antigos soltos na raiz dessa pasta continuam encontráveis na restauração, sem mover nem apagar nada.
+
+## APK instalável (v2.4.7)
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v49.apk`
+- **Tamanho:** 12.670.331 bytes (~12,1 MB) · **MD5:** `4e6d3bbcb9f9a178847c7e5b8485cd87` (conferido igual no Drive)
+- **Versão:** 2.4.7 · **versionCode:** 49 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (certificado SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v48, conferido no bloco de assinatura do APK), instala por cima da v2.4.6 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/10IYCujUepbKwx7wsUZe8t4FpgHGxuP2y/view?usp=drivesdk (pasta "Minha Despensa" › subpasta "APK")
+- **Build:** GitHub Actions, run 50622020726 (workflow `build-apk.yml`, verde; artefato `minha-despensa-nova-v2.4.7`)
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`, commit `5493d27`)
+- **Verificado dentro do APK:** manifesto (pacote `com.marcioconcampos.minhadespensa2`, versionCode 49, versionName 2.4.7), permissões `RECORD_AUDIO` e `CAMERA` presentes, mesma chave da v48, 6 plugins npm em `capacitor.plugins.json` e os plugins locais `NfceWebViewPlugin` e `VoiceInputPlugin` presentes no dex, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `a488a6520f5c68311bd5908eccf16e88`, com `DRIVE_BACKUP_FOLDER_NAME`/`driveFindOrCreateBackupFolder`), Client ID do projeto Google próprio presente 1× (nenhum outro Client ID no arquivo, o do Minhas Finanças ausente), 102 ícones SVG e logo inalterado (615 dos 617 arquivos idênticos aos da v48; mudaram só manifesto e `index.html`), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## O que mudou no app
+
+1. **Destino novo do backup:** "Sincronizar com Google Drive" procura/cria a pasta "Minha Despensa" como sempre e, dentro dela, procura/cria a subpasta "Backup" (busca pelo nome **dentro** da pasta-mãe — uma pasta "Backup" solta em outro lugar do Drive nunca é usada). O envio cai em Minha Despensa › Backup. O id da subpasta fica guardado (amarrado à conta e à pasta-mãe) e é reutilizado: nenhum backup cria pasta duplicada. Se a subpasta for apagada por fora, o próximo envio percebe (404), esquece os ids velhos, recria e tenta de novo uma vez.
+2. **Restaurar procura nos dois lugares:** "Restaurar do Google Drive" lista os backups da subpasta Backup **e** os antigos soltos na raiz de "Minha Despensa", juntos, mais novo primeiro, sem duplicar (arquivo nos dois lugares aparece uma vez só) e mostrando onde cada um está. Restaurar não cria pasta à toa: se a subpasta ainda não existir, só os antigos aparecem. Nada é movido nem apagado.
+3. **Mensagens da tela:** confirmação do envio, "último envio ao Drive", lista de restauração e o "Saiba mais" de Ajustes mostram o caminho **Minha Despensa › Backup** e explicam que backup antigo solto continua encontrável.
+4. **Estado do aparelho:** desconectar a conta Google limpa também os ids da subpasta; restaurar dados (substituir tudo) preserva conta e ids das pastas deste aparelho, como já fazia com a pasta principal. Não há sincronização automática no app — o envio é o botão "Sincronizar", que já segue o destino novo.
+
+## Checks novos (42, em `test/test-v247.js`)
+
+Drive falso com estado (pastas/arquivos com parents de verdade): primeiro backup cria Minha Despensa + subpasta Backup dentro dela e o upload cai na subpasta (não na raiz), ids guardados e último envio registrado na subpasta, confirmação e texto do último envio com o caminho; segundo backup reusa as pastas sem criar de novo e cai na mesma subpasta; Backup já existente reutilizada sem criar nada e backup antigo solto intacto; "Backup" de outro lugar ignorada e a de dentro criada; restauração juntando antigo da raiz + novo da subpasta (ordem, sem duplicar arquivo nos dois lugares, localização de cada um na lista e na tela, origem certa ao restaurar o antigo, nenhuma pasta criada ao listar); sem subpasta, antigo encontrável e listar não cria a subpasta; subpasta apagada por fora recriada no envio seguinte; falha ao preparar a subpasta não marca backup feito; desconectar limpa conta e ids; substituir tudo preserva ids do aparelho; textos/constantes na tela e no código; versão 2.4.7/v49 consistente. As asserções antigas de versão foram atualizadas para 2.4.7/v49, sem afrouxar comportamento.
+
+## Limites honestos (v2.4.7)
+
+- **O login Google real ainda está pendente de confirmação dele** — nada desta entrega foi testado no celular nem na conta real; os testes usam Drive simulado. A subpasta Backup só aparece no Drive dele depois do primeiro "Sincronizar com Google Drive" na v2.4.7 (antes disso, na pasta do app pode não haver subpasta nenhuma — é esperado).
+- As duas pastas "Minha Despensa" continuam sendo duas: a dos APKs (organizada com a subpasta APK) e a que o app cria na conta dele (onde nasce a subpasta Backup). Pelo escopo `drive.file`, o app só enxerga o que ele mesmo criou; ele não vê a pasta dos APKs e não dá para unificar as duas pelo app.
+- Os dois PDFs de análise continuam soltos na raiz da pasta dos APKs, ao lado da subpasta APK — não foram movidos porque não são APK nem documento de versão.
+
+## Checklist de testes reais para o Marcio
+
+1. **Conferir a organização dos APKs:** abrir a pasta **Minha Despensa** no Drive — tem que aparecer a pasta **APK** (e os dois PDFs de análise). Dentro de APK: todas as versões juntas, da v14 à v49; a mais recente é `minha-despensa-nova-release-v49.apk`.
+2. **Instalar a v49 por cima da versão atual** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.4.7 (v49)".
+3. **Fazer backup:** em Ajustes › Backup e sincronização, tocar em **☁️ Sincronizar com Google Drive** e entrar com a conta Google. A confirmação tem que dizer **Pasta: Minha Despensa › Backup**.
+4. **Conferir no Drive:** abrir a pasta "Minha Despensa" que o app usa (a do backup) — dentro dela tem que estar a pasta **Backup** com o arquivo `minha-despensa-backup-...json` que acabou de enviar. Enviar de novo: cai na **mesma** pasta Backup, sem criar outra.
+5. **Restaurar:** tocar em **☁️ Restaurar do Google Drive** — a lista tem que mostrar o backup novo (Minha Despensa › Backup) e, se houver, os antigos soltos (Minha Despensa), cada um com o lugar escrito. Não precisa restaurar de verdade para conferir a lista.
+6. Se algo falhar, anotar a **mensagem exata** que apareceu e mandar.
+
+---
+
 # Minha Despensa (novo) — Entrega v2.4.6 (botão 🎤 Falar com reconhecedor de voz nativo do Android)
 
 Data: 20/12/2026. O Marcio relatou: tocava no botão de falar, o app dizia que não escutou, mas na verdade não ativava nada. Causa no código: o único botão de voz do app — "🎤 Falar", ao lado do campo Item no formulário "Adicionar item" da Lista — usava a Web Speech API (`window.SpeechRecognition`/`webkitSpeechRecognition`), que a WebView do Android não implementa de forma utilizável: o microfone nunca abria e qualquer erro virava "Não consegui ouvir". Mesma chave `minhaDespensa_v1`, instala por cima da v2.4.5 sem perder dados. Testes automatizados (reconhecedor simulado/mock, **não** no aparelho real): **2.848 checks, 100% verde** (`npm test` exit 0, 45 suítes, incluindo a nova `test/test-v246.js` com 54 checks).
