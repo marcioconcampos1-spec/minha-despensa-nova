@@ -491,12 +491,12 @@ function setOffline(window, v) {
     check('abiFilters só ARM (sem x86/x86_64 de emulador)',
       /abiFilters 'arm64-v8a', 'armeabi-v7a'/.test(gradle) && !/abiFilters[^}]*x86/.test(gradle));
     check('shrinkResources ligado junto do minify', /minifyEnabled true/.test(gradle) && /shrinkResources true/.test(gradle));
-    check('versão final da evolução (2.4.6 / 47)',
-      /versionCode 48/.test(gradle) && /versionName "2\.4\.6"/.test(gradle)
-      && HTML.includes("APP_VERSION='2.4.6'"));
+    check('versão final da evolução (2.4.7 / 49)',
+      /versionCode 49/.test(gradle) && /versionName "2\.4\.7"/.test(gradle)
+      && HTML.includes("APP_VERSION='2.4.7'"));
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    check('package.json na versão final 2.4.6 e npm test inclui esta suíte',
-      pkg.version === '2.4.6' && pkg.scripts.test.includes('test-evolucao-etapa1.js'));
+    check('package.json na versão final 2.4.7 e npm test inclui esta suíte',
+      pkg.version === '2.4.7' && pkg.scripts.test.includes('test-evolucao-etapa1.js'));
   }
 
   console.log('\nEvolução etapa 1: ' + pass + ' passaram, ' + fail + ' falharam.');

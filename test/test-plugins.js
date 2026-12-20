@@ -98,16 +98,16 @@ console.log('== workflow: cap sync + verificação dentro do APK ==');
     /grep.*capacitor\.plugins\.json|fail|exit 1/.test(wf));
 }
 
-console.log('== versão 2.4.6 / v48 consistente ==');
+console.log('== versão 2.4.7 / v49 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
   const html = fs.readFileSync(path.join(ROOT, 'www', 'index.html'), 'utf8');
-  check('package.json versão 2.4.6', pkg.version === '2.4.6');
-  check('build.gradle versionCode 48', /versionCode 48\b/.test(gradle));
-  check('build.gradle versionName 2.4.6', /versionName "2\.4\.6"/.test(gradle));
-  check('rodapé "Versão 2.4.6 (v48)"', html.includes('Versão 2.4.6 (v48)'));
-  check('APP_VERSION 2.4.6', /var APP_VERSION='2\.4\.6'/.test(html));
+  check('package.json versão 2.4.7', pkg.version === '2.4.7');
+  check('build.gradle versionCode 49', /versionCode 49\b/.test(gradle));
+  check('build.gradle versionName 2.4.7', /versionName "2\.4\.7"/.test(gradle));
+  check('rodapé "Versão 2.4.7 (v49)"', html.includes('Versão 2.4.7 (v49)'));
+  check('APP_VERSION 2.4.7', /var APP_VERSION='2\.4\.7'/.test(html));
 }
 
 console.log('== login Google (v1.0.9): MainActivity + config ==');

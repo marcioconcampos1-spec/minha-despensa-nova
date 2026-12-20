@@ -254,15 +254,15 @@ const BIBLIOTECA = {
     window.close();
   }
 
-  console.log('== 7) Versão 2.4.6 / v48 ==');
+  console.log('== 7) Versão 2.4.7 / v49 ==');
   {
-    check('rodapé marca Versão 2.4.6 (v48)', HTML.includes('Versão 2.4.6 (v48)'));
-    check('APP_VERSION 2.4.6', /var APP_VERSION='2\.4\.6'/.test(HTML));
+    check('rodapé marca Versão 2.4.7 (v49)', HTML.includes('Versão 2.4.7 (v49)'));
+    check('APP_VERSION 2.4.7', /var APP_VERSION='2\.4\.7'/.test(HTML));
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-    check('package.json versão 2.4.6', pkg.version === '2.4.6');
+    check('package.json versão 2.4.7', pkg.version === '2.4.7');
     const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
-    check('build.gradle versionCode 48', /versionCode 48\b/.test(gradle));
-    check('build.gradle versionName 2.4.6', /versionName "2\.4\.6"/.test(gradle));
+    check('build.gradle versionCode 49', /versionCode 49\b/.test(gradle));
+    check('build.gradle versionName 2.4.7', /versionName "2\.4\.7"/.test(gradle));
   }
 
   console.log('\n' + pass + ' passaram, ' + fail + ' falharam');

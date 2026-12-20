@@ -551,7 +551,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.4.6 (v48)</p>
+<p class="footer">Minha Despensa • Versão 2.4.7 (v49)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -599,7 +599,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.4.6';
+var APP_VERSION='2.4.7';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -7795,7 +7795,7 @@ function renderAjustes(){
   +'<input type="file" id="backupFileInput" class="file-input-hidden" accept=".json,application/json" onchange="handleBackupFile(event)">'
   +preRestoreBackupHtml()
   +'<p class="sub" style="margin-top:12px">Fica em Documentos &gt; minha-despensa-backup-DD-MM-AAAA-HH-MM.json. Para recuperar, toque em Importar backup e escolha esse arquivo. Exportar, importar e Excel funcionam sem conta e sem internet.</p>'
-  +'<details><summary>Saiba mais</summary><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p><p class="sub"><b>Google Drive — como funciona:</b> toque em “Sincronizar com Google Drive” e entre com a sua conta Google (uma vez). O app procura no SEU Drive uma pasta chamada “Minha Despensa”; se não existir, cria automaticamente na raiz. O backup vai para dentro dessa pasta. Cada pessoa usa a PRÓPRIA conta e a PRÓPRIA pasta no PRÓPRIO Drive — nada se mistura, e o backup de uma pessoa nunca vai para o Drive de outra. O app só tem acesso aos arquivos que ELE criou no Drive (escopo drive.file): não vê o resto do seu Drive. Para sair, toque em “Sair da conta Google” — os backups já enviados ficam no Drive e os dados do aparelho não são apagados.</p><p class="sub">O Drive precisa de internet; sem conexão o botão avisa e não finge que enviou. O app continua funcionando offline: Exportar, Importar e Excel não precisam de internet nem de login.</p><p class="sub">Sem login, dá para guardar o backup do mesmo jeito: “Compartilhar backup” abre a folha do celular — lá você escolhe Google Drive ou Gmail.</p><p class="sub">Enquanto o projeto do Google estiver em modo de teste, o login só funciona para quem estiver na lista de usuários de teste do projeto (até 100 e-mails, sem custo). Abrir para qualquer pessoa depois vai precisar da verificação do Google — fica para depois.</p><p class="sub">A importação só acrescenta sem duplicar: registros com o mesmo identificador não entram duas vezes. Em caso de conflito, prevalece o mais recente, com aviso de quantos foram atualizados.</p><p class="sub"><b>Restaurar do Google Drive:</b> o botão lista os backups que o próprio app guardou na pasta “Minha Despensa” do seu Drive, com data e tamanho. Toque num deles para ver o resumo (quantos itens de lista, estoque, receitas e compras) e só então confirmar. Sem internet, sem login ou sem nenhum backup lá, o app avisa e nada é alterado.</p><p class="sub"><b>Antes de restaurar:</b> o app guarda sozinho uma cópia de como os dados estavam antes (neste aparelho e, quando dá, também em Documentos). Se a restauração não ficar do seu jeito, volte por “Restaurar a cópia de antes” aqui nesta seção. Arquivo incompleto ou corrompido é recusado antes de mexer em qualquer dado.</p><p class="sub"><b>Backup com senha (opcional):</b> “Exportar com senha” guarda o arquivo embaralhado com a sua senha — só abre com ela, nem o app consegue abrir sem. Guarde a senha num lugar seguro: <b>sem a senha, esse backup não abre</b>. O backup comum e a sincronização com o Drive continuam sem senha, como antes.</p></details>'
+  +'<details><summary>Saiba mais</summary><p class="sub" style="margin-top:8px">O Excel é só para consulta fora do app — quem restaura dados é o JSON.</p><p class="sub"><b>Google Drive — como funciona:</b> toque em “Sincronizar com Google Drive” e entre com a sua conta Google (uma vez). O app procura no SEU Drive uma pasta chamada “Minha Despensa”; se não existir, cria automaticamente na raiz. Dentro dela, o app cria/usa a subpasta “Backup” e todo backup novo cai lá — sempre na mesma pasta: Minha Despensa › Backup. Cada pessoa usa a PRÓPRIA conta e a PRÓPRIA pasta no PRÓPRIO Drive — nada se mistura, e o backup de uma pessoa nunca vai para o Drive de outra. O app só tem acesso aos arquivos que ELE criou no Drive (escopo drive.file): não vê o resto do seu Drive. Para sair, toque em “Sair da conta Google” — os backups já enviados ficam no Drive e os dados do aparelho não são apagados.</p><p class="sub">O Drive precisa de internet; sem conexão o botão avisa e não finge que enviou. O app continua funcionando offline: Exportar, Importar e Excel não precisam de internet nem de login.</p><p class="sub">Sem login, dá para guardar o backup do mesmo jeito: “Compartilhar backup” abre a folha do celular — lá você escolhe Google Drive ou Gmail.</p><p class="sub">Enquanto o projeto do Google estiver em modo de teste, o login só funciona para quem estiver na lista de usuários de teste do projeto (até 100 e-mails, sem custo). Abrir para qualquer pessoa depois vai precisar da verificação do Google — fica para depois.</p><p class="sub">A importação só acrescenta sem duplicar: registros com o mesmo identificador não entram duas vezes. Em caso de conflito, prevalece o mais recente, com aviso de quantos foram atualizados.</p><p class="sub"><b>Restaurar do Google Drive:</b> o botão lista os backups que o próprio app guardou na pasta “Minha Despensa › Backup” do seu Drive e também os backups antigos que ainda estiverem soltos na pasta “Minha Despensa”, com data, tamanho e onde cada um está. Nada é movido nem apagado. Toque num deles para ver o resumo (quantos itens de lista, estoque, receitas e compras) e só então confirmar. Sem internet, sem login ou sem nenhum backup lá, o app avisa e nada é alterado.</p><p class="sub"><b>Antes de restaurar:</b> o app guarda sozinho uma cópia de como os dados estavam antes (neste aparelho e, quando dá, também em Documentos). Se a restauração não ficar do seu jeito, volte por “Restaurar a cópia de antes” aqui nesta seção. Arquivo incompleto ou corrompido é recusado antes de mexer em qualquer dado.</p><p class="sub"><b>Backup com senha (opcional):</b> “Exportar com senha” guarda o arquivo embaralhado com a sua senha — só abre com ela, nem o app consegue abrir sem. Guarde a senha num lugar seguro: <b>sem a senha, esse backup não abre</b>. O backup comum e a sincronização com o Drive continuam sem senha, como antes.</p></details>'
   +'</div></details></section>'
 +panel('compras','comprasPanel','🛒 Compras','Orçamento mensal, pessoas em casa e forma de pagamento padrão.',
   '<p class="sub">O <b>orçamento mensal</b> mora aqui: é o valor que o Início, a Lista e Preços mostram como resumo.</p><div class="formgrid">'
@@ -8830,6 +8830,13 @@ async function shareBackupFile(dest){
    escolher a mesma conta). */
 var GOOGLE_CLIENT_ID = '390543938673-ob8lsehd8escef44926dai3k0mre2bqb.apps.googleusercontent.com'; // Client ID da Web (Google Cloud, projeto próprio "Minha Despensa"). Vazio = conexão ainda não configurada.
 var DRIVE_FOLDER_NAME = 'Minha Despensa';
+/* v2.4.7: organização do Drive pedida pelo Marcio — todo backup novo
+   cai na subpasta "Backup" dentro de "Minha Despensa" (sempre a mesma
+   pasta, criada uma vez e reutilizada). Backups antigos que já estão
+   soltos na raiz de "Minha Despensa" continuam encontráveis na
+   restauração, sem mover nem apagar nada. */
+var DRIVE_BACKUP_FOLDER_NAME = 'Backup';
+var DRIVE_BACKUP_PATH = DRIVE_FOLDER_NAME+' › '+DRIVE_BACKUP_FOLDER_NAME;
 var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 var DRIVE_TOKEN_SERVER = 'minha-despensa-google-drive';
 var driveState = { initialized: false, account: null, accessToken: null, expiresAt: 0, folderId: null };
@@ -8857,7 +8864,7 @@ function driveLastBackupText(){
   var v=db.settings&&db.settings.lastDriveBackup;
   if(!v||!v.at)return 'Nunca enviado ao Google Drive.';
   var t=backupDisplayBR(v.at);
-  return 'Último envio ao Drive: '+(t||'')+(v.fileName?' · '+v.fileName:'')+' · pasta "'+DRIVE_FOLDER_NAME+'"';
+  return 'Último envio ao Drive: '+(t||'')+(v.fileName?' · '+v.fileName:'')+' · pasta "'+DRIVE_BACKUP_PATH+'"';
 }
 function driveAccountHtml(){
   var a=driveAccount();
@@ -9011,6 +9018,47 @@ async function driveFindOrCreateFolder(token){
   if(!id)return {ok:false,error:'folder-create-failed',message:'O Google não devolveu a pasta criada. Tente de novo.'};
   return {ok:true,id:id,created:true};
 }
+/* v2.4.7: subpasta dentro de "Minha Despensa" (hoje só a "Backup").
+   Procura pelo nome DENTRO da pasta-mãe ('<mãe>' in parents) — uma
+   pasta "Backup" solta em outro lugar do Drive nunca é usada. Com
+   create=true cria se não existir; sem, só procura (restaurar não
+   cria pasta à toa). Devolve {ok, id, created}. */
+async function driveFindSubfolder(token,parentId,name,create){
+  var q="name='"+name+"' and mimeType='application/vnd.google-apps.folder' and '"+parentId+"' in parents and trashed=false";
+  var list=await driveApi('/drive/v3/files?q='+encodeURIComponent(q)+'&spaces=drive&fields=files(id,name)&pageSize=10',{method:'GET'},token);
+  if(!list.ok)return {ok:false,error:list.error,message:driveApiErrorText(list)};
+  var files=list.data&&Array.isArray(list.data.files)?list.data.files:[];
+  if(files.length&&files[0].id)return {ok:true,id:files[0].id,created:false};
+  if(!create)return {ok:true,id:null,created:false};
+  var created=await driveApi('/drive/v3/files',{method:'POST',contentType:'application/json',body:JSON.stringify({name:name,mimeType:'application/vnd.google-apps.folder',parents:[parentId]})},token);
+  if(!created.ok)return {ok:false,error:created.error,message:driveApiErrorText(created)};
+  var id=created.data&&created.data.id?created.data.id:null;
+  if(!id)return {ok:false,error:'folder-create-failed',message:'O Google não devolveu a pasta criada. Tente de novo.'};
+  return {ok:true,id:id,created:true};
+}
+async function driveFindOrCreateBackupFolder(token,parentId){
+  return driveFindSubfolder(token,parentId,DRIVE_BACKUP_FOLDER_NAME,true);
+}
+async function driveFindBackupFolderOnly(token,parentId){
+  return driveFindSubfolder(token,parentId,DRIVE_BACKUP_FOLDER_NAME,false);
+}
+/* Subpasta Backup pronta para receber o envio: reusa o id guardado
+   (mesma conta e mesma pasta-mãe) sem buscar de novo — assim nenhum
+   backup cria pasta duplicada; senão procura/cria e guarda o id. */
+async function driveEnsureBackupFolder(token,rootFolder,acc){
+  var cached=(db.settings&&db.settings.driveBackupFolderId
+    &&db.settings.driveBackupParentId===rootFolder.id
+    &&db.settings.driveAccount&&db.settings.driveAccount.email===(acc&&acc.email))
+    ?db.settings.driveBackupFolderId:null;
+  if(cached)return {ok:true,id:cached,created:false,cached:true};
+  var sub=await driveFindOrCreateBackupFolder(token,rootFolder.id);
+  if(!sub.ok)return sub;
+  if(!db.settings)db.settings={};
+  db.settings.driveBackupFolderId=sub.id;
+  db.settings.driveBackupParentId=rootFolder.id;
+  saveData();
+  return sub;
+}
 /* Envia o JSON do backup para dentro da pasta (upload multipart).
    Só devolve ok:true com a confirmação do Drive (id do arquivo). */
 async function driveUploadBackup(token,folderId,file){
@@ -9048,7 +9096,7 @@ function formatFileSize(bytes){
 function isDriveBackupName(name){
   return /^minha-despensa-backup-.+\.json$/i.test(String(name||''));
 }
-async function driveListBackups(token,folderId){
+async function driveListBackups(token,folderId,location){
   var q="'"+folderId+"' in parents and trashed=false";
   var path='/drive/v3/files?q='+encodeURIComponent(q)
     +'&spaces=drive&fields='+encodeURIComponent('files(id,name,size,modifiedTime,createdTime,mimeType)')
@@ -9059,7 +9107,8 @@ async function driveListBackups(token,folderId){
     .filter(function(f){return f&&f.id&&isDriveBackupName(f.name);})
     .map(function(f){
       return {id:f.id,name:f.name,size:Number(f.size)||0,
-        modifiedTime:f.modifiedTime||f.createdTime||'',createdTime:f.createdTime||''};
+        modifiedTime:f.modifiedTime||f.createdTime||'',createdTime:f.createdTime||'',
+        location:location||DRIVE_FOLDER_NAME};
     })
     .sort(function(a,b){return String(b.modifiedTime).localeCompare(String(a.modifiedTime));});
   return {ok:true,files:files,folderId:folderId};
@@ -9079,15 +9128,15 @@ function showDriveBackupList(files){
   var body=$('driveRestoreBody');
   if(!body)return;
   if(!driveBackupFiles.length){
-    body.innerHTML='<p class="sub">Nenhum backup encontrado na pasta “'+esc(DRIVE_FOLDER_NAME)+'” do seu Google Drive.</p>'
+    body.innerHTML='<p class="sub">Nenhum backup encontrado na pasta “'+esc(DRIVE_BACKUP_PATH)+'” (nem solto na pasta “'+esc(DRIVE_FOLDER_NAME)+'”) do seu Google Drive.</p>'
       +'<p class="sub" style="margin-top:8px">Toque em “Sincronizar com Google Drive” para enviar o primeiro backup. Nada foi alterado.</p>';
   }else{
-    body.innerHTML='<p class="sub">Backups que o app guardou na pasta “'+esc(DRIVE_FOLDER_NAME)+'” do seu Drive. Toque num deles para ver o resumo antes de restaurar — nada muda até você confirmar.</p>'
+    body.innerHTML='<p class="sub">Backups que o app guardou no seu Drive — na pasta “'+esc(DRIVE_BACKUP_PATH)+'” e os antigos soltos na pasta “'+esc(DRIVE_FOLDER_NAME)+'”. Toque num deles para ver o resumo antes de restaurar — nada muda até você confirmar.</p>'
       +driveBackupFiles.map(function(f){
         var when=backupDisplayBR(f.modifiedTime);
         var size=formatFileSize(f.size);
         return '<div class="hist-row" style="align-items:center;gap:8px"><span class="lname"><b>'+esc(f.name)+'</b>'
-          +'<br><span class="sub">'+esc(when||'data não informada')+(size?' · '+esc(size):'')+'</span></span>'
+          +'<br><span class="sub">'+esc(when||'data não informada')+(size?' · '+esc(size):'')+' · '+esc(f.location||DRIVE_FOLDER_NAME)+'</span></span>'
           +'<button class="btn secondary" type="button" onclick="restoreDriveBackupById(\''+esc(f.id)+'\')">Restaurar</button></div>';
       }).join('');
   }
@@ -9116,14 +9165,7 @@ async function listDriveBackups(){
   }
   var acc=driveAccount();
   var folderId=(db.settings&&db.settings.driveFolderId&&db.settings.driveAccount&&db.settings.driveAccount.email===(acc&&acc.email))?db.settings.driveFolderId:null;
-  var listed=null;
-  if(folderId){
-    listed=await driveListBackups(tk.token,folderId);
-    if(!listed.ok&&listed.error==='not-found'){
-      if(db.settings){db.settings.driveFolderId=null;saveData();}
-      folderId=null;listed=null;
-    }
-  }
+  var fromCache=!!folderId;
   if(!folderId){
     var folder=await driveFindFolderOnly(tk.token);
     if(!folder.ok){
@@ -9136,15 +9178,57 @@ async function listDriveBackups(){
     }
     folderId=folder.id;
     if(db.settings){db.settings.driveFolderId=folderId;saveData();}
-    listed=await driveListBackups(tk.token,folderId);
   }
-  if(!listed.ok){
-    showToast((listed.message||'Não consegui listar os backups do Drive.')+' Nada foi alterado.');
-    return {ok:false,error:listed.error||'list-failed'};
+  /* v2.4.7: procura nos DOIS lugares — subpasta "Backup" (destino
+     novo) e raiz de "Minha Despensa" (backups antigos soltos) — e
+     junta sem duplicar (mesmo arquivo aparece uma vez só). Restaurar
+     não cria pasta: a subpasta só é procurada. */
+  var rootListed=await driveListBackups(tk.token,folderId,DRIVE_FOLDER_NAME);
+  if(!rootListed.ok&&rootListed.error==='not-found'&&fromCache){
+    /* A pasta guardada não existe mais: esquece os ids e procura de novo. */
+    if(db.settings){db.settings.driveFolderId=null;db.settings.driveBackupFolderId=null;db.settings.driveBackupParentId=null;saveData();}
+    var folder2=await driveFindFolderOnly(tk.token);
+    if(!folder2.ok){
+      showToast((folder2.message||'Não consegui procurar a pasta no Drive.')+' Nada foi alterado.');
+      return {ok:false,error:folder2.error||'folder-failed'};
+    }
+    if(!folder2.id){
+      showDriveBackupList([]);
+      return {ok:false,error:'no-backups',files:[]};
+    }
+    folderId=folder2.id;
+    if(db.settings){db.settings.driveFolderId=folderId;saveData();}
+    rootListed=await driveListBackups(tk.token,folderId,DRIVE_FOLDER_NAME);
   }
-  showDriveBackupList(listed.files);
-  if(!listed.files.length)return {ok:false,error:'no-backups',files:[]};
-  return {ok:true,files:listed.files,folderId:folderId};
+  if(!rootListed.ok){
+    showToast((rootListed.message||'Não consegui listar os backups do Drive.')+' Nada foi alterado.');
+    return {ok:false,error:rootListed.error||'list-failed'};
+  }
+  var backupFolder=await driveFindBackupFolderOnly(tk.token,folderId);
+  if(!backupFolder.ok){
+    showToast((backupFolder.message||'Não consegui procurar a pasta de backup no Drive.')+' Nada foi alterado.');
+    return {ok:false,error:backupFolder.error||'folder-failed'};
+  }
+  var backupFiles=[];
+  if(backupFolder.id&&backupFolder.id!==folderId){
+    var subListed=await driveListBackups(tk.token,backupFolder.id,DRIVE_BACKUP_PATH);
+    if(!subListed.ok){
+      showToast((subListed.message||'Não consegui listar os backups do Drive.')+' Nada foi alterado.');
+      return {ok:false,error:subListed.error||'list-failed'};
+    }
+    backupFiles=subListed.files;
+    if(db.settings){db.settings.driveBackupFolderId=backupFolder.id;db.settings.driveBackupParentId=folderId;saveData();}
+  }
+  var seen={},merged=[];
+  backupFiles.concat(rootListed.files).forEach(function(f){
+    if(seen[f.id])return;
+    seen[f.id]=true;
+    merged.push(f);
+  });
+  merged.sort(function(a,b){return String(b.modifiedTime).localeCompare(String(a.modifiedTime));});
+  showDriveBackupList(merged);
+  if(!merged.length)return {ok:false,error:'no-backups',files:[]};
+  return {ok:true,files:merged,folderId:folderId,backupFolderId:backupFolder.id||null};
 }
 async function restoreDriveBackup(meta){
   if(!meta||!meta.id)return {ok:false,error:'no-file'};
@@ -9163,7 +9247,7 @@ async function restoreDriveBackup(meta){
     showToast((dl.message||'Não consegui baixar esse backup do Drive.')+' Nada foi alterado.');
     return {ok:false,error:dl.error||'download-failed'};
   }
-  var r=importBackupText(dl.text,meta.name,{origin:'Google Drive · pasta "'+DRIVE_FOLDER_NAME+'"',fileDate:meta.modifiedTime||''});
+  var r=importBackupText(dl.text,meta.name,{origin:'Google Drive · pasta "'+(meta.location||DRIVE_BACKUP_PATH)+'"',fileDate:meta.modifiedTime||''});
   if(r.ok||r.encrypted)closeDriveRestoreModal();
   else showToast(importErrorText(r.error));
   return r;
@@ -9212,16 +9296,29 @@ async function syncBackup(){
   if(!db.settings)db.settings={};
   db.settings.driveFolderId=folder.id;
   saveData();
-  var up=await driveUploadBackup(tk.token,folder.id,file);
+  /* v2.4.7: o backup cai na subpasta "Backup" (criada uma vez dentro
+     de "Minha Despensa" e reutilizada sempre — nunca duplica). */
+  var backupFolder=await driveEnsureBackupFolder(tk.token,folder,acc);
+  if(!backupFolder.ok){
+    showToast(backupFolder.message||'Não consegui preparar a pasta de backup no Drive. Tente de novo.');
+    return {ok:false,error:backupFolder.error||'folder-failed'};
+  }
+  var up=await driveUploadBackup(tk.token,backupFolder.id,file);
   if(!up.ok&&up.error==='not-found'){
     /* A pasta guardada não existe mais no Drive (foi apagada por fora):
-       esquece o id guardado, procura/cria de novo e tenta o envio 1 vez. */
-    if(db.settings){db.settings.driveFolderId=null;saveData();}
+       esquece os ids guardados, procura/cria de novo e tenta 1 vez. */
+    if(db.settings){db.settings.driveFolderId=null;db.settings.driveBackupFolderId=null;db.settings.driveBackupParentId=null;saveData();}
     var folder2=await driveFindOrCreateFolder(tk.token);
     if(folder2.ok){
       if(db.settings){db.settings.driveFolderId=folder2.id;saveData();}
-      up=await driveUploadBackup(tk.token,folder2.id,file);
-      if(up.ok)folder=folder2;
+      var backupFolder2=await driveEnsureBackupFolder(tk.token,folder2,acc);
+      if(backupFolder2.ok){
+        up=await driveUploadBackup(tk.token,backupFolder2.id,file);
+        if(up.ok){folder=folder2;backupFolder=backupFolder2;}
+      } else {
+        showToast(backupFolder2.message||'Não consegui preparar a pasta de backup no Drive. Tente de novo.');
+        return {ok:false,error:backupFolder2.error||'folder-failed'};
+      }
     } else {
       showToast(folder2.message||'Não encontrei a pasta no Drive. Tente de novo.');
       return {ok:false,error:folder2.error||'folder-failed'};
@@ -9232,18 +9329,18 @@ async function syncBackup(){
     return {ok:false,error:up.error||'upload-failed'};
   }
   if(!db.settings)db.settings={};
-  db.settings.lastDriveBackup={at:new Date().toISOString(),fileName:file.name,folderId:folder.id};
+  db.settings.lastDriveBackup={at:new Date().toISOString(),fileName:file.name,folderId:backupFolder.id,parentFolderId:folder.id};
   saveData();
   markBackupDone();
   showBackupResult('Backup enviado ao Google Drive',
     '<p class="sub">Arquivo: <b>'+esc(file.name)+'</b></p>'
-    +'<p class="sub" style="margin-top:8px">Pasta: <b>'+esc(DRIVE_FOLDER_NAME)+'</b>'+(folder.created?' (criada agora no seu Drive)':'')+'</p>'
+    +'<p class="sub" style="margin-top:8px">Pasta: <b>'+esc(DRIVE_BACKUP_PATH)+'</b>'+((folder.created||backupFolder.created)?' (criada agora no seu Drive)':'')+'</p>'
     +'<p class="sub" style="margin-top:8px">Conta: <b>'+esc(acc&&acc.email?acc.email:'')+'</b></p>'
     +'<p class="sub" style="margin-top:8px">O arquivo foi confirmado pelo Google Drive. Para recuperar, toque em “Restaurar do Google Drive” aqui em Ajustes e escolha esse arquivo.</p>',
     null,{hideShare:true,hideDownload:true,primary:'close'});
   showToast('Backup enviado ao Drive: '+file.name);
   if(page==='ajustes'){try{render();}catch(e){}}
-  return {ok:true,mode:'drive',name:file.name,folderId:folder.id,created:folder.created};
+  return {ok:true,mode:'drive',name:file.name,folderId:folder.id,backupFolderId:backupFolder.id,created:folder.created,backupCreated:!!backupFolder.created};
 }
 /* Sair da conta Google: apaga o login no plugin, o token do cofre e a
    conta/pasta guardadas. Os dados do app NÃO são apagados. */
@@ -9253,7 +9350,7 @@ async function driveDisconnect(){
     try{var SL=capSocialLogin();if(SL&&SL.logout)await SL.logout({provider:'google'});}catch(e){}
     await driveClearTokenSecure();
     driveState.account=null;driveState.accessToken=null;driveState.expiresAt=0;driveState.folderId=null;driveState.initialized=false;
-    if(db.settings){db.settings.driveAccount=null;db.settings.driveFolderId=null;saveData();}
+    if(db.settings){db.settings.driveAccount=null;db.settings.driveFolderId=null;db.settings.driveBackupFolderId=null;db.settings.driveBackupParentId=null;saveData();}
     showToast('Conta Google desconectada.');
     if(page==='ajustes'){try{render();}catch(e){}}
   });
@@ -9403,6 +9500,8 @@ function mergeBackupData(data,opts){
     var keepTheme=db.settings.theme,keepLast=db.settings.lastBackup,
         keepNotif=db.settings.notifIds,keepRem=db.settings.backupReminderId,
         keepDriveAcc=db.settings.driveAccount,keepDriveFolder=db.settings.driveFolderId,
+        keepDriveBackupFolder=db.settings.driveBackupFolderId,
+        keepDriveBackupParent=db.settings.driveBackupParentId,
         keepLastDrive=db.settings.lastDriveBackup;
     var incSettings=(incoming.settings&&typeof incoming.settings==='object')?incoming.settings:{};
     next.settings=Object.assign({},defaults().settings,incSettings);
@@ -9414,6 +9513,8 @@ function mergeBackupData(data,opts){
        (inclusive de backup de outro celular) mantém a conta local. */
     next.settings.driveAccount=keepDriveAcc;
     next.settings.driveFolderId=keepDriveFolder;
+    next.settings.driveBackupFolderId=keepDriveBackupFolder;
+    next.settings.driveBackupParentId=keepDriveBackupParent;
     next.settings.lastDriveBackup=keepLastDrive;
     /* PIN e bloqueio são do aparelho e nunca vêm no backup: restaurar
        (inclusive substituir tudo) não liga nem desliga o bloqueio. */
@@ -11927,7 +12028,7 @@ function nfceBase64ToBytes(b64){
    endereço oficial .gov.br, cookies guardados e reenviados, página
    de redirecionamento nunca é tratada como nota, e uma falha de rede
    transitória ganha uma segunda tentativa. */
-var NFCE_UA='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 MinhaDespensa/2.4.6';
+var NFCE_UA='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 MinhaDespensa/2.4.7';
 function nfceHostOf(url){
   var m=String(url||'').match(/^https?:\/\/([^\/:?#]+)/i);
   return m?m[1].toLowerCase():'';
@@ -13838,6 +13939,8 @@ window.__md={
   driveEnsureToken:driveEnsureToken,driveFindOrCreateFolder:driveFindOrCreateFolder,
   driveUploadBackup:driveUploadBackup,driveDisconnect:driveDisconnect,
   driveFindFolderOnly:driveFindFolderOnly,driveListBackups:driveListBackups,
+  driveFindSubfolder:driveFindSubfolder,driveFindOrCreateBackupFolder:driveFindOrCreateBackupFolder,
+  driveFindBackupFolderOnly:driveFindBackupFolderOnly,driveEnsureBackupFolder:driveEnsureBackupFolder,
   driveDownloadBackup:driveDownloadBackup,listDriveBackups:listDriveBackups,
   restoreDriveBackup:restoreDriveBackup,restoreDriveBackupById:restoreDriveBackupById,
   showDriveBackupList:showDriveBackupList,closeDriveRestoreModal:closeDriveRestoreModal,
@@ -13847,6 +13950,7 @@ window.__md={
   driveClearTokenSecure:driveClearTokenSecure,driveApi:driveApi,
   driveLoginErrorText:driveLoginErrorText,driveApiErrorText:driveApiErrorText,
   DRIVE_FOLDER_NAME:DRIVE_FOLDER_NAME,DRIVE_SCOPE:DRIVE_SCOPE,
+  DRIVE_BACKUP_FOLDER_NAME:DRIVE_BACKUP_FOLDER_NAME,DRIVE_BACKUP_PATH:DRIVE_BACKUP_PATH,
   get GOOGLE_CLIENT_ID(){return GOOGLE_CLIENT_ID;},
   set GOOGLE_CLIENT_ID(v){GOOGLE_CLIENT_ID=v;},
   get driveState(){return driveState;},
