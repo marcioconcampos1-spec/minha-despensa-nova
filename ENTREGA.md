@@ -1,3 +1,44 @@
+# Minha Despensa (novo) — Entrega v2.4.6 (botão 🎤 Falar com reconhecedor de voz nativo do Android)
+
+Data: 20/12/2026. O Marcio relatou: tocava no botão de falar, o app dizia que não escutou, mas na verdade não ativava nada. Causa no código: o único botão de voz do app — "🎤 Falar", ao lado do campo Item no formulário "Adicionar item" da Lista — usava a Web Speech API (`window.SpeechRecognition`/`webkitSpeechRecognition`), que a WebView do Android não implementa de forma utilizável: o microfone nunca abria e qualquer erro virava "Não consegui ouvir". Mesma chave `minhaDespensa_v1`, instala por cima da v2.4.5 sem perder dados. Testes automatizados (reconhecedor simulado/mock, **não** no aparelho real): **2.848 checks, 100% verde** (`npm test` exit 0, 45 suítes, incluindo a nova `test/test-v246.js` com 54 checks).
+
+## APK instalável (v2.4.6)
+
+- **Arquivo local:** `~/workspace/minha-despensa-nova/releases/minha-despensa-nova-release-v48.apk`
+- **Tamanho:** 12.668.987 bytes (~12,1 MB) · **MD5:** `f34bea6f79aaeefbcf1560ece40811dc` (conferido igual no Drive)
+- **Versão:** 2.4.6 · **versionCode:** 48 · **Pacote Android:** `com.marcioconcampos.minhadespensa2`
+- **Assinatura:** mesma chave das versões anteriores (certificado SHA-256 `1a6e1a9d92288772003428a6d41009897736b405daf25fc97e301bd359aabe04`, igual ao da v47, conferido com apksigner), instala por cima da v2.4.5 sem perder dados.
+- **Drive:** https://drive.google.com/file/d/1jZ8i7kRmP7IdflHFoGwr6riSeZQYNyvB/view?usp=drivesdk (pasta "Minha Despensa")
+- **Build:** GitHub Actions, run 50618055204 (workflow `build-apk.yml`, verde; artefato `minha-despensa-nova-v2.4.6`). O primeiro build (run 50617608283) falhou só na conferência nova do workflow: o manifesto binário guarda as strings em UTF-16 e o grep comum não achava `RECORD_AUDIO` (nem acharia `CAMERA`); conferência corrigida com `strings -e l` e rebuild verde.
+- **Código-fonte:** https://github.com/marcioconcampos1-spec/minha-despensa-nova (projeto local: `~/workspace/minha-despensa-nova/`, commits `a7f30ed` + `7c7f2bc`)
+- **Verificado dentro do APK:** manifesto (pacote `com.marcioconcampos.minhadespensa2`, versionCode 48, versionName 2.4.6), permissão `RECORD_AUDIO` presente (além de `CAMERA` e das demais de sempre), mesma chave da v47, 6 plugins npm em `capacitor.plugins.json` e os plugins locais `NfceWebViewPlugin` e o novo `VoiceInputPlugin` (nome `VoiceInput`) presentes no dex, `assets/public/index.html` byte-idêntico ao `www/index.html` (MD5 `7d8a9a4988afefd96f2a5cfe3d7e3477`), Client ID do projeto Google próprio presente 1× (o do Minhas Finanças ausente), 102 ícones SVG e logo inalterado (612 dos 617 arquivos idênticos aos da v47; mudaram manifesto, `index.html`, dex e baseline), bibliotecas nativas só ARM (arm64-v8a + armeabi-v7a).
+
+## O que foi corrigido
+
+1. **Reconhecimento nativo:** plugin local próprio `VoiceInput` (sem dependência nova; mesmo padrão do `NfceWebView`) usando o reconhecedor de fala do Android (`SpeechRecognizer`), idioma pt-BR, resultado parcial ligado. Permissão `RECORD_AUDIO` declarada no manifesto e pedida na hora do uso, ao tocar no 🎤. A Web Speech API ficou só como reserva fora do app (navegador de computador); dentro do app quem ouve é o nativo.
+2. **Estados claros na tela:** ao tocar, "🎤 Abrindo o microfone…" (com aviso se o celular pedir permissão); com o microfone aberto de verdade, o botão vira "🔴 Ouvindo… toque para cancelar" e o texto parcial aparece no campo Item enquanto ele fala; segundo toque cancela. O texto final entra na lista da aba aberta, como sempre foi; se não entrar (ex.: item repetido), o texto fica no campo para conferir.
+3. **Cada falha com a sua mensagem, nunca "não escutei" sem o microfone abrir:** permissão negada explica o caminho para liberar (Ajustes › Aplicativos › Minha Despensa › Permissões › Microfone); aparelho sem reconhecedor, falta de internet/serviço de voz sem resposta, silêncio, não-entendeu, microfone que não abre, reconhecedor ocupado e português indisponível têm textos próprios.
+4. **Workflow:** a verificação dentro do APK agora também exige a classe `VoiceInputPlugin` no dex e `RECORD_AUDIO` no manifesto — sem isso o build falha em vez de entregar botão morto.
+
+## Checks novos (54, em `test/test-v246.js`)
+
+Sucesso com reconhecedor simulado (start em pt-BR, "ouvindo" visível no botão e no estado, parcial preenchendo o campo Item, final entrando na lista, toast de confirmação, listener removido); permissão negada com caminho para liberar e nada adicionado; silêncio, não-entendeu, sem internet, serviço sem resposta, sem reconhecedor, microfone que não abre e português indisponível, cada um com mensagem própria e sem adicionar item; final vazio; segundo toque cancelando; sem plugin e sem Web Speech o botão avisa em vez de fingir ouvir; origem do plugin (registro no MainActivity, `RECORD_AUDIO` no plugin e no manifesto, permissão na hora do uso, reconhecedor nativo, pt-BR, parcial, queries do serviço de voz, códigos de erro próprios, JS chamando o nativo antes da Web Speech, workflow conferindo dentro do APK); versão 2.4.6/v48 consistente. As asserções antigas de versão foram atualizadas para 2.4.6/v48, sem afrouxar comportamento.
+
+## Limites honestos (v2.4.6)
+
+- **O microfone real só o aparelho dele confirma** — nada desta entrega foi testado no celular; os testes usam reconhecedor simulado e a verificação do APK prova que o plugin e a permissão foram dentro do arquivo, não que o reconhecedor do aparelho dele responde.
+- O reconhecedor de voz do Android pode precisar de internet (depende do aparelho/serviço); sem conexão, o app agora diz isso com clareza em vez de "não escutei".
+- Observação fora do escopo, sem alteração: o Minha Despensa antigo também tem botão de voz com Web Speech API (mesmo problema); no Minhas Finanças não foi encontrado botão de voz. Nenhum dos dois foi tocado.
+
+## Checklist de testes reais para o Marcio (no aparelho)
+
+1. **Instalar por cima da versão atual** e conferir: dados, listas, estoque, preços, receitas e tema intactos; rodapé "Versão 2.4.6 (v48)".
+2. **Falar um item:** na Lista, abrir "➕ Adicionar item" e tocar em **🎤 Falar**. Se o celular pedir permissão de microfone, tocar em **Permitir**. O botão tem que virar **"🔴 Ouvindo… toque para cancelar"** — falar um item (ex.: "banana"): o texto aparece no campo enquanto fala e o item entra na lista com o aviso de confirmação.
+3. **Cancelar:** tocar no 🎤 de novo enquanto estiver ouvindo — tem que avisar que cancelou, sem adicionar nada.
+4. Se algo falhar, anotar a **mensagem exata** que apareceu e mandar — cada falha agora tem texto próprio, e é ele que diz onde parou (permissão, internet, silêncio…).
+
+---
+
 # Minha Despensa (novo) — Entrega v2.4.5 (nota fiscal sem duplicar itens 5× e pagamento certo: 01-Dinheiro, sem Pix chutado)
 
 Data: 19/12/2026. O Marcio retestou a v2.4.4 no aparelho com a nota real de R$ 16,42 (3 itens: pão 0,346 kg = 4,15; pão 0,494 kg = 5,92; refrigerante 6,35; pagamento em dinheiro código 01, pago 20,00 com troco 3,58): os itens chegaram, mas a conferência mostrou "Itens marcados (15) R$ 82,10", "Total: R$ 82,10" (exatamente 5× os itens e 5× o total) e pagamento "Pix 16,42". Ele foi orientado a cancelar sem confirmar. Diagnóstico no código: cada uma das 5 abas percorridas (NFC-e, Emitente, Produtos e Serviços, Totais, Cobrança) extraía o texto inteiro da página, e a trava anti-duplicação do plugin comparava o texto cru — que muda a cada leitura pelo contador da sessão do ATF — então nunca casava e entraram 5 cópias do painel. O Pix veio do pagamento não lido caindo no padrão (e, com as cópias, o Dinheiro repetido gerava troco inventado que apagava o pagamento). Mesma chave `minhaDespensa_v1`, instala por cima da v2.4.4 sem perder dados. Testes automatizados (fixture/mock e página ATF simulada, **não** no aparelho real): **2.794 checks, 100% verde** (`npm test` exit 0, 44 suítes, incluindo a nova `test/test-v245.js` com 43 checks).
