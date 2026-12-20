@@ -902,7 +902,7 @@ public class NfceWebViewPlugin extends Plugin {
                 if (s.finished) return;
                 String text = result == null ? "" : result.optString("text", "");
                 String alt = result == null ? "" : result.optString("altText", "");
-                String joined = (text + "\n" + alt).trim();
+                String joined = joinWithoutDuplicate(text, alt);
                 String normalized = normalize(joined);
                 if (normalized.contains("descricao")
                         && (normalized.contains("qtd")
@@ -1183,7 +1183,7 @@ public class NfceWebViewPlugin extends Plugin {
                     runScript(s, "extract", "alt", result -> {
                         String text = result == null ? "" : result.optString("text", "");
                         String alt = result == null ? "" : result.optString("altText", "");
-                        String joined = (text + "\n" + alt).trim();
+                        String joined = joinWithoutDuplicate(text, alt);
                         if (normalize(joined).contains("descricao")) {
                             finishWithText(s, joined);
                         } else {
@@ -1281,6 +1281,12 @@ public class NfceWebViewPlugin extends Plugin {
         s.tabClicked = false;
         s.lastSnapshotCandidate = null;
         s.stablePolls = 0;
+        // Relendo (ex.: botão verde depois de uma leitura que não
+        // fechou): snapshots da tentativa anterior não podem se
+        // somar aos novos — era um caminho para item duplicado.
+        s.snapshots.clear();
+        s.snapshotLabels.clear();
+        s.produtosMissing = false;
         emitProgress(s, "reading", "Lendo os itens da nota…");
     }
 
@@ -1373,20 +1379,45 @@ public class NfceWebViewPlugin extends Plugin {
     }
 
     /**
-     * Guarda o snapshot da aba sem duplicar: se o texto já está
-     * contido no que foi lido (painéis todos visíveis de uma vez,
-     * por exemplo), ele é ignorado — itens nunca entram duas vezes.
+     * Guarda o snapshot da aba sem duplicar. v2.4.5: a comparação é
+     * pela IMPRESSÃO do snapshot (sem contador/relógio da sessão),
+     * não pelo texto cru. Na nota real de R$ 16,42 cada aba devolveu
+     * o texto inteiro da página e o contador da sessão mudava a cada
+     * leitura, então a trava antiga (contenção do texto cru) nunca
+     * casava: entraram 5 cópias do painel, 15 itens, R$ 82,10. Se a
+     * impressão nova já está contida no acumulado (ou é igual à de
+     * um snapshot guardado), ela é ignorada — itens nunca entram
+     * duas vezes pela mesma página relida em outra aba.
      */
     private void addSnapshot(Session s, String tab, String text) {
         if (text == null || text.trim().isEmpty()) return;
-        String normalizedNew = normalize(text);
+        String fingerprintNew = snapshotFingerprint(text).trim();
+        if (fingerprintNew.isEmpty()) return;
         StringBuilder accumulated = new StringBuilder();
         for (String snapshot : s.snapshots) {
-            accumulated.append(normalize(snapshot)).append('\n');
+            accumulated.append(snapshotFingerprint(snapshot)).append('\n');
         }
-        if (accumulated.toString().contains(normalizedNew)) return;
+        if (accumulated.toString().contains(fingerprintNew)) return;
         s.snapshots.add(text.trim());
         s.snapshotLabels.add(tab);
+    }
+
+    /**
+     * Junta texto visível + texto completo sem duplicar painel: se
+     * um já contém o outro (pela impressão, sem contador), vale só
+     * o maior. Usado na leitura manual e no estouro da espera das
+     * abas, que antes concatenavam os dois e duplicavam os itens.
+     */
+    private static String joinWithoutDuplicate(String text, String alt) {
+        String a = text == null ? "" : text.trim();
+        String b = alt == null ? "" : alt.trim();
+        if (a.isEmpty()) return b;
+        if (b.isEmpty()) return a;
+        String fa = snapshotFingerprint(a).trim();
+        String fb = snapshotFingerprint(b).trim();
+        if (!fa.isEmpty() && fb.contains(fa)) return b;
+        if (!fb.isEmpty() && fa.contains(fb)) return a;
+        return a + "\n" + b;
     }
 
     private void finishReading(Session s) {
@@ -1500,6 +1531,12 @@ public class NfceWebViewPlugin extends Plugin {
               var doc;
               try { doc = win.document; } catch (e) { return; }
               if (!doc || !doc.documentElement) return;
+              // Mesmo documento alcançado por dois quadros (cópia
+              // oculta/clone da casca) entra uma vez só: reler o
+              // mesmo painel multiplicava os itens da nota.
+              for (var oi = 0; oi < out.length; oi++) {
+                if (out[oi].doc === doc) return;
+              }
               out.push({ win: win, doc: doc });
               var frames = [];
               try { frames = doc.querySelectorAll('iframe,frame'); } catch (e) { }
@@ -1753,6 +1790,15 @@ public class NfceWebViewPlugin extends Plugin {
             function clickEntry(entry) {
               if (!entry || isDisabled(entry.el)) return false;
               try { entry.el.scrollIntoView({ block: 'center', inline: 'center' }); } catch (e) { }
+              // Sequência de um toque de verdade (mousedown/mouseup
+              // antes do click): aba antiga do ATF pode escutar só
+              // mousedown — sem trocar de painel, cada aba relia o
+              // mesmo texto e os itens multiplicavam.
+              try {
+                var Ev0 = entry.win.MouseEvent;
+                entry.el.dispatchEvent(new Ev0('mousedown', { bubbles: true, cancelable: true }));
+                entry.el.dispatchEvent(new Ev0('mouseup', { bubbles: true, cancelable: true }));
+              } catch (e) { }
               try {
                 if (entry.el.click) { entry.el.click(); return true; }
               } catch (e) { }
@@ -1887,13 +1933,54 @@ public class NfceWebViewPlugin extends Plugin {
               return false;
             }
 
+            // Painel escondido de verdade não entra no texto visível:
+            // display/visibility na cadeia (o innerText já cortava)
+            // e também painel recortado (altura ~0 com overflow
+            // hidden), que o innerText do WebView inclui — era assim
+            // que todas as abas devolviam a página inteira e os
+            // itens entravam uma vez por aba percorrida.
+            function clippedOut(el, view) {
+              try {
+                var st = view.getComputedStyle(el);
+                if (st.display === 'none' || st.visibility === 'hidden'
+                    || st.visibility === 'collapse') return true;
+                var r = el.getBoundingClientRect();
+                if (r.height <= 1 && (st.overflow === 'hidden'
+                    || st.overflowY === 'hidden' || st.overflow === 'clip'
+                    || st.overflowY === 'clip')) return true;
+              } catch (e) { }
+              return false;
+            }
+
             function visibleText(docs) {
-              var parts = [];
+              var parts = [], seenText = {};
               for (var d = 0; d < docs.length; d++) {
                 var body = docs[d].doc.body;
                 if (!body) continue;
-                var t = (body.innerText || '').trim();
-                if (t) parts.push(t);
+                var view = docs[d].win;
+                var out = [];
+                (function walk(node) {
+                  if (!node) return;
+                  if (node.nodeType === 3) { out.push(node.nodeValue); return; }
+                  if (node.nodeType !== 1) return;
+                  var tag = (node.tagName || '').toLowerCase();
+                  if (tag === 'script' || tag === 'style'
+                      || tag === 'noscript' || tag === 'svg'
+                      || tag === 'iframe') return;
+                  if (tag === 'br') { out.push('\\n'); return; }
+                  if (clippedOut(node, view)) return;
+                  var block = /^(div|p|li|tr|table|section|article|header|footer|h1|h2|h3|h4|h5|td|th|label)$/.test(tag);
+                  if (block) out.push('\\n');
+                  for (var i = 0; i < node.childNodes.length; i++) {
+                    walk(node.childNodes[i]);
+                  }
+                  if (block) out.push('\\n');
+                })(body);
+                var t = out.join('').replace(/[ \\t]+/g, ' ')
+                  .replace(/\\n\\s*\\n+/g, '\\n').trim();
+                if (!t) t = (body.innerText || '').trim();
+                // Documento repetido (clone/cópia oculta) uma vez só.
+                if (t && !seenText[t]) { seenText[t] = 1; parts.push(t); }
               }
               return parts.join('\\n').slice(0, 400000);
             }
@@ -1901,7 +1988,7 @@ public class NfceWebViewPlugin extends Plugin {
             // Texto completo (inclui cartões recolhidos), sem
             // script/style/iframe, com quebras entre blocos.
             function fullText(docs) {
-              var parts = [];
+              var parts = [], seenFull = {};
               for (var d = 0; d < docs.length; d++) {
                 var doc = docs[d].doc;
                 if (!doc.body) continue;
@@ -1920,7 +2007,7 @@ public class NfceWebViewPlugin extends Plugin {
                   .replace(/[ \\t]+/g, ' ')
                   .replace(/\\n\\s*\\n+/g, '\\n')
                   .trim();
-                if (t) parts.push(t);
+                if (t && !seenFull[t]) { seenFull[t] = 1; parts.push(t); }
               }
               return parts.join('\\n').slice(0, 400000);
             }

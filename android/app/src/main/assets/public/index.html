@@ -549,7 +549,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.4.4 (v46)</p>
+<p class="footer">Minha Despensa • Versão 2.4.5 (v47)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -597,7 +597,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.4.4';
+var APP_VERSION='2.4.5';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -6252,7 +6252,11 @@ function setProductContentUi(enc){
     :'Conteúdo de '+name+' apagado — sem ele, o app não converte embalagem para ml/g.');
 }
 function paymentOptions(sel){
-  return PAYMENT_METHODS.map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+m.label+'</option>';}).join('');
+  /* Sem forma escolhida (pagamento da nota não lido): opção vazia
+     selecionada pedindo a escolha — nunca mostrar Pix como se
+     fosse a forma lida. */
+  var placeholder=sel?'':'<option value="" selected>Escolha a forma de pagamento</option>';
+  return placeholder+PAYMENT_METHODS.map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+m.label+'</option>';}).join('');
 }
 /* v2.3.4 (Fase 3 — linhas da Lista): leitura primeiro, edição ao
    tocar. A linha normal é só leitura (desenho, nome, quantidade +
@@ -11293,11 +11297,22 @@ function nfceMoneyAfter(text,patterns){
   return null;
 }
 function nfceParsePayments(text){
-  var start=text.search(/Forma de pagamento/i);
-  if(start<0)return [];
-  var section=text.slice(start,start+1200);
-  var end=section.search(/Troco|Informa[cç][aã]o dos Tributos|Informa[cç][oõ]es gerais|EMISS[AÃ]O|Ambiente de Produ/i);
-  if(end>0)section=section.slice(0,end);
+  /* v2.4.5: a primeira ocorrência de "Forma de Pagamento" pode ser
+     a da aba NFC-e ("Forma de Pagamento: -"), bem antes da aba
+     Cobrança — e o corte antigo em "EMISSÃO"/"Troco" podia fechar a
+     seção antes do pagamento de verdade, deixando a conferência sem
+     forma lida (e ela caía no Pix padrão). Agora cada ocorrência
+     abre a sua seção e os achados se juntam; cópias repetidas do
+     painel são deduplicadas depois, conferindo com o total. */
+  var starts=[],startRe=/Forma de pagamento/gi,sm;
+  while((sm=startRe.exec(text))!==null)starts.push(sm.index);
+  if(!starts.length)return [];
+  var section=starts.map(function(s){
+    var sec=text.slice(s,s+900);
+    var end=sec.search(/Informa[cç][aã]o dos Tributos|Informa[cç][oõ]es gerais|Ambiente de Produ/i);
+    if(end>0)sec=sec.slice(0,end);
+    return sec;
+  }).join('\n');
   var defs=[
     {re:/Vale\s+Alimenta[cç][aã]o/i,method:'vale-alimentacao',label:'Vale alimentação'},
     {re:/Vale\s+Refei[cç][aã]o/i,method:'vale-refeicao',label:'Vale refeição'},
@@ -11309,7 +11324,14 @@ function nfceParsePayments(text){
     {re:/Dinheiro/i,method:'dinheiro',label:'Dinheiro'},
     {re:/Cheque/i,method:null,label:'Cheque'},
     {re:/Boleto/i,method:null,label:'Boleto'},
-    {re:/Cr[eé]dito\s+Loja/i,method:null,label:'Crédito loja'},
+    {re:/Credi[aá]rio/i,method:null,label:'Crediário'},
+    {re:/Vale\s+Presente/i,method:null,label:'Vale presente'},
+    {re:/Vale\s+Combust[ií]vel/i,method:null,label:'Vale combustível'},
+    {re:/Dep[oó]sito/i,method:null,label:'Depósito bancário'},
+    {re:/Transfer[eê]ncia/i,method:null,label:'Transferência bancária'},
+    {re:/Fidelidade|Cashback/i,method:null,label:'Programa de fidelidade / cashback'},
+    {re:/Cr[eé]dito\s+(?:em\s+)?Loja/i,method:null,label:'Crédito em loja'},
+    {re:/D[eé]bito\s+(?:em\s+)?Loja/i,method:null,label:'Débito em loja'},
     {re:/Outros/i,method:null,label:'Outros'}
   ];
   var found=[];
@@ -11371,26 +11393,30 @@ function nfceParseItemsFromTabs(text){
     }
     var codeM=seg.match(/C[oó]digo(?:\s+de\s+Barras)?\s*:?\s*([0-9]{8,14})\b/i);
     var it=nfceItemFromParts(dm[1],qty,um?um[1]:'UN',unitPrice,total,codeM?codeM[1]:'');
-    if(it&&/[A-Za-zÀ-ÿ]{2,}/.test(it.name))items.push(it);
+    /* v2.4.5: o número do item na nota vai junto — é ele que separa
+       cópia repetida do painel (mesmo número) de item repetido de
+       verdade (o mesmo pão nos itens 1 e 2, números diferentes). */
+    if(it&&/[A-Za-zÀ-ÿ]{2,}/.test(it.name)){it.num=starts[i].num;items.push(it);}
   }
   return items;
 }
-/* Códigos tPag da NF-e/NFC-e (tabela fiscal usual): 01 dinheiro,
-   02 cheque, 03 cartão de crédito, 04 cartão de débito, 05 crédito
-   loja, 10 vale alimentação, 11 vale refeição, 12 vale presente,
-   13 vale combustível, 14 duplicata mercantil, 15 boleto bancário,
-   16 depósito bancário, 17 Pix (dinâmico), 18 transferência
-   bancária/carteira digital, 19 programa de fidelidade/cashback,
-   20 Pix (estático), 21 crédito em loja, 22 pagamento eletrônico
-   não informado, 90 sem pagamento, 99 outros. Só os que o app sabe
-   lançar ganham method; os demais vêm com method null e rótulo
-   claro — a conferência pede ajuste, nada é inventado. */
+/* Códigos tPag da NF-e/NFC-e (tabela fiscal usual, conferida
+   inteira na v2.4.5): 01 dinheiro, 02 cheque, 03 cartão de crédito,
+   04 cartão de débito, 05 crediário, 10 vale alimentação, 11 vale
+   refeição, 12 vale presente, 13 vale combustível, 14 duplicata
+   mercantil, 15 boleto bancário, 16 depósito bancário, 17 Pix
+   (dinâmico), 18 transferência bancária/carteira digital, 19
+   programa de fidelidade/cashback, 20 Pix (estático), 21 crédito em
+   loja, 22 débito em loja, 90 sem pagamento, 99 outros. Só os que o
+   app sabe lançar ganham method; os demais vêm com method null e
+   rótulo claro — a conferência pede para ele escolher a forma,
+   nada é inventado (nunca cai no Pix padrão). */
 var NFCE_PAY_CODES={
   '01':{method:'dinheiro',label:'Dinheiro'},
   '02':{method:null,label:'Cheque'},
   '03':{method:'cartao',label:'Cartão de crédito'},
   '04':{method:'cartao',label:'Cartão de débito'},
-  '05':{method:null,label:'Crédito loja'},
+  '05':{method:null,label:'Crediário'},
   '10':{method:'vale-alimentacao',label:'Vale alimentação'},
   '11':{method:'vale-refeicao',label:'Vale refeição'},
   '12':{method:null,label:'Vale presente'},
@@ -11403,30 +11429,51 @@ var NFCE_PAY_CODES={
   '19':{method:null,label:'Programa de fidelidade / cashback'},
   '20':{method:'pix',label:'Pix'},
   '21':{method:null,label:'Crédito em loja'},
-  '22':{method:null,label:'Pagamento eletrônico não informado'},
+  '22':{method:null,label:'Débito em loja'},
   '90':{method:null,label:'Sem pagamento'},
   '99':{method:null,label:'Outros'}
 };
 /* Pagamento da aba Cobrança: pares "Forma de Pagamento: 01-Dinheiro"
    + "Valor do Pagamento: 20,00". O "Forma de Pagamento: -" da aba
-   NFC-e não casa (exige o código de 2 números). */
+   NFC-e não casa (exige o código de 2 números). v2.4.5: forma e
+   valor são coletados separados e pareados pela ordem, então campo
+   no meio do cartão ("Data do Pagamento", "CNPJ da credenciadora"
+   etc.), valor antes da forma, código sem hífen ("01 Dinheiro") e
+   rótulo/valor em linhas separadas não quebram mais a leitura —
+   era um dos caminhos para o pagamento sumir e virar Pix padrão. */
 function nfceParsePaymentsTabs(text){
   var flat=String(text||'').replace(/\s*\|\s*/g,' ').replace(/\s+/g,' ');
-  var out=[],m;
-  var re=/Forma de Pagamento\s*:?\s*(\d{2})\s*[-–—]\s*(.+?)\s+Valor do Pagamento\s*:?\s*R?\$?\s*([\d.,]+)/gi;
-  while((m=re.exec(flat))!==null){
-    var def=NFCE_PAY_CODES[m[1]]||{method:null,label:nfceCleanName(m[2])||('Forma '+m[1])};
-    var amount=nfceParseNumber(m[3]);
-    if(amount>0&&m[1]!=='90')out.push({method:def.method,label:def.label,amount:round2(amount),code:m[1]});
+  var formas=[],valores=[],m;
+  var reForma=/Forma de Pagamento\s*:?\s*(\d{2})(?:\s*[-–—]\s*|\s+)([A-Za-zÀ-ÿ].{1,120}?)(?=\s+(?:Valor do Pagamento|Forma de Pagamento|Troco|Valor do Troco)\b|\s*$)/gi;
+  while((m=reForma.exec(flat))!==null){
+    formas.push({index:m.index,code:m[1],
+      labelText:nfceCleanName(String(m[2]).split(/\s+(?:Data|CNPJ|CPF|Valor|Troco|Bandeira|Autoriza)/i)[0])});
   }
-  if(out.length)return out;
-  /* Variante: valor antes da forma no cartão. */
-  var re2=/Valor do Pagamento\s*:?\s*R?\$?\s*([\d.,]+)\s+Forma de Pagamento\s*:?\s*(\d{2})\s*[-–—]\s*([^\d]{2,60}?)(?=\s+Forma de Pagamento|\s+Troco|\s*$)/gi;
-  while((m=re2.exec(flat))!==null){
-    var def2=NFCE_PAY_CODES[m[2]]||{method:null,label:nfceCleanName(m[3])};
-    var amount2=nfceParseNumber(m[1]);
-    if(amount2>0&&m[2]!=='90')out.push({method:def2.method,label:def2.label,amount:round2(amount2),code:m[2]});
+  var reValor=/Valor do Pagamento\s*:?\s*R?\$?\s*([\d]{1,3}(?:\.[\d]{3})*,[\d]{2}|[\d]+,[\d]{2}|[\d]+\.[\d]{2})/gi;
+  while((m=reValor.exec(flat))!==null){
+    valores.push({index:m.index,amount:nfceParseNumber(m[1]),used:false});
   }
+  var out=[];
+  formas.forEach(function(f,fi){
+    if(f.code==='90')return;
+    /* Valor do mesmo cartão: o primeiro "Valor do Pagamento" depois
+       da forma e antes da próxima forma; se não houver (cartão com
+       valor antes da forma), o último valor livre antes dela. */
+    var nextIndex=fi+1<formas.length?formas[fi+1].index:Infinity;
+    var pick=null;
+    for(var i=0;i<valores.length;i++){
+      if(!valores[i].used&&valores[i].index>f.index&&valores[i].index<nextIndex){pick=valores[i];break;}
+    }
+    if(!pick){
+      for(var j=valores.length-1;j>=0;j--){
+        if(!valores[j].used&&valores[j].index<f.index){pick=valores[j];break;}
+      }
+    }
+    if(!pick||!(pick.amount>0))return;
+    pick.used=true;
+    var def=NFCE_PAY_CODES[f.code]||{method:null,label:f.labelText||('Forma '+f.code)};
+    out.push({method:def.method,label:def.label,amount:round2(pick.amount),code:f.code});
+  });
   return out;
 }
 /* Emitente na página em abas: cartões rótulo/valor ("Nome" /
@@ -11448,6 +11495,78 @@ function nfceParseMarketFromTabs(lines){
     return value.replace(/,?\s*CNPJ.*$/i,'');
   }
   return '';
+}
+/* v2.4.5 — trava contra painel repetido. Na leitura real da nota de
+   R$ 16,42 a conferência mostrou 15 itens / R$ 82,10: exatamente
+   5× os 3 itens — uma cópia do painel para cada uma das 5 abas
+   percorridas (a extração traz o texto inteiro da página a cada
+   aba e a trava antiga de snapshot comparava o texto cru, que muda
+   a cada leitura pelo contador da sessão). A origem foi corrigida
+   no plugin (snapshot deduplicado pela impressão sem contador,
+   texto só do que está visível, snapshots limpos ao reler), e aqui
+   fica a trava de segurança no leitor:
+   - item com número: mesmo número + descrição + quantidade + valor
+     é cópia do painel, fica só a primeira ocorrência. Item repetido
+     de verdade tem número diferente (pão nos itens 1 e 2) e fica.
+   - item sem número (leitores antigos): só deduplica se a soma for
+     múltiplo exato do total da nota e a soma deduplicada fechar
+     com o total — linha repetida legítima sem duplicação do painel
+     não é apagada. */
+function nfceItemKey(it,withNum){
+  return (withNum&&it.num!=null?it.num+'|':'')
+    +normText(it.name)+'|'+it.qty+'|'+(it.unitRaw||it.unit||'')+'|'+round2(it.total);
+}
+function nfceDedupeItems(items,expectedSum){
+  var seen={},out=[],removed=0;
+  items.forEach(function(it){
+    if(it.num!=null){
+      var k=nfceItemKey(it,true);
+      if(seen[k]){removed++;return;}
+      seen[k]=true;
+    }
+    out.push(it);
+  });
+  var sum=round2(out.reduce(function(a,it){return a+it.total;},0));
+  if(expectedSum>0&&sum>expectedSum+0.02){
+    var ratio=sum/expectedSum;
+    if(Math.abs(ratio-Math.round(ratio))<0.001&&Math.round(ratio)>=2){
+      var seen2={},dedup=[];
+      out.forEach(function(it){
+        var k=nfceItemKey(it,false);
+        if(seen2[k])return;
+        seen2[k]=true;dedup.push(it);
+      });
+      var dedupSum=round2(dedup.reduce(function(a,it){return a+it.total;},0));
+      if(Math.abs(dedupSum-expectedSum)<=0.02){
+        removed+=out.length-dedup.length;
+        out=dedup;
+      }
+    }
+  }
+  return {items:out,removed:removed};
+}
+/* Pagamento repetido pela mesma cópia de painel: só deduplica
+   entradas idênticas (código/forma + valor) se a soma for múltiplo
+   exato da soma deduplicada e a deduplicada fechar com o total da
+   nota (ou passar dele só pelo troco do dinheiro). Pagamento
+   dividido de verdade em duas formas iguais não é apagado. */
+function nfceDedupePayments(payments,valueToPay){
+  if(!payments||payments.length<2||!(valueToPay>0))return payments;
+  var seen={},dedup=[];
+  payments.forEach(function(p){
+    var k=(p.code||p.method||p.label||'')+'|'+round2(p.amount);
+    if(seen[k])return;
+    seen[k]=true;dedup.push(p);
+  });
+  if(dedup.length===payments.length)return payments;
+  var sum=round2(payments.reduce(function(a,p){return a+p.amount;},0));
+  var dedupSum=round2(dedup.reduce(function(a,p){return a+p.amount;},0));
+  if(!(dedupSum>0))return payments;
+  var ratio=sum/dedupSum;
+  if(Math.abs(ratio-Math.round(ratio))>0.001||Math.round(ratio)<2)return payments;
+  var fits=Math.abs(dedupSum-valueToPay)<=0.01
+    ||(dedupSum>valueToPay&&dedup.some(function(p){return p.method==='dinheiro';}));
+  return fits?dedup:payments;
 }
 function nfceParseHtml(html,key){
   var raw=String(html||'');
@@ -11541,6 +11660,15 @@ function nfceParseHtml(html,key){
     /Valor Total(?!\s+dos Produtos|\s+da NFC-e)\s*:?\s*(?:R\$)?\s*:?\s*([\d.,]+)/i]);
   if(discount==null)discount=0;
   if(surcharge==null)surcharge=0;
+  /* v2.4.5: deduplica cópia de painel e confere a soma com o total
+     da nota antes de qualquer conta (desconto implícito, troco,
+     conferência). O total da nota é a referência: soma múltiplo
+     exato dele é duplicação, não compra maior. */
+  var expectedSum=totalValue!=null?totalValue
+    :(valueToPay!=null?round2(valueToPay+discount-surcharge):0);
+  var deduped=nfceDedupeItems(items,expectedSum);
+  items=deduped.items;
+  itemsSum=round2(items.reduce(function(a,it){return a+it.total;},0));
   if(valueToPay==null)valueToPay=round2(itemsSum-discount+surcharge);
   /* Desconto/acréscimo implícitos: bruto dos produtos diferente do
      valor da nota, sem linha própria de desconto/acréscimo. */
@@ -11554,6 +11682,10 @@ function nfceParseHtml(html,key){
      leitor antigo (nome + valor) fica de reserva. */
   var payments=nfceParsePaymentsTabs(text);
   if(!payments.length)payments=nfceParsePayments(text);
+  /* Cópia repetida do painel Cobrança não vira pagamento repetido:
+     deduplica antes de inferir o troco (sem isso, 5× Dinheiro
+     20,00 gerava troco inventado de 83,58 e apagava o pagamento). */
+  payments=nfceDedupePayments(payments,valueToPay);
   /* Troco que não aparece na página em abas: pago maior que o total
      implica troco (dinheiro 20,00 numa nota de 16,42 = 3,58). */
   if(!troco&&payments.length&&valueToPay>0){
@@ -11573,11 +11705,20 @@ function nfceParseHtml(html,key){
       payments=payments.filter(function(pay){return pay.amount>0;});
     }
   }
+  /* Validação cruzada: soma dos itens × total da nota. Se ainda
+     divergir depois da deduplicação, a conferência avisa com
+     clareza (e mostra o total da nota) em vez de apresentar a soma
+     errada como certa. */
+  var expectedItemsSum=totalValue!=null?round2(totalValue)
+    :round2(valueToPay+discount-surcharge);
+  var totalMismatch=Math.abs(itemsSum-expectedItemsSum)>0.02;
   return {ok:true,note:{
     key:key||'',market:market,cnpj:cnpjMatch?cnpjMatch[1]:'',
     date:dateISO,time:timeText,items:items,itemsSum:itemsSum,
     totalValue:totalValue,discount:round2(discount),surcharge:round2(surcharge),
-    valueToPay:round2(valueToPay),troco:round2(troco),payments:payments
+    valueToPay:round2(valueToPay),troco:round2(troco),payments:payments,
+    duplicatesRemoved:deduped.removed,totalMismatch:totalMismatch,
+    expectedItemsSum:expectedItemsSum
   }};
 }
 
@@ -11660,7 +11801,7 @@ function nfceBase64ToBytes(b64){
    endereço oficial .gov.br, cookies guardados e reenviados, página
    de redirecionamento nunca é tratada como nota, e uma falha de rede
    transitória ganha uma segunda tentativa. */
-var NFCE_UA='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 MinhaDespensa/2.4.4';
+var NFCE_UA='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 MinhaDespensa/2.4.5';
 function nfceHostOf(url){
   var m=String(url||'').match(/^https?:\/\/([^\/:?#]+)/i);
   return m?m[1].toLowerCase():'';
@@ -12471,10 +12612,16 @@ function nfceBuildReview(note,key,url){
       expiryEdited:false
     };
   });
-  var payments=(note.payments||[]).filter(function(p){return p.method;})
-    .map(function(p){return {method:p.method,amount:p.amount};});
+  /* v2.4.5: forma de pagamento não lida (ou lida mas sem forma
+     lançável no app, ex.: cheque/crediário) NUNCA vira Pix padrão —
+     era o "Pix 16,42" numa nota paga em dinheiro. Vem sem forma
+     escolhida, com o rótulo que veio na nota, e ele escolhe na
+     conferência; confirmar sem escolher é recusado com aviso. */
+  var payments=(note.payments||[])
+    .map(function(p){return {method:p.method||'',amount:p.amount,
+      label:p.label||'',code:p.code||''};});
   if(!payments.length){
-    payments=[{method:(db.settings&&db.settings.defaultPayment)||'pix',amount:note.valueToPay}];
+    payments=[{method:'',amount:note.valueToPay,label:'',code:'',unknown:true}];
   }
   /* v1.5.0: se ele já ajustou o nome deste mercado antes, o campo
      já vem com o nome bonito; o nome original da nota fica guardado
@@ -12517,6 +12664,11 @@ function confirmNfceImport(review){
   }
   var totals=nfceReviewTotals(review);
   if(totals.toPay<0)return {ok:false,error:'O desconto ficou maior que o total dos itens marcados. Confira o desconto.'};
+  /* Forma não lida na nota não é chutada: ele escolhe antes. */
+  var semForma=(review.payments||[]).some(function(p){
+    return num(p.amount)>0&&!PAYMENT_METHODS.some(function(m){return m.id===p.method;});
+  });
+  if(semForma)return {ok:false,error:'Escolha a forma de pagamento em "Como pagou" — não consegui ler essa parte na nota, então não chutei nenhuma forma.'};
   if(Math.abs(totals.payDiff)>0.01){
     return {ok:false,error:'A soma das formas de pagamento ('+fmtBRL(totals.paidSum)+') não fecha com o valor a pagar ('+fmtBRL(totals.toPay)+'). Ajuste os valores de pagamento.'};
   }
@@ -12906,9 +13058,21 @@ function renderNfceReview(){
   if(!review||!b)return;
   nfceSetConfirmVisible(true);
   var totals=nfceReviewTotals(review);
-  var footTotal=$('nfceFooterTotal');
-  if(footTotal){footTotal.style.display='';footTotal.textContent='Total: '+fmtBRL(totals.toPay);}
   var note=review.note||{};
+  /* v2.4.5: soma dos itens × total da nota. Se divergir com todos
+     os itens marcados, o rodapé mostra o total DA NOTA (não a soma
+     errada como se fosse certa) e o aviso abaixo explica. */
+  var allSelected=review.items.length>0&&review.items.every(function(it){return it.selected;});
+  var noteTotal=note.valueToPay!=null?num(note.valueToPay):null;
+  var sumMismatch=allSelected&&noteTotal!=null
+    &&Math.abs(round2(totals.gross-totals.discount+totals.surcharge)-noteTotal)>0.02;
+  var footTotal=$('nfceFooterTotal');
+  if(footTotal){
+    footTotal.style.display='';
+    footTotal.textContent=sumMismatch
+      ?'Total da nota: '+fmtBRL(noteTotal)
+      :'Total: '+fmtBRL(totals.toPay);
+  }
   var rows=review.items.map(function(it,idx){
     var sub=round2(num(it.qty)*num(it.price));
     var matchTxt='';
@@ -12938,7 +13102,14 @@ function renderNfceReview(){
       +'</div>';
   }).join('');
   var payHtml=review.payments.map(function(p,idx){
-    return '<div class="formgrid" style="grid-template-columns:1fr 1fr auto;align-items:end;margin-bottom:8px">'
+    var payNote='';
+    if(!p.method&&p.unknown){
+      payNote='<p class="notice">⚠ Não consegui ler a forma de pagamento na nota, então não chutei nenhuma — escolha como você pagou.</p>';
+    }else if(!p.method&&p.label){
+      payNote='<p class="notice">⚠ Na nota veio "'+esc(p.label)+'"'+(p.code?' (código '+esc(p.code)+')':'')
+        +', que o app não lança direto — escolha a forma mais parecida.</p>';
+    }
+    return payNote+'<div class="formgrid" style="grid-template-columns:1fr 1fr auto;align-items:end;margin-bottom:8px">'
       +'<div class="field"><label>Forma</label><select data-nfce-pay-method="'+idx+'" onchange="nfceReviewChanged(false)">'+paymentOptions(p.method)+'</select></div>'
       +'<div class="field"><label>Valor (R$)</label><input type="number" min="0" step="0.01" inputmode="decimal" value="'+p.amount+'" data-nfce-pay-amount="'+idx+'" onchange="nfceReviewChanged(false)" placeholder="0,00"></div>'
       +'<button type="button" class="btn secondary" onclick="nfceRemovePayment('+idx+')" aria-label="Remover forma de pagamento">✕</button></div>';
@@ -12974,7 +13145,13 @@ function renderNfceReview(){
     +'<div class="totals"><div><div class="sub">Itens marcados ('+totals.count+')</div>'+fmtBRL(totals.gross)+'</div>'
     +'<div><div class="sub">Desconto</div>'+fmtBRL(totals.discount)+'</div>'
     +(totals.surcharge>0?'<div><div class="sub">Acréscimo</div>'+fmtBRL(totals.surcharge)+'</div>':'')
+    +(noteTotal!=null?'<div><div class="sub">Total da nota</div>'+fmtBRL(noteTotal)+'</div>':'')
     +'<div><div class="sub">Valor a pagar</div>'+fmtBRL(totals.toPay)+'</div></div>'
+    +(sumMismatch
+      ?'<p class="notice">⚠ A soma dos itens marcados ('+fmtBRL(round2(totals.gross-totals.discount+totals.surcharge))
+        +') não bate com o total da nota ('+fmtBRL(noteTotal)
+        +'). Confira os itens, as quantidades e os preços contra o papel antes de guardar — pode ter faltado ou sobrado item na leitura.</p>'
+      :'')
     +payWarn
     +'<p class="sub">Ao confirmar: os itens marcados entram no estoque, a compra fecha junto (com a data da nota, entrando no orçamento do mês) e os preços vão para a aba Preços. Cada item entra no local e com a validade que você conferiu, e a validade confirmada fica lembrada para sugerir igual depois.</p>';
 }
@@ -13573,6 +13750,8 @@ window.__md={
   nfceFindConsultaForm:nfceFindConsultaForm,nfceFindAbasAction:nfceFindAbasAction,
   nfceDetectCaptcha:nfceDetectCaptcha,nfceDetectSessionExpired:nfceDetectSessionExpired,
   nfceParseItemsFromTabs:nfceParseItemsFromTabs,nfceParsePaymentsTabs:nfceParsePaymentsTabs,
+  nfceDedupeItems:nfceDedupeItems,nfceDedupePayments:nfceDedupePayments,
+  NFCE_PAY_CODES:NFCE_PAY_CODES,paymentOptions:paymentOptions,
   nfceBuildReview:nfceBuildReview,nfceReviewTotals:nfceReviewTotals,
   confirmNfceImport:confirmNfceImport,openNfceImport:openNfceImport,
   closeNfceImport:closeNfceImport,renderNfceIntro:renderNfceIntro,
