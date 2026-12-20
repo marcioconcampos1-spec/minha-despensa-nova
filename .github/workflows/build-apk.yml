@@ -97,7 +97,9 @@ jobs:
           # permissão RECORD_AUDIO no manifesto binário.
           test "$(unzip -p "$APK" 'classes*.dex' | grep -a -c 'Lcom/marcioconcampos/minhadespensa2/VoiceInputPlugin;')" -gt 0 || { echo 'FALHOU: classe local VoiceInputPlugin ausente do dex do APK'; exit 1; }
           test "$(unzip -p "$APK" 'classes*.dex' | grep -a -c 'VoiceInput')" -gt 0 || { echo 'FALHOU: nome do plugin VoiceInput ausente do dex do APK'; exit 1; }
-          test "$(unzip -p "$APK" AndroidManifest.xml | grep -a -c 'RECORD_AUDIO')" -gt 0 || { echo 'FALHOU: permissão RECORD_AUDIO ausente do manifesto do APK'; exit 1; }
+          # O manifesto binário guarda as strings em UTF-16: grep
+          # comum não acha nem CAMERA. strings -e l lê UTF-16LE.
+          test "$(unzip -p "$APK" AndroidManifest.xml | strings -e l | grep -c 'RECORD_AUDIO')" -gt 0 || { echo 'FALHOU: permissão RECORD_AUDIO ausente do manifesto do APK'; exit 1; }
           echo 'OK: APK contém a classe local VoiceInputPlugin (plugin VoiceInput) no dex e RECORD_AUDIO no manifesto'
 
       - name: Guardar APK gerado
