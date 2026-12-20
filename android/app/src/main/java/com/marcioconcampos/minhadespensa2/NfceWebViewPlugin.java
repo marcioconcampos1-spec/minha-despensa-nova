@@ -57,7 +57,23 @@ import org.json.JSONTokener;
  *        INVALID_URL
  *   NfceWebView.cancelConsulta({}) -> {}
  *   evento "progress" {stage, message}
- *     stages: opening, consulting, reading, captcha
+ *     stages: opening, consulting, reading, captcha, manual
+ *
+ * v2.4.4 — a v2.4.3 abria a janelinha e a nota até aparecia, mas
+ * nenhum item chegava ao app. Causa provável no código: a casca ATF
+ * embute o conteúdo num iframe; se esse iframe é de outra origem
+ * (subdomínio diferente), o script injetado no quadro principal não
+ * lê nem clica dentro dele — e a v2.4.3 descartava esse iframe em
+ * silêncio, sem diagnóstico, até o limite de tempo fechar tudo com
+ * erro genérico. Agora: (1) a sondagem relata os iframes de outra
+ * origem e, sendo o conteúdo principal em .gov.br oficial, o quadro
+ * principal navega direto para ele (tudo na mesma origem); (2) a
+ * busca de Consultar/Exibir em abas/abas é tolerante (texto
+ * normalizado, qualquer elemento clicável, alt/title/aria-label);
+ * (3) toda falha diz a etapa (abrir, consultar, exibir em abas, ler
+ * os itens) e, quando a página carregou mas a automação travou, a
+ * janela NÃO fecha sem dizer nada: fica aberta com o botão "Já estou
+ * vendo os itens — ler agora" para a leitura manual no estado certo.
  *
  * Segurança: só navega em https de host .gov.br; subrecursos só
  * .gov.br e os hosts do reCAPTCHA (www.google.com, www.gstatic.com,
@@ -77,10 +93,14 @@ public class NfceWebViewPlugin extends Plugin {
     private static final int MAX_EXIBIR_CLICKS = 3;
     private static final int MAX_SESSION_RELOADS = 2;
     private static final long MIN_MS_BETWEEN_CONSULT_CLICKS = 6_000L;
-    private static final long OPENING_SOFT_LIMIT_MS = 75_000L;
-    private static final long CONSULTING_SOFT_LIMIT_MS = 75_000L;
-    private static final long WAIT_TABS_SOFT_LIMIT_MS = 30_000L;
+    private static final long OPENING_SOFT_LIMIT_MS = 90_000L;
+    private static final long CONSULTING_SOFT_LIMIT_MS = 90_000L;
+    private static final long WAIT_TABS_SOFT_LIMIT_MS = 45_000L;
     private static final int MAX_TEXT_CHARS = 400_000;
+    /** Navegações do quadro principal para o iframe de conteúdo. */
+    private static final int MAX_FRAME_NAVIGATIONS = 3;
+    /** Sondagens seguidas sem resposta antes de desistir da etapa. */
+    private static final int MAX_NULL_PROBES = 25;
 
     /** Abas lidas, nesta ordem. Só as necessárias ao parser, para não
      *  duplicar itens nem gastar tempo nas demais. */
@@ -96,7 +116,12 @@ public class NfceWebViewPlugin extends Plugin {
         OPENING,      // aguardando o formulário (ou resultado direto)
         CONSULTING,   // clicou Consultar, aguardando "Exibir em abas"
         WAIT_TABS,    // clicou "Exibir em abas", aguardando as abas
-        READING       // percorrendo as abas e extraindo o texto
+        READING,      // percorrendo as abas e extraindo o texto
+        MANUAL_WAIT   // automação travou com a página aberta: espera
+                      // a pessoa deixar os itens visíveis e tocar em
+                      // "Já estou vendo os itens — ler agora" (a
+                      // sondagem continua: se as abas aparecerem, a
+                      // leitura retoma sozinha)
     }
 
     /** Uma consulta por vez; tudo roda na thread principal. */
@@ -133,6 +158,12 @@ public class NfceWebViewPlugin extends Plugin {
         long lastAlertMs = 0L;
         int mainFrameHttpError = 0;
         boolean mainFrameLoaded = false;
+        int frameNavigations = 0;
+        int crossFrameSeen = 0;
+        int nullProbes = 0;
+        final java.util.Set<String> visitedFrameUrls = new java.util.HashSet<>();
+        String manualHintStage = "abrir a consulta";
+        Runnable tickRunnable;
 
         // Leitura das abas
         int tabIndex = 0;
@@ -253,7 +284,7 @@ public class NfceWebViewPlugin extends Plugin {
                 scheduleTick(s, POLL_MS);
             });
         } catch (Exception e) {
-            finishWithError(s, "Não foi possível abrir a consulta da SEFAZ.", "WEBVIEW_ERROR");
+            finishWithError(s, "Etapa: abrir a consulta — não foi possível abrir a janelinha da SEFAZ.", "WEBVIEW_ERROR");
         }
     }
 
@@ -306,6 +337,37 @@ public class NfceWebViewPlugin extends Plugin {
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ));
 
+        // Rodapé: dica + leitura manual + cancelar. O botão manual
+        // existe desde a abertura: se a nota aparecer na tela e a
+        // automação não trouxer nada, a pessoa aciona a leitura no
+        // estado certo em vez de esperar o tempo vencer.
+        TextView hint = new TextView(activity);
+        hint.setText("Se a nota aparecer e nada acontecer, deixe os itens "
+            + "visíveis na página e toque no botão verde.");
+        hint.setTextColor(Color.rgb(55, 65, 81));
+        hint.setTextSize(13);
+        int margin = Math.round(12 * density);
+        LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        hintParams.setMargins(margin, margin, margin, 0);
+        root.addView(hint, hintParams);
+
+        Button manualButton = new Button(activity);
+        manualButton.setText("Já estou vendo os itens — ler agora");
+        manualButton.setTextSize(16);
+        manualButton.setAllCaps(false);
+        manualButton.setBackgroundColor(Color.rgb(22, 163, 74));
+        manualButton.setTextColor(Color.WHITE);
+        manualButton.setOnClickListener(v -> manualRead(s));
+        LinearLayout.LayoutParams manualParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        manualParams.setMargins(margin, Math.round(8 * density), margin, 0);
+        root.addView(manualButton, manualParams);
+
         Button cancelButton = new Button(activity);
         cancelButton.setText("Cancelar consulta");
         cancelButton.setTextSize(16);
@@ -316,8 +378,7 @@ public class NfceWebViewPlugin extends Plugin {
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        int margin = Math.round(12 * density);
-        cancelParams.setMargins(margin, margin, margin, margin);
+        cancelParams.setMargins(margin, Math.round(8 * density), margin, margin);
         root.addView(cancelButton, cancelParams);
 
         Dialog dialog = new Dialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
@@ -341,7 +402,13 @@ public class NfceWebViewPlugin extends Plugin {
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
         settings.setTextZoom(100);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        // O ATF é um sistema antigo: parte dos arquivos dele pode
+        // vir em http no mesmo host oficial. Com NEVER_ALLOW esses
+        // scripts morriam e os botões da página não faziam nada (a
+        // nota aparecia, mas Consultar/Exibir em abas não reagiam).
+        // COMPATIBILITY só libera o que o interceptador abaixo
+        // aprovar: .gov.br oficial e reCAPTCHA, sempre.
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
@@ -349,12 +416,22 @@ public class NfceWebViewPlugin extends Plugin {
         settings.setGeolocationEnabled(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
         settings.setSafeBrowsingEnabled(true);
-        // User-agent do Chrome do próprio aparelho, sem o marcador
-        // "; wv" de WebView, para a página se comportar como no
-        // navegador. Nenhuma identificação estranha é acrescentada.
+        // User-agent de Chrome de computador, com a mesma versão do
+        // Chrome do aparelho. O próprio portal avisa que os serviços
+        // do ATF "ainda não estão disponíveis em dispositivos
+        // móveis" e que navegador não suportado "pode se comportar
+        // de forma inesperada" — com UA móvel a casca pode montar
+        // um layout quebrado (iframe sem altura, botões ocultos).
+        // O fluxo confirmado em navegador foi o de computador.
         String userAgent = settings.getUserAgentString();
         if (userAgent != null) {
-            settings.setUserAgentString(userAgent.replace("; wv", ""));
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("Chrome/([0-9.]+)").matcher(userAgent);
+            String chromeVersion = m.find() ? m.group(1) : "126.0.0.0";
+            settings.setUserAgentString(
+                "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                + "(KHTML, like Gecko) Chrome/" + chromeVersion
+                + " Safari/537.36");
         }
 
         CookieManager cookieManager = CookieManager.getInstance();
@@ -492,7 +569,7 @@ public class NfceWebViewPlugin extends Plugin {
                 // A página tentou sair sozinha para fora do .gov.br:
                 // encerra com erro claro em vez de esperar o timeout.
                 finishWithError(s,
-                    "A página da consulta tentou abrir um endereço fora do site oficial e foi bloqueada.",
+                    "Etapa: " + stageLabel(s) + " — a página da consulta tentou abrir um endereço fora do site oficial e foi bloqueada.",
                     "BLOCKED_NAVIGATION");
             } else if (hasGesture) {
                 setStatus(s, "Esse link não faz parte da consulta e foi bloqueado.");
@@ -512,8 +589,15 @@ public class NfceWebViewPlugin extends Plugin {
                     && (isGovBrHost(uri.getHost()) || isRecaptchaHost(uri.getHost()))) {
                 return null; // oficial ou reCAPTCHA: carrega normal
             }
-            // Todo o resto (http, host externo, file:, content:...)
-            // é bloqueado com resposta vazia. Nada além da chave
+            if ("http".equals(scheme) && isGovBrHost(uri.getHost())) {
+                // Arquivo antigo do próprio site oficial em http:
+                // libera só o subrecurso (a navegação continua
+                // subindo para https). Sem isso o JavaScript do ATF
+                // pode não carregar e os botões ficam mortos.
+                return null;
+            }
+            // Todo o resto (host externo, file:, content:...) é
+            // bloqueado com resposta vazia. Nada além da chave
             // sai do aparelho, e só para o site oficial.
             return blockedResponse();
         }
@@ -556,7 +640,7 @@ public class NfceWebViewPlugin extends Plugin {
             // Nunca ignora erro de certificado.
             handler.cancel();
             finishWithError(s,
-                "A conexão segura com a SEFAZ falhou (certificado). Tente de novo mais tarde.",
+                "Etapa: abrir a consulta — a conexão segura com a SEFAZ falhou (certificado). Tente de novo mais tarde.",
                 "WEBVIEW_ERROR");
         }
     }
@@ -699,7 +783,13 @@ public class NfceWebViewPlugin extends Plugin {
 
     private void scheduleTick(Session s, long delayMs) {
         if (s.finished) return;
-        s.handler.postDelayed(() -> tick(s), delayMs);
+        // Uma cadeia de sondagem só: o botão manual também agenda
+        // tick, e duas cadeias clicariam nas abas em dobro.
+        if (s.tickRunnable != null) {
+            s.handler.removeCallbacks(s.tickRunnable);
+        }
+        s.tickRunnable = () -> tick(s);
+        s.handler.postDelayed(s.tickRunnable, delayMs);
     }
 
     private void tick(Session s) {
@@ -709,12 +799,16 @@ public class NfceWebViewPlugin extends Plugin {
         if (now >= s.deadlineMs) {
             if (s.captchaActive) {
                 finishWithError(s,
-                    "A verificação de segurança (captcha) não foi concluída a tempo. "
-                        + "Tente de novo e resolva a verificação na janelinha, ou cancele.",
+                    "Etapa: " + stageLabel(s) + " — a verificação de segurança "
+                        + "(captcha) não foi concluída a tempo. Tente de novo e "
+                        + "resolva a verificação na janelinha, ou cancele.",
                     "CAPTCHA_TIMEOUT");
             } else {
                 finishWithError(s,
-                    "A consulta na SEFAZ demorou demais e foi interrompida. Tente de novo.",
+                    "Etapa: " + stageLabel(s) + " — a consulta na SEFAZ demorou "
+                        + "demais e foi interrompida nesta etapa. Tente de novo; "
+                        + "se a nota aparecer na tela, toque em \"Já estou vendo "
+                        + "os itens — ler agora\".",
                     "TIMEOUT");
             }
             return;
@@ -737,6 +831,144 @@ public class NfceWebViewPlugin extends Plugin {
         }
     }
 
+    /** Nome da etapa atual em linguagem simples, para a mensagem
+     *  de falha dizer exatamente onde parou. */
+    private String stageLabel(Session s) {
+        switch (s.state) {
+            case OPENING: return "abrir a consulta";
+            case CONSULTING: return "consultar a nota";
+            case WAIT_TABS: return "exibir em abas";
+            case READING: return "ler os itens";
+            case MANUAL_WAIT: return s.manualHintStage;
+            default: return "consultar a nota";
+        }
+    }
+
+    /**
+     * A página carregou, mas a automação não avançou nesta etapa.
+     * Em vez de fechar sem trazer nada (o defeito relatado na
+     * v2.4.3), a janela fica aberta: a pessoa deixa os itens
+     * visíveis na página e toca em "Já estou vendo os itens — ler
+     * agora". A sondagem continua e, se as abas aparecerem, a
+     * leitura retoma sozinha. O prazo total continua valendo.
+     */
+    private void enterManualWait(Session s, String stage, String detail) {
+        s.manualHintStage = stage;
+        enterState(s, State.MANUAL_WAIT);
+        emitProgress(s, "manual",
+            "Etapa: " + stage + " — " + detail
+            + " Se você está vendo os itens na página, toque no botão verde "
+            + "\"Já estou vendo os itens — ler agora\". Se não, toque em "
+            + "\"Exibir em abas\" e na aba \"Produtos e Serviços\" na página "
+            + "e depois no botão verde. Ou cancele.");
+    }
+
+    /**
+     * Leitura manual acionada pelo botão verde: extrai do estado
+     * atual da página. Se as abas estão lá, percorre as abas; se só
+     * o "Exibir em abas", clica nele; se os itens já estão visíveis
+     * no texto, devolve o texto; se o conteúdo está num iframe de
+     * outra origem, abre esse conteúdo direto no quadro principal
+     * (a consulta recomeça lá, onde a automação enxerga tudo). Se
+     * nada disso der, a janela continua aberta com a orientação —
+     * nunca fecha sem dizer nada.
+     */
+    private void manualRead(Session s) {
+        if (s.finished) return;
+        if (s.state == State.READING) {
+            setStatus(s, "Já estou lendo as abas da nota…");
+            return;
+        }
+        setStatus(s, "Lendo os itens da tela…");
+        runScript(s, "probe", "", probe -> {
+            if (s.finished) return;
+            long now = System.currentTimeMillis();
+            boolean hasTabs = probe != null && probe.optJSONArray("tabs") != null
+                && probe.optJSONArray("tabs").length() >= 2;
+            boolean hasExibir = probe != null && probe.optBoolean("hasExibir");
+            if (hasTabs) {
+                leaveCaptcha(s, now);
+                startReading(s);
+                scheduleTick(s, 300);
+                return;
+            }
+            if (hasExibir) {
+                leaveCaptcha(s, now);
+                clickExibir(s, now);
+                scheduleTick(s, POLL_MS);
+                return;
+            }
+            runScript(s, "extract", "alt", result -> {
+                if (s.finished) return;
+                String text = result == null ? "" : result.optString("text", "");
+                String alt = result == null ? "" : result.optString("altText", "");
+                String joined = (text + "\n" + alt).trim();
+                String normalized = normalize(joined);
+                if (normalized.contains("descricao")
+                        && (normalized.contains("qtd")
+                            || normalized.contains("quantidade"))) {
+                    finishWithText(s, joined);
+                    return;
+                }
+                // Conteúdo preso num iframe de outra origem: abre
+                // direto no quadro principal e a automação refaz a
+                // consulta onde consegue enxergar formulário e abas.
+                String frameUrl = pickCrossOriginFrameUrl(probe);
+                if (frameUrl != null && s.frameNavigations < MAX_FRAME_NAVIGATIONS
+                        && !s.visitedFrameUrls.contains(frameUrl)) {
+                    navigateToFrameContent(s, frameUrl);
+                    return;
+                }
+                enterManualWait(s, stageLabel(s),
+                    "ainda não vi os itens nesta tela.");
+            });
+        });
+    }
+
+    /**
+     * Escolhe o iframe de outra origem que é o conteúdo principal
+     * da consulta: https em .gov.br oficial, grande na tela, o
+     * maior deles. Devolve null se não houver candidato. A URL só
+     * é usada para navegar na própria janelinha; nunca vai a log
+     * nem de volta para o app (finishWithText saneia a URL final).
+     */
+    private String pickCrossOriginFrameUrl(JSONObject probe) {
+        if (probe == null) return null;
+        JSONArray frames = probe.optJSONArray("frames");
+        if (frames == null) return null;
+        String best = null;
+        double bestArea = 0;
+        for (int i = 0; i < frames.length(); i++) {
+            JSONObject frame = frames.optJSONObject(i);
+            if (frame == null || !frame.optBoolean("cross")) continue;
+            String src = frame.optString("src", "");
+            if (!isAllowedInitialUrl(src)) continue;
+            double w = frame.optDouble("w", 0);
+            double h = frame.optDouble("h", 0);
+            if (w < 200 || h < 200) continue;
+            double area = w * h;
+            if (area > bestArea) {
+                bestArea = area;
+                best = src;
+            }
+        }
+        return best;
+    }
+
+    private void navigateToFrameContent(Session s, String frameUrl) {
+        s.frameNavigations++;
+        s.visitedFrameUrls.add(frameUrl);
+        s.crossFrameSeen = 0;
+        s.formFirstSeenMs = 0;
+        enterState(s, State.OPENING);
+        emitProgress(s, "opening",
+            "Abrindo o conteúdo da consulta direto, para conseguir ler os itens…");
+        if (s.webView != null) {
+            s.webView.loadUrl(frameUrl);
+        }
+        scheduleTick(s, 1_200);
+    }
+
     /** Tempo no estado atual, descontando o tempo parado no captcha. */
     private long stateElapsedMs(Session s, long now) {
         long captchaMs = s.captchaTotalMs;
@@ -749,10 +981,35 @@ public class NfceWebViewPlugin extends Plugin {
     private void handleProbe(Session s, JSONObject probe) {
         if (s.finished) return;
         long now = System.currentTimeMillis();
-        if (probe == null) {
+        if (probe == null || probe.has("error")) {
+            // Sondagem sem resposta: na v2.4.3 isso reagendava para
+            // sempre, até o prazo total fechar tudo sem explicação.
+            // Agora tem limite próprio e falha dizendo a etapa.
+            s.nullProbes++;
+            if (s.nullProbes >= MAX_NULL_PROBES) {
+                if (s.mainFrameLoaded && s.state != State.MANUAL_WAIT) {
+                    s.nullProbes = 0;
+                    enterManualWait(s, stageLabel(s),
+                        "a página carregou, mas não respondeu à leitura automática.");
+                } else if (s.state == State.MANUAL_WAIT) {
+                    // Na espera manual quem manda é o botão verde e
+                    // o prazo total; só zera o contador.
+                    s.nullProbes = 0;
+                } else {
+                    finishWithError(s,
+                        "Etapa: " + stageLabel(s) + " — a página da SEFAZ não "
+                            + "respondeu à leitura automática"
+                            + (s.mainFrameHttpError != 0
+                                ? " (erro " + s.mainFrameHttpError + ")" : "")
+                            + ". Confira a internet e tente de novo.",
+                        "WEBVIEW_ERROR");
+                    return;
+                }
+            }
             scheduleTick(s, POLL_MS);
             return;
         }
+        s.nullProbes = 0;
 
         boolean hasTabs = probe.optJSONArray("tabs") != null
             && probe.optJSONArray("tabs").length() >= 2;
@@ -775,6 +1032,30 @@ public class NfceWebViewPlugin extends Plugin {
             clickExibir(s, now);
             scheduleTick(s, POLL_MS);
             return;
+        }
+
+        // Conteúdo principal preso num iframe de outra origem: o
+        // script do quadro principal não lê nem clica lá dentro, e
+        // era assim que a nota aparecia sem nada chegar ao app.
+        // Antes de qualquer clique de consulta, navega o quadro
+        // principal direto para esse conteúdo oficial (.gov.br),
+        // onde formulário, botões e abas ficam na mesma origem.
+        // Exige duas sondagens seguidas para não reagir a iframe
+        // transitório, e nunca repete o mesmo endereço.
+        if (s.state == State.OPENING && s.consultClicks == 0
+                && !hasForm && !hasExibir && !hasTabs && !captcha) {
+            String frameUrl = pickCrossOriginFrameUrl(probe);
+            if (frameUrl != null && s.frameNavigations < MAX_FRAME_NAVIGATIONS
+                    && !s.visitedFrameUrls.contains(frameUrl)) {
+                s.crossFrameSeen++;
+                if (s.crossFrameSeen >= 2) {
+                    navigateToFrameContent(s, frameUrl);
+                    return;
+                }
+                scheduleTick(s, POLL_MS);
+                return;
+            }
+            s.crossFrameSeen = 0;
         }
 
         if (captcha) {
@@ -810,7 +1091,8 @@ public class NfceWebViewPlugin extends Plugin {
                 || probe.optBoolean("cancelledMsg")))
             || alertTerminal;
 
-        if ((sessionExpired || terminalMessage) && !hasExibir) {
+        if ((sessionExpired || terminalMessage) && !hasExibir
+                && s.state != State.MANUAL_WAIT) {
             s.terminalErrorSeen++;
             if (s.terminalErrorSeen >= 2) {
                 if (sessionExpired && s.sessionReloads < MAX_SESSION_RELOADS
@@ -851,13 +1133,17 @@ public class NfceWebViewPlugin extends Plugin {
                         consult(s, now);
                     }
                 } else if (stateElapsedMs(s, now) > OPENING_SOFT_LIMIT_MS) {
-                    finishWithError(s,
-                        s.mainFrameHttpError != 0
-                            ? "A página da SEFAZ não carregou (erro " + s.mainFrameHttpError
-                                + "). Confira a internet e tente de novo."
-                            : "A página da SEFAZ não mostrou o formulário de consulta. Tente de novo.",
-                        "WEBVIEW_ERROR");
-                    return;
+                    if (!s.mainFrameLoaded) {
+                        finishWithError(s,
+                            "Etapa: abrir a consulta — a página da SEFAZ não carregou"
+                                + (s.mainFrameHttpError != 0
+                                    ? " (erro " + s.mainFrameHttpError + ")" : "")
+                                + ". Confira a internet e tente de novo.",
+                            "WEBVIEW_ERROR");
+                        return;
+                    }
+                    enterManualWait(s, "abrir a consulta",
+                        "a página abriu, mas não achei o formulário de consulta sozinho.");
                 }
                 break;
             }
@@ -880,10 +1166,8 @@ public class NfceWebViewPlugin extends Plugin {
                         return;
                     }
                 } else if (stateElapsedMs(s, now) > CONSULTING_SOFT_LIMIT_MS) {
-                    finishWithError(s,
-                        "A SEFAZ não respondeu à consulta. Tente de novo mais tarde.",
-                        "WEBVIEW_ERROR");
-                    return;
+                    enterManualWait(s, "consultar a nota",
+                        "consultei, mas o resultado não apareceu para mim.");
                 }
                 break;
             }
@@ -894,19 +1178,28 @@ public class NfceWebViewPlugin extends Plugin {
                     clickExibir(s, now);
                 } else if (stateElapsedMs(s, now) > WAIT_TABS_SOFT_LIMIT_MS) {
                     // Sem abas: se o texto já traz os itens, aproveita;
-                    // senão é erro claro de leitura.
-                    runScript(s, "extract", "", result -> {
+                    // senão a janela fica aberta para a leitura manual
+                    // em vez de fechar sem trazer nada.
+                    runScript(s, "extract", "alt", result -> {
                         String text = result == null ? "" : result.optString("text", "");
-                        if (normalize(text).contains("descricao")) {
-                            finishWithText(s, text);
+                        String alt = result == null ? "" : result.optString("altText", "");
+                        String joined = (text + "\n" + alt).trim();
+                        if (normalize(joined).contains("descricao")) {
+                            finishWithText(s, joined);
                         } else {
-                            finishWithError(s,
-                                "A nota abriu, mas não consegui ler os itens nas abas. Tente de novo.",
-                                "WEBVIEW_ERROR");
+                            enterManualWait(s, "exibir em abas",
+                                "a nota abriu, mas as abas com os itens não apareceram para mim.");
+                            scheduleTick(s, POLL_MS);
                         }
                     });
                     return;
                 }
+                break;
+            }
+            case MANUAL_WAIT: {
+                // Sondagem continua: abas ou "Exibir em abas" que
+                // aparecerem retomam a leitura sozinhos (tratado no
+                // topo). Aqui só mantém a orientação na tela.
                 break;
             }
             default:
@@ -931,8 +1224,17 @@ public class NfceWebViewPlugin extends Plugin {
         enterState(s, State.CONSULTING);
         emitProgress(s, "consulting", "Consultando a nota…");
         runScript(s, "fillConsult", s.key, result -> {
-            // O resultado da sondagem seguinte decide o próximo
-            // passo; aqui nada é registrado (a chave não vai a log).
+            // Nada aqui é registrado (a chave não vai a log). Se o
+            // clique não pegou, libera a próxima tentativa já na
+            // sondagem seguinte em vez de esperar o intervalo todo.
+            if (s.finished) return;
+            boolean clicked = result != null && result.optBoolean("clicked");
+            if (!clicked && s.consultClicks < MAX_CONSULT_CLICKS) {
+                s.lastConsultClickMs = System.currentTimeMillis()
+                    - MIN_MS_BETWEEN_CONSULT_CLICKS;
+                emitProgress(s, "consulting",
+                    "Não achei o botão Consultar ainda. Tentando de novo…");
+            }
         });
     }
 
@@ -941,7 +1243,15 @@ public class NfceWebViewPlugin extends Plugin {
         s.lastExibirClickMs = now;
         enterState(s, State.WAIT_TABS);
         emitProgress(s, "reading", "Lendo os itens da nota…");
-        runScript(s, "clickText", "Exibir em abas", result -> { });
+        runScript(s, "clickText", "Exibir em abas", result -> {
+            if (s.finished) return;
+            boolean clicked = result != null && result.optBoolean("clicked");
+            if (!clicked && s.exibirClicks < MAX_EXIBIR_CLICKS) {
+                s.lastExibirClickMs = System.currentTimeMillis() - 5_000L;
+                emitProgress(s, "reading",
+                    "Não achei o botão \"Exibir em abas\" ainda. Tentando de novo…");
+            }
+        });
     }
 
     private void extractAndFinish(Session s) {
@@ -952,9 +1262,9 @@ public class NfceWebViewPlugin extends Plugin {
                 text = alt;
             }
             if (text.trim().isEmpty()) {
-                finishWithError(s,
-                    "A SEFAZ respondeu, mas não consegui ler o resultado. Tente de novo.",
-                    "WEBVIEW_ERROR");
+                enterManualWait(s, stageLabel(s),
+                    "a SEFAZ respondeu, mas não consegui ler o resultado sozinho.");
+                scheduleTick(s, POLL_MS);
             } else {
                 finishWithText(s, text);
             }
@@ -1097,9 +1407,16 @@ public class NfceWebViewPlugin extends Plugin {
             // texto para o parser decidir/mostrar a mensagem dele.
             finishWithText(s, text);
         } else {
-            finishWithError(s,
-                "Li a página da SEFAZ, mas não encontrei os itens da nota. Tente de novo.",
-                "WEBVIEW_ERROR");
+            // Não fecha sem trazer nada: fica aberto para ele deixar
+            // a aba Produtos e Serviços visível e tocar no botão
+            // verde. Limpa os snapshots para a próxima leitura não
+            // misturar texto velho.
+            s.snapshots.clear();
+            s.snapshotLabels.clear();
+            s.produtosMissing = false;
+            enterManualWait(s, "ler os itens",
+                "percorri as abas, mas não encontrei os itens da nota.");
+            scheduleTick(s, POLL_MS);
         }
     }
 
@@ -1144,9 +1461,11 @@ public class NfceWebViewPlugin extends Plugin {
 
     // ------------------------------------------------------------------
     // Script de automação executado na página (frame principal,
-    // atravessando iframes da mesma origem). Comandos: probe,
-    // fillConsult (arg = chave), clickText (arg = texto exato),
-    // extract (arg = "alt" para incluir o texto completo).
+    // atravessando iframes da mesma origem e relatando os de outra
+    // origem para o plugin navegar direto ao conteúdo oficial).
+    // Comandos: probe, fillConsult (arg = chave), clickText
+    // (arg = rótulo do botão/aba), extract (arg = "alt" para
+    // incluir o texto completo).
     // Nunca devolve o valor do campo da chave, só a quantidade de
     // dígitos; nada aqui é registrado em log.
     // ------------------------------------------------------------------
@@ -1168,7 +1487,15 @@ public class NfceWebViewPlugin extends Plugin {
             }
             function digits(s) { return String(s == null ? '' : s).replace(/\\D/g, ''); }
 
-            function collect(win, depth, out) {
+            // Coleta os documentos alcançáveis (mesma origem) e
+            // RELATA os iframes de outra origem em vez de descartá-
+            // los em silêncio: é esse relato que permite ao plugin
+            // navegar o quadro principal direto para o conteúdo
+            // oficial quando a casca ATF embute a consulta em outro
+            // subdomínio. Só endereço https .gov.br vai inteiro (para
+            // a navegação na própria janelinha); qualquer outro vai
+            // só com host/caminho, sem consulta.
+            function collect(win, depth, out, framesOut) {
               if (!win || depth > 5) return;
               var doc;
               try { doc = win.document; } catch (e) { return; }
@@ -1177,7 +1504,38 @@ public class NfceWebViewPlugin extends Plugin {
               var frames = [];
               try { frames = doc.querySelectorAll('iframe,frame'); } catch (e) { }
               for (var i = 0; i < frames.length; i++) {
-                try { collect(frames[i].contentWindow, depth + 1, out); } catch (e) { }
+                var el = frames[i];
+                var src = '';
+                try { src = String(el.src || el.getAttribute('src') || ''); } catch (e) { }
+                var rect = { width: 0, height: 0 };
+                try { rect = el.getBoundingClientRect(); } catch (e) { }
+                var info = {
+                  cross: false, w: Math.round(rect.width || 0),
+                  h: Math.round(rect.height || 0), src: '', host: '', path: ''
+                };
+                try {
+                  var u = new URL(src, win.location.href);
+                  info.host = u.hostname;
+                  info.path = u.pathname;
+                  if (u.protocol === 'https:'
+                      && (u.hostname === 'gov.br'
+                        || /\\.gov\\.br$/.test(u.hostname))) {
+                    info.src = u.href;
+                  }
+                } catch (e) { }
+                var childWin = null, reachable = false;
+                try {
+                  childWin = el.contentWindow;
+                  reachable = !!(childWin && childWin.document
+                    && childWin.document.documentElement);
+                } catch (e) { reachable = false; }
+                if (reachable) {
+                  framesOut.push(info);
+                  collect(childWin, depth + 1, out, framesOut);
+                } else {
+                  info.cross = true;
+                  framesOut.push(info);
+                }
               }
             }
 
@@ -1205,6 +1563,40 @@ public class NfceWebViewPlugin extends Plugin {
               return el.innerText || el.textContent || '';
             }
 
+            // Todos os textos pelos quais um botão/aba pode se
+            // apresentar: texto visível, valor, alt (botão-imagem),
+            // title e aria-label.
+            function labelTexts(el) {
+              var texts = [elText(el)];
+              try {
+                if (el.getAttribute) {
+                  texts.push(el.getAttribute('alt') || '');
+                  texts.push(el.getAttribute('title') || '');
+                  texts.push(el.getAttribute('aria-label') || '');
+                }
+              } catch (e) { }
+              return texts;
+            }
+
+            // Escondido de verdade (display/visibility na cadeia)?
+            // Opacidade e tamanho zero viram penalidade de placar,
+            // não rejeição: a casca antiga pode montar o botão com
+            // medidas estranhas e ele continua clicável.
+            function hardHidden(el) {
+              try {
+                var node = el;
+                while (node && node.nodeType === 1) {
+                  var view = node.ownerDocument && node.ownerDocument.defaultView;
+                  if (!view) return true;
+                  var st = view.getComputedStyle(node);
+                  if (st.display === 'none' || st.visibility === 'hidden'
+                      || st.visibility === 'collapse') return true;
+                  node = node.parentElement;
+                }
+                return false;
+              } catch (e) { return false; }
+            }
+
             function isDisabled(el) {
               if (el.disabled === true) return true;
               if ((el.getAttribute && el.getAttribute('aria-disabled')) === 'true') return true;
@@ -1212,24 +1604,58 @@ public class NfceWebViewPlugin extends Plugin {
               return cls.indexOf(' disabled ') >= 0;
             }
 
-            // Elemento visível cujo texto é exatamente o procurado
-            // (ex.: "Consultar" não casa com "Nova Consulta").
-            function findExact(docs, label) {
+            // Busca tolerante de botão/aba pelo rótulo: texto
+            // normalizado (sem acento/caixa/pontuação das pontas),
+            // aceitando o rótulo exato, o rótulo no começo seguido
+            // de enfeite ("Consultar »", "Exibir em abas (detalhes)")
+            // e, em elemento clicável, o rótulo como frase inteira
+            // dentro de um texto curto. "Consultar" continua sem
+            // casar com "Nova Consulta" (o rótulo precisa começar o
+            // texto ou ser frase separada, nunca pedaço de palavra).
+            function labelMatch(text, target) {
+              var t = normExact(text);
+              if (!t || !target) return 0;
+              if (t === target) return 100;
+              if (t.indexOf(target) === 0) {
+                var rest = t.slice(target.length);
+                if (/^[^a-z0-9]/.test(rest) && rest.length <= 24) return 80;
+                return 0;
+              }
+              var idx = t.indexOf(' ' + target + ' ');
+              if (idx >= 0 && t.length <= target.length + 24) return 60;
+              if (t.slice(-(target.length + 1)) === ' ' + target
+                  && t.length <= target.length + 24) return 60;
+              return 0;
+            }
+
+            function findLabel(docs, label) {
               var target = normExact(label);
               var best = null, bestScore = -1000;
-              var selector = 'a,button,input[type=button],input[type=submit],'
-                + 'li,div,span,td,th,label,[role=tab],[role=button]';
+              var selector = 'a,button,input,li,div,span,td,th,label,'
+                + '[role=tab],[role=button],[onclick]';
               for (var d = 0; d < docs.length; d++) {
                 var els = [];
                 try { els = docs[d].doc.querySelectorAll(selector); } catch (e) { }
                 for (var i = 0; i < els.length; i++) {
                   var el = els[i];
-                  if (!visible(el)) continue;
-                  if (normExact(elText(el)) !== target) continue;
+                  if (hardHidden(el)) continue;
                   var tag = (el.tagName || '').toLowerCase();
-                  var score = 0;
-                  if (tag === 'button' || tag === 'a' || tag === 'input') score += 30;
                   var role = el.getAttribute && el.getAttribute('role');
+                  var clickable = tag === 'button' || tag === 'a'
+                    || tag === 'input' || role === 'tab' || role === 'button'
+                    || !!(el.getAttribute && el.getAttribute('onclick'));
+                  var match = 0;
+                  var texts = labelTexts(el);
+                  for (var k = 0; k < texts.length; k++) {
+                    var m = labelMatch(texts[k], target);
+                    // Frase dentro do texto só vale em clicável:
+                    // num div comum isso casaria o painel inteiro.
+                    if (m === 60 && !clickable) m = 0;
+                    if (m > match) match = m;
+                  }
+                  if (!match) continue;
+                  var score = match;
+                  if (tag === 'button' || tag === 'a' || tag === 'input') score += 30;
                   if (role === 'tab' || role === 'button') score += 25;
                   if (tag === 'li') score += 10;
                   try {
@@ -1253,8 +1679,16 @@ public class NfceWebViewPlugin extends Plugin {
                     if (view.getComputedStyle(el).cursor === 'pointer') score += 10;
                   } catch (e) { }
                   try { score -= Math.min(20, el.querySelectorAll('*').length); } catch (e) { }
-                  var r = el.getBoundingClientRect();
-                  score -= Math.min(10, (r.width * r.height) / 50000);
+                  var r = { width: 0, height: 0 };
+                  try { r = el.getBoundingClientRect(); } catch (e) { }
+                  if (r.width < 2 || r.height < 2) {
+                    // Sem medida: só continua candidato se for
+                    // clicável de verdade e o rótulo for exato.
+                    if (!clickable || match < 100) continue;
+                    score -= 40;
+                  } else {
+                    score -= Math.min(10, (r.width * r.height) / 50000);
+                  }
                   if (isDisabled(el)) score -= 100;
                   if (score > bestScore) {
                     bestScore = score;
@@ -1491,15 +1925,21 @@ public class NfceWebViewPlugin extends Plugin {
               return parts.join('\\n').slice(0, 400000);
             }
 
-            var docs = [];
-            collect(window, 0, docs);
+            var docs = [], framesInfo = [];
+            collect(window, 0, docs, framesInfo);
 
             var tabs = [];
             for (var ti = 0; ti < TAB_LABELS.length; ti++) {
-              if (findExact(docs, TAB_LABELS[ti])) tabs.push(TAB_LABELS[ti]);
+              if (findLabel(docs, TAB_LABELS[ti])) tabs.push(TAB_LABELS[ti]);
             }
 
-            var result = { tabs: tabs };
+            var result = {
+              tabs: tabs,
+              frames: framesInfo,
+              docs: docs.length,
+              viewportW: window.innerWidth || 0,
+              viewportH: window.innerHeight || 0
+            };
 
             if (cmd === 'fillConsult') {
               var field = findField(docs);
@@ -1509,12 +1949,12 @@ public class NfceWebViewPlugin extends Plugin {
                 result.fieldDigits = fillField(field, arg);
                 result.filled = result.fieldDigits === 44;
               }
-              result.clicked = clickEntry(findExact(docs, 'Consultar'));
+              result.clicked = clickEntry(findLabel(docs, 'Consultar'));
               return JSON.stringify(result);
             }
 
             if (cmd === 'clickText') {
-              result.clicked = clickEntry(findExact(docs, arg));
+              result.clicked = clickEntry(findLabel(docs, arg));
               return JSON.stringify(result);
             }
 
@@ -1526,14 +1966,14 @@ public class NfceWebViewPlugin extends Plugin {
 
             // probe
             var fieldEntry = findField(docs);
-            var consultar = findExact(docs, 'Consultar');
+            var consultar = findLabel(docs, 'Consultar');
             var text = norm(visibleText(docs));
             result.hasField = !!fieldEntry;
             result.fieldDigits = fieldEntry ? digits(fieldEntry.el.value).length : 0;
             result.hasConsultar = !!consultar;
             result.consultarDisabled = consultar ? isDisabled(consultar.el) : false;
-            result.hasExibir = !!findExact(docs, 'Exibir em abas');
-            result.hasNovaConsulta = !!findExact(docs, 'Nova Consulta');
+            result.hasExibir = !!findLabel(docs, 'Exibir em abas');
+            result.hasNovaConsulta = !!findLabel(docs, 'Nova Consulta');
             result.captcha = captchaVisible(docs);
             result.processing = processing(docs);
             result.sessionExpired = text.indexOf('sessao expirada') >= 0

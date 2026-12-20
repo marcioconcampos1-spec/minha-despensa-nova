@@ -546,20 +546,20 @@ async function main() {
     window.close();
   }
 
-  console.log('== v2.4.3: versão consistente ==');
+  console.log('== v2.4.4: versão consistente ==');
   {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const gradle = fs.readFileSync(path.join(ROOT, 'android', 'app', 'build.gradle'), 'utf8');
     const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-apk.yml'), 'utf8');
-    check('package.json 2.4.3 e npm test inclui esta suíte',
-      pkg.version === '2.4.3' && pkg.scripts.test.includes('test-v242.js'));
-    check('build.gradle versionCode 45 / versionName 2.4.3',
-      /versionCode 45\b/.test(gradle) && /versionName "2\.4\.3"/.test(gradle));
-    check('rodapé, APP_VERSION e NFCE_UA 2.4.3 (v45)',
-      HTML.includes('Versão 2.4.3 (v45)') && HTML.includes("APP_VERSION='2.4.3'")
-      && HTML.includes('MinhaDespensa/2.4.3'));
-    check('artefato do workflow minha-despensa-nova-v2.4.3',
-      workflow.includes('name: minha-despensa-nova-v2.4.3'));
+    check('package.json 2.4.4 e npm test inclui esta suíte',
+      pkg.version === '2.4.4' && pkg.scripts.test.includes('test-v242.js'));
+    check('build.gradle versionCode 46 / versionName 2.4.4',
+      /versionCode 46\b/.test(gradle) && /versionName "2\.4\.4"/.test(gradle));
+    check('rodapé, APP_VERSION e NFCE_UA 2.4.4 (v46)',
+      HTML.includes('Versão 2.4.4 (v46)') && HTML.includes("APP_VERSION='2.4.4'")
+      && HTML.includes('MinhaDespensa/2.4.4'));
+    check('artefato do workflow minha-despensa-nova-v2.4.4',
+      workflow.includes('name: minha-despensa-nova-v2.4.4'));
   }
 
   console.log('\n' + pass + ' passaram, ' + fail + ' falharam');
