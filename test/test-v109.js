@@ -466,8 +466,8 @@ function curMonth() {
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 2.4.5 (v47)', HTML.includes('Versão 2.4.5 (v47)'));
-    check('APP_VERSION 2.4.5', /var APP_VERSION='2\.4\.5'/.test(HTML));
+    check('rodapé marca Versão 2.4.6 (v48)', HTML.includes('Versão 2.4.6 (v48)'));
+    check('APP_VERSION 2.4.6', /var APP_VERSION='2\.4\.6'/.test(HTML));
   }
 
   console.log('');

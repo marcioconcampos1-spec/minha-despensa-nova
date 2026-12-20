@@ -412,6 +412,8 @@ details.more-details[open]>summary::after{content:"▴"}
 .inline-field{display:flex;gap:8px;align-items:stretch}
 .inline-field input{flex:1;min-width:0}
 .inline-field .btn{flex:none;padding:10px 14px}
+.btn.voice-listening{background:var(--danger-bg);color:var(--danger-text);border-color:var(--red)}
+.voice-status{margin-top:6px;font-weight:700}
 .sticky-checkout{position:sticky;bottom:10px;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--accent-border);border-radius:16px;padding:12px 14px;margin:14px 0 8px;box-shadow:var(--shadow)}
 .sticky-checkout .sticky-totals{font-size:14px}
 .sticky-checkout .btn{flex:none}
@@ -549,7 +551,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <main id="main"></main>
 </div>
 <footer class="signature">Seus dados ficam salvos neste aparelho.<br>Criado por <strong>Márcio ConCampos</strong> • 2026</footer>
-<p class="footer">Minha Despensa • Versão 2.4.5 (v47)</p>
+<p class="footer">Minha Despensa • Versão 2.4.6 (v48)</p>
 </div>
 
 <div class="lock-screen" id="lockScreen" style="display:none"><div class="lock-box"><div style="font-size:48px">🔒</div><h2 style="margin:12px 0 4px">Minha Despensa</h2><p class="sub">Digite seu PIN de 4 dígitos para abrir o app.</p><input id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN de 4 dígitos"><div class="lock-error" id="lockError"></div><p class="sub" id="lockWaitInfo" style="margin-top:8px">Se errar o PIN várias vezes seguidas, o app pede uma espera antes da próxima tentativa — começa em 30 segundos e aumenta a cada erro. A digital, quando ligada, continua funcionando durante a espera.</p><button class="btn btn-big" onclick="unlockWithPin()">Desbloquear</button><button class="btn secondary btn-big" id="lockBioBtn" style="display:none" onclick="tryBiometricUnlock()">Usar digital</button><p class="sub" style="margin-top:16px">Esqueceu o PIN? O PIN não vai no backup — por isso, para recuperar, apague os dados deste aparelho e importe seu backup em Ajustes.</p><button class="btn danger" onclick="forgotPinReset()">Apagar dados e recomeçar</button></div></div>
@@ -597,7 +599,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    Arquivo único, sem bibliotecas externas, funciona offline.
    Dados em localStorage, chave minhaDespensa_v1 (nunca a chave do Minhas Finanças). */
 
-var APP_VERSION='2.4.5';
+var APP_VERSION='2.4.6';
 var KEY='minhaDespensa_v1';
 var BACKUP_KEY='minhaDespensa_v1_backup';
 var RAW_KEY='minhaDespensa_v1_corrupt';
@@ -3653,38 +3655,162 @@ function closePurchase(opts){
   return {ok:true,purchase:purchase,preview:preview};
 }
 
-/* --- VOZ (Web Speech API) --- */
+/* --- VOZ (botão 🎤 Falar, ao lado do campo Item da Lista) ---
+   v2.4.6: a WebView do Android NÃO implementa a Web Speech API de
+   forma utilizável — o botão existia, o microfone nunca abria e o
+   erro virava "não consegui ouvir", como se ele tivesse falado e o
+   app não tivesse escutado. No app, quem ouve é o plugin local
+   VoiceInput (reconhecedor nativo do Android, pt-BR, permissão de
+   microfone pedida na hora do uso). A Web Speech API fica só como
+   reserva fora do app (navegador de computador). O texto parcial
+   aparece no campo Item enquanto ele fala; o texto final entra na
+   lista da aba aberta, como sempre foi. Cada falha tem a sua
+   mensagem: permissão negada, aparelho sem reconhecedor e falta de
+   internet NUNCA viram "não entendi". */
+var voiceImpl=null;
+var voiceListening=false;
+function voicePlugin(){
+  if(voiceImpl)return voiceImpl;
+  try{return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.VoiceInput;}
+  catch(e){return null;}
+}
 function speechSupported(){
+  if(voicePlugin())return true;
   try{return !!(window.SpeechRecognition||window.webkitSpeechRecognition);}catch(e){return false;}
 }
-function startVoiceAdd(){
-  if(!speechSupported()){
-    showToast('A voz não é suportada neste aparelho — digite o item.');
-    return {ok:false,supported:false};
+function voiceErrorMessage(code){
+  code=String(code||'').toUpperCase();
+  if(code==='PERMISSION_DENIED'||code==='NOT-ALLOWED'||code==='SERVICE-NOT-ALLOWED')
+    return 'O microfone está bloqueado para o Minha Despensa. Para liberar: Ajustes do celular › Aplicativos › Minha Despensa › Permissões › Microfone › Permitir. Depois toque em 🎤 Falar de novo — ou digite o item.';
+  if(code==='UNAVAILABLE')
+    return 'Este aparelho não tem reconhecedor de voz disponível, então o 🎤 não consegue ouvir. Digite o item no campo.';
+  if(code==='NETWORK'||code==='SERVER')
+    return 'O reconhecedor de voz do aparelho precisa de internet e não conseguiu responder agora. Confira a conexão e tente de novo, ou digite o item.';
+  if(code==='NO_MATCH'||code==='NO-SPEECH')
+    return 'Não entendi o que foi falado — tente de novo, falando perto do celular, ou digite o item.';
+  if(code==='SPEECH_TIMEOUT')
+    return 'Não ouvi nenhuma fala. Toque em 🎤 Falar e fale o item logo em seguida, ou digite.';
+  if(code==='AUDIO'||code==='AUDIO-CAPTURE')
+    return 'Não consegui abrir o microfone neste aparelho. Digite o item no campo.';
+  if(code==='BUSY')
+    return 'O reconhecedor de voz está ocupado agora. Espere um instante e tente de novo.';
+  if(code==='LANGUAGE_NOT_SUPPORTED'||code==='LANGUAGE_UNAVAILABLE')
+    return 'O reconhecedor de voz do aparelho não tem português (Brasil) disponível. Digite o item no campo.';
+  if(code==='CANCELED'||code==='CANCELLED'||code==='ABORTED')
+    return 'Ditado cancelado. Nada foi adicionado.';
+  return 'O reconhecedor de voz parou antes de ouvir. Tente de novo ou digite o item.';
+}
+function voiceSetUi(listening,statusText){
+  var btn=$('voiceAddBtn'),status=$('voiceStatus');
+  if(btn){
+    btn.textContent=listening?'🔴 Ouvindo… toque para cancelar':'🎤 Falar';
+    btn.classList.toggle('voice-listening',!!listening);
+    btn.setAttribute('aria-pressed',listening?'true':'false');
   }
+  if(status)status.textContent=statusText||'';
+}
+function voiceFillField(text){
+  var input=$('newItemName');
+  if(input&&text)input.value=String(text).slice(0,80);
+}
+function voiceAddText(text){
+  text=String(text||'').trim();
+  if(!text){showToast(voiceErrorMessage('NO_MATCH'));return {ok:false,error:'no-match'};}
+  voiceFillField(text);
+  var r=addListItem({name:text,listType:listTab,part:'mes'});
+  if(r.ok){
+    render();
+    showToast(itemIcon(text)+' '+text+' entrou na lista.');
+    (r.warnings||[]).forEach(function(w){showToast(w);});
+    return {ok:true,text:text};
+  }
+  /* Não entrou (ex.: já existe): o texto fica no campo para ele
+     conferir/ajustar, em vez de sumir. */
+  voiceSetUi(false,'');
+  showToast(r.error||'Não consegui adicionar o item.');
+  return {ok:false,error:r.error||'add-failed',text:text};
+}
+async function startVoiceNative(P){
+  voiceListening=true;
+  voiceSetUi(true,'🎤 Abrindo o microfone… se o celular pedir permissão, toque em Permitir.');
+  var listener=null;
+  try{
+    if(P.addListener){
+      listener=await P.addListener('voiceState',function(ev){
+        if(!voiceListening||!ev)return;
+        if(ev.state==='listening')voiceSetUi(true,'🔴 Ouvindo… fale o item. Toque no botão para cancelar.');
+        else if(ev.state==='partial'&&ev.text){
+          voiceFillField(ev.text);
+          voiceSetUi(true,'🔴 Ouvindo: “'+ev.text+'”');
+        }
+      });
+    }
+    var res=await P.start({language:'pt-BR'});
+    voiceListening=false;
+    voiceSetUi(false,'');
+    return voiceAddText(res&&res.text);
+  }catch(e){
+    voiceListening=false;
+    voiceSetUi(false,'');
+    var code=String((e&&e.code)||'').toUpperCase();
+    showToast(voiceErrorMessage(code));
+    return {ok:false,error:code.toLowerCase()||'voice-error',supported:true};
+  }finally{
+    try{if(listener&&listener.remove)await listener.remove();}catch(e){}
+  }
+}
+function startVoiceWeb(){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   var rec;
   try{rec=new SR();}catch(e){showToast('A voz não é suportada neste aparelho — digite o item.');return {ok:false,supported:false};}
   rec.lang='pt-BR';
-  rec.interimResults=false;
+  rec.interimResults=true;
   rec.maxAlternatives=1;
+  voiceListening=true;
+  voiceSetUi(true,'🎤 Abrindo o microfone…');
   rec.onresult=function(ev){
-    var text='';
-    try{text=ev.results&&ev.results[0]&&ev.results[0][0]?ev.results[0][0].transcript:'';}catch(e){}
+    var text='',isFinal=false;
+    try{
+      var last=ev.results&&ev.results[ev.results.length-1];
+      text=last&&last[0]?last[0].transcript:'';
+      isFinal=!(last&&last.isFinal===false);
+    }catch(e){}
     text=String(text||'').trim();
-    if(!text){showToast('Não entendi — tente de novo ou digite o item.');return;}
-    var r=addListItem({name:text,listType:listTab,part:'mes'});
-    if(r.ok){
-      render();
-      showToast(itemIcon(text)+' '+text+' entrou na lista.');
-      (r.warnings||[]).forEach(function(w){showToast(w);});
-    }else{
-      showToast(r.error||'Não consegui adicionar o item.');
-    }
+    if(text&&!isFinal){voiceFillField(text);voiceSetUi(true,'🔴 Ouvindo: “'+text+'”');return;}
+    voiceListening=false;
+    voiceSetUi(false,'');
+    voiceAddText(text);
   };
-  rec.onerror=function(){showToast('Não consegui ouvir — tente de novo ou digite o item.');};
-  try{rec.start();showToast('Ouvindo… fale o item.');}catch(e){showToast('A voz não é suportada neste aparelho — digite o item.');return {ok:false,supported:false};}
+  rec.onerror=function(ev){
+    voiceListening=false;
+    voiceSetUi(false,'');
+    showToast(voiceErrorMessage(ev&&ev.error));
+  };
+  rec.onend=function(){
+    if(voiceListening){voiceListening=false;voiceSetUi(false,'');}
+  };
+  try{rec.start();}catch(e){
+    voiceListening=false;
+    voiceSetUi(false,'');
+    showToast('A voz não é suportada neste aparelho — digite o item.');
+    return {ok:false,supported:false};
+  }
   return {ok:true,supported:true};
+}
+function startVoiceAdd(){
+  var P=voicePlugin();
+  if(voiceListening){
+    /* Segundo toque enquanto ouve = cancelar. */
+    if(P&&P.cancel){try{P.cancel({});}catch(e){}}
+    else{voiceListening=false;voiceSetUi(false,'');showToast(voiceErrorMessage('CANCELED'));}
+    return {ok:false,canceled:true,supported:true};
+  }
+  if(P&&typeof P.start==='function')return startVoiceNative(P);
+  if(!speechSupported()){
+    showToast('A voz não é suportada neste aparelho — digite o item.');
+    return {ok:false,supported:false};
+  }
+  return startVoiceWeb();
 }
 
 /* --- AJUSTES DE COMPRAS --- */
@@ -7114,7 +7240,7 @@ function renderLista(){
   html+='<details class="panel addform collapse" id="addItemPanel"'+(addFormOpen?' open':'')+'>'
     +'<summary onclick="addFormOpen=!addFormOpen">➕ Adicionar item — '+lt.label+'</summary>'
     +'<div class="collapse-body"><div class="formgrid">'
-    +'<div class="field full"><label>Item *</label><div class="inline-field"><input id="newItemName" type="text" maxlength="80" placeholder="Ex.: arroz, frango, sabão em pó"><button type="button" class="btn secondary" onclick="startVoiceAdd()">🎤 Falar</button></div></div>'
+    +'<div class="field full"><label>Item *</label><div class="inline-field"><input id="newItemName" type="text" maxlength="80" placeholder="Ex.: arroz, frango, sabão em pó"><button type="button" class="btn secondary" id="voiceAddBtn" aria-pressed="false" onclick="startVoiceAdd()">🎤 Falar</button></div><div class="sub voice-status" id="voiceStatus" aria-live="polite"></div></div>'
     +'<div class="field"><label>Quantidade</label><input id="newItemQty" type="number" min="0" step="any" value="1"></div>'
     +'<div class="field"><label>Unidade</label><select id="newItemUnit">'+unitOptions('un')+'</select></div>'
     +'<div class="field"><label>Preço previsto (R$)</label><input id="newItemPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></div>'
@@ -11801,7 +11927,7 @@ function nfceBase64ToBytes(b64){
    endereço oficial .gov.br, cookies guardados e reenviados, página
    de redirecionamento nunca é tratada como nota, e uma falha de rede
    transitória ganha uma segunda tentativa. */
-var NFCE_UA='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 MinhaDespensa/2.4.5';
+var NFCE_UA='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 MinhaDespensa/2.4.6';
 function nfceHostOf(url){
   var m=String(url||'').match(/^https?:\/\/([^\/:?#]+)/i);
   return m?m[1].toLowerCase():'';
@@ -13565,6 +13691,8 @@ window.__md={
   repeatLastMonth:repeatLastMonth,monthSummary:monthSummary,shareListText:shareListText,
   shareList:shareList,checkoutPreview:checkoutPreview,closePurchase:closePurchase,
   speechSupported:speechSupported,startVoiceAdd:startVoiceAdd,
+  voiceErrorMessage:voiceErrorMessage,
+  get voiceListening(){return voiceListening;},
   saveShoppingSettings:saveShoppingSettings,setListTab:setListTab,
   toggleMarketMode:toggleMarketMode,toggleSortCorridor:toggleSortCorridor,
   openCheckout:openCheckout,closeCheckout:closeCheckout,saveCheckout:saveCheckout,
@@ -13761,6 +13889,7 @@ window.__md={
   nfceRemovePayment:nfceRemovePayment,nfceManualSubmit:nfceManualSubmit,
   get nfceReview(){return nfceReview;},set nfceReview(v){nfceReview=v;},
   __setNfceFetch:function(fn){nfceFetchImpl=fn;},__setNfceWebView:function(fn){nfceWebViewImpl=fn;},
+  __setVoice:function(fn){voiceImpl=fn;},
   /* v1.5.0 — nome bonito do mercado + montar lista do próximo mês */
   marketNameKey:marketNameKey,normalizeMarketNames:normalizeMarketNames,
   rememberedMarketName:rememberedMarketName,rememberMarketName:rememberMarketName,

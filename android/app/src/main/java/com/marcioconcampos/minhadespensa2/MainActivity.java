@@ -52,6 +52,10 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
         // ser registrado ANTES do super.onCreate, que é quando a
         // ponte do Capacitor monta a lista de plugins.
         registerPlugin(NfceWebViewPlugin.class);
+        // Plugin local de ditado por voz (v2.4.6): a WebView do
+        // Android não implementa a Web Speech API, então o botão
+        // "🎤 Falar" usa o reconhecedor nativo por este plugin.
+        registerPlugin(VoiceInputPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         registerBackHandler();

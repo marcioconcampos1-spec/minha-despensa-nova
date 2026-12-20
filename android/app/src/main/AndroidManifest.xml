@@ -52,4 +52,18 @@
          colar o link ou digitar a chave da nota. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- v2.4.6: microfone só para o botão "🎤 Falar" (ditar o item
+         da lista). A permissão é pedida na hora do uso; sem ela, dá
+         para digitar o item normalmente. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+    <!-- Android 11+: sem declarar a consulta, o app não enxerga o
+         serviço de reconhecimento de voz do aparelho. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 </manifest>

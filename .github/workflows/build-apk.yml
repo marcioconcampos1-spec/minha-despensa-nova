@@ -90,10 +90,19 @@ jobs:
           test "$(unzip -p "$APK" 'classes*.dex' | grep -a -c 'Lcom/marcioconcampos/minhadespensa2/NfceWebViewPlugin;')" -gt 0 || { echo 'FALHOU: classe local NfceWebViewPlugin ausente do dex do APK'; exit 1; }
           test "$(unzip -p "$APK" 'classes*.dex' | grep -a -c 'openConsulta')" -gt 0 || { echo 'FALHOU: método openConsulta do NfceWebView ausente do dex do APK'; exit 1; }
           echo 'OK: APK contém a classe local NfceWebViewPlugin (plugin NfceWebView) no dex'
+          # Plugin local VoiceInput (v2.4.6, botão 🎤 Falar): também
+          # manual, fora do capacitor.plugins.json. Sem a classe no
+          # dex, o botão volta a ser morto (a WebView não tem Web
+          # Speech API). Conferir a classe, o nome do plugin e a
+          # permissão RECORD_AUDIO no manifesto binário.
+          test "$(unzip -p "$APK" 'classes*.dex' | grep -a -c 'Lcom/marcioconcampos/minhadespensa2/VoiceInputPlugin;')" -gt 0 || { echo 'FALHOU: classe local VoiceInputPlugin ausente do dex do APK'; exit 1; }
+          test "$(unzip -p "$APK" 'classes*.dex' | grep -a -c 'VoiceInput')" -gt 0 || { echo 'FALHOU: nome do plugin VoiceInput ausente do dex do APK'; exit 1; }
+          test "$(unzip -p "$APK" AndroidManifest.xml | grep -a -c 'RECORD_AUDIO')" -gt 0 || { echo 'FALHOU: permissão RECORD_AUDIO ausente do manifesto do APK'; exit 1; }
+          echo 'OK: APK contém a classe local VoiceInputPlugin (plugin VoiceInput) no dex e RECORD_AUDIO no manifesto'
 
       - name: Guardar APK gerado
         uses: actions/upload-artifact@v4
         with:
-          name: minha-despensa-nova-v2.4.5
+          name: minha-despensa-nova-v2.4.6
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

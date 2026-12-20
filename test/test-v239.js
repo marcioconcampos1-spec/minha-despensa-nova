@@ -350,7 +350,7 @@ console.log('== Rodapé, identidade e dado antigo ==');
   check('rodapé: privacidade, Criado por com nome em destaque, versão nova',
     body.includes('Seus dados ficam salvos neste aparelho.')
     && body.includes('Criado por <strong>Márcio ConCampos</strong> • 2026')
-    && body.includes('Versão 2.4.5 (v47)'));
+    && body.includes('Versão 2.4.6 (v48)'));
   check('logo interno igual ao da tela inicial (img/app-icon.png)',
     body.includes('img/app-icon.png'));
   check('atalhos do Início com nomes padronizados',
@@ -369,19 +369,19 @@ console.log('== Rodapé, identidade e dado antigo ==');
   window.close();
 }
 
-console.log('== Versão 2.4.5 / v47 consistente ==');
+console.log('== Versão 2.4.6 / v48 consistente ==');
 {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const gradle = fs.readFileSync(path.join(ROOT, 'android/app/build.gradle'), 'utf8');
   const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/build-apk.yml'), 'utf8');
-  check('package.json 2.4.5 e npm test inclui esta suíte',
-    pkg.version === '2.4.5' && pkg.scripts.test.includes('test-v239.js'));
-  check('build.gradle versionCode 47 / versionName 2.4.5',
-    /versionCode 47\b/.test(gradle) && /versionName "2\.4\.5"/.test(gradle));
-  check('rodapé e APP_VERSION 2.4.5 (v47)',
-    HTML.includes('Versão 2.4.5 (v47)') && HTML.includes("APP_VERSION='2.4.5'"));
-  check('artefato do workflow minha-despensa-nova-v2.4.5',
-    workflow.includes('name: minha-despensa-nova-v2.4.5'));
+  check('package.json 2.4.6 e npm test inclui esta suíte',
+    pkg.version === '2.4.6' && pkg.scripts.test.includes('test-v239.js'));
+  check('build.gradle versionCode 48 / versionName 2.4.6',
+    /versionCode 48\b/.test(gradle) && /versionName "2\.4\.6"/.test(gradle));
+  check('rodapé e APP_VERSION 2.4.6 (v48)',
+    HTML.includes('Versão 2.4.6 (v48)') && HTML.includes("APP_VERSION='2.4.6'"));
+  check('artefato do workflow minha-despensa-nova-v2.4.6',
+    workflow.includes('name: minha-despensa-nova-v2.4.6'));
   check('6 abas, sem sétima', (HTML.match(/\{id:'(inicio|lista|estoque|receitas|precos|ajustes)'/g) || []).length === 6);
 }
 

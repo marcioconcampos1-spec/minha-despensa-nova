@@ -471,7 +471,7 @@ function add(md, name, extra) {
 
   console.log('== Versão ==');
   {
-    check('rodapé marca Versão 2.4.5 (v47)', HTML.includes('Versão 2.4.5 (v47)'));
+    check('rodapé marca Versão 2.4.6 (v48)', HTML.includes('Versão 2.4.6 (v48)'));
     const { window } = freshDom();
     check('sem dados fictícios: app começa vazio', window.__md.db.lists.length === 0 && window.__md.db.purchases.length === 0 && window.__md.db.priceHistory.length === 0);
     window.close();
